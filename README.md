@@ -13,7 +13,7 @@ to become the game it should be. **That's why it's now open source: help is very
 
 | What we're aiming for (concept art) | Where the game is today (in-engine capture) |
 |---|---|
-| ![Target](references/concept/gameplay-imagine.jpg) | ![In game](docs/captures/habitants-v5-depart.png) |
+| ![Target](references/concept/gameplay-imagine.jpg) | ![In game](docs/captures/jeu-2026-12-07.png) |
 
 ## Status
 
