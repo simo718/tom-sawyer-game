@@ -1,0 +1,114 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="Tom Sawyer - Les Aventures"
+config/description="Fan-game personnel d'après la série Tom Sawyer (Nippon Animation, 1980)."
+run/main_scene="res://scenes/jeu.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[rendering]
+
+renderer/rendering_method="forward_plus"
+lights_and_shadows/directional_shadow/size=2048
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=1
+renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.55, 0.76, 0.93, 1)
+
+[shader_globals]
+
+proj_image={
+"type": "sampler2D",
+"value": ""
+}
+proj_origine={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+proj_droite={
+"type": "vec3",
+"value": Vector3(1, 0, 0)
+}
+proj_haut={
+"type": "vec3",
+"value": Vector3(0, 1, 0)
+}
+proj_avant={
+"type": "vec3",
+"value": Vector3(0, 0, -1)
+}
+proj_tan={
+"type": "float",
+"value": 0.5
+}
+proj_aspect={
+"type": "float",
+"value": 1.78
+}
+proj_active={
+"type": "float",
+"value": 0.0
+}
+proj_debut={
+"type": "float",
+"value": 34.0
+}
+proj_fondu={
+"type": "float",
+"value": 10.0
+}
+direction_soleil={
+"type": "vec3",
+"value": Vector3(0.45, 0.82, -0.3)
+}
+couleur_soleil={
+"type": "color",
+"value": Color(1, 1, 1, 1)
+}
+couleur_lointain={
+"type": "color",
+"value": Color(0.8, 0.87, 0.92, 1)
+}
+ombre_carte={
+"type": "sampler2D",
+"value": ""
+}
+ombre_centre={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+ombre_axe_x={
+"type": "vec3",
+"value": Vector3(1, 0, 0)
+}
+ombre_axe_y={
+"type": "vec3",
+"value": Vector3(0, 0, 1)
+}
+ombre_soleil={
+"type": "vec3",
+"value": Vector3(0, 1, 0)
+}
+ombre_taille={
+"type": "float",
+"value": 100.0
+}
+ombre_active={
+"type": "float",
+"value": 0.0
+}

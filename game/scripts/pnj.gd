@@ -1,0 +1,146 @@
+class_name Pnj
+extends CharacterBody3D
+## Un personnage non joueur : Huck (qui accompagne Tom) ou un habitant du village.
+##
+## - S'il a un « guide » (Tom), il marche à côté de lui.
+## - Sinon il reste à sa place et se tourne vers Tom quand on lui parle.
+## On peut lui parler (touche E ou bouton ✕ de la manette) : il dit ses répliques.
+
+## Nom affiché dans la boîte de dialogue.
+var nom := ""
+## Ses répliques, dans l'ordre.
+var repliques: Array[String] = []
+## Le personnage qu'il accompagne (null = reste sur place).
+var guide: Node3D
+## Place à côté du guide : x = à gauche (-) / à droite (+), z = devant (-) / derrière (+).
+var place := Vector3(-1.0, 0, 0.3)
+## Hauteur au-dessus des pieds où afficher « Parler ».
+var hauteur_tete := 1.6
+
+## Animation imposée (photos de comparaison, option --pose-image) ; "" = normal.
+var animation_forcee := ""
+## Vrai pendant un dialogue avec Tom (il joue « parler » s'il a des animations).
+var en_dialogue := false
+
+var _pieces := {}
+var _tenue := {}
+var _anim: AnimationPlayer   # modèle fait par IA avec animations Mixamo (sinon null)
+var _regard_depart := 0.0
+var _ombre: MeshInstance3D
+var _regard_cible := NAN
+var _gravite := 12.0
+
+
+static func creer(nom_pnj: String, tenue: Dictionary, pos: Vector3, regard_deg: float,
+		lignes: Array[String] = []) -> Pnj:
+	var p := Pnj.new()
+	p.name = nom_pnj.replace(" ", "")
+	p.nom = nom_pnj
+	p.repliques = lignes
+	p.position = pos
+	p.hauteur_tete = 1.55 * float(tenue.get("echelle", 1.0))
+	p._tenue = tenue
+	p._regard_depart = deg_to_rad(regard_deg)
+	var forme := CapsuleShape3D.new()
+	forme.radius = 0.22
+	forme.height = 1.3 * float(tenue.get("echelle", 1.0))
+	var cs := CollisionShape3D.new()
+	cs.shape = forme
+	cs.position.y = forme.height * 0.5
+	p.add_child(cs)
+	p.collision_layer = 4  # sa propre couche : Tom et la caméra ne butent pas dessus
+	p.collision_mask = 1
+	return p
+
+
+func _ready() -> void:
+	# Le modèle est fabriqué une fois dans le monde (la fusion des formes en a besoin).
+	if _tenue.has("ia") and ResourceLoader.exists(_tenue.ia):
+		# Modèle fait par IA (Hunyuan3D + Mixamo) : « hauteur » = taille voulue, « hauteur_ia » = celle du fichier.
+		var echelle := float(_tenue.get("hauteur", 1.55)) / float(_tenue.get("hauteur_ia", 1.0))
+		var p := ModelePersonnage.charger_anime(self, _tenue.ia, echelle)
+		_anim = p.anim
+		_pieces = {modele = p.modele}
+	elif _tenue.has("glb") and ResourceLoader.exists(_tenue.glb):
+		_pieces = ModelePersonnage.charger(self, _tenue.glb)  # modèle sculpté avec Blender
+	else:
+		_pieces = ModelePersonnage.construire(self, _tenue)
+	_pieces.modele.rotation.y = _regard_depart
+	if guide == null:
+		# Il reste sur place : bras et jambes immobiles, donc on fusionne tout le corps
+		# en un seul bloc par couleur (beaucoup moins de travail pour la carte graphique).
+		# (Pas pour un modèle IA à squelette : la fusion le casserait, il disparaissait.)
+		if not _tenue.has("glb") and _anim == null:
+			Fusion.fusionner_personnage(_pieces.modele, true)
+	_ombre = ModelePersonnage.creer_ombre(self, 0.75 * _pieces.modele.scale.x)
+
+
+## Se tourner vers un point (par exemple quand Tom lui parle).
+func regarder(point: Vector3) -> void:
+	var d := point - global_position
+	_regard_cible = atan2(-d.x, -d.z)
+
+
+func _physics_process(delta: float) -> void:
+	var vise := Vector3.ZERO
+	if guide:
+		var avant: Vector3 = guide.direction_regard()
+		var droite := avant.cross(Vector3.UP)
+		var but: Vector3 = guide.global_position + droite * place.x - avant * place.z
+		var d := (but - global_position).slide(Vector3.UP)
+		var dist := d.length()
+		if dist > 0.35:
+			# Plus il est loin, plus il se dépêche (comme un vrai copain).
+			var v := clampf(dist * 2.2, 0.0, 6.0)
+			vise = d / dist * v
+			_regard_cible = NAN
+		elif guide.velocity.length() < 0.2 and is_nan(_regard_cible):
+			# Comme sur l'image de gameplay : il se tourne à moitié vers nous en regardant Tom.
+			var cam := get_viewport().get_camera_3d()
+			var vise_regard: Vector3 = guide.global_position
+			if cam:
+				vise_regard = guide.global_position.lerp(cam.global_position, 1.0) + (cam.global_position - guide.global_position) * 0.5
+			regarder(vise_regard)
+	var horiz := Vector3(velocity.x, 0, velocity.z).move_toward(vise, 16.0 * delta)
+	velocity.x = horiz.x
+	velocity.z = horiz.z
+	velocity.y = 0.0 if is_on_floor() else velocity.y - _gravite * delta
+	move_and_slide()
+
+	var modele: Node3D = _pieces.modele
+	if horiz.length() > 0.2:
+		modele.rotation.y = lerp_angle(modele.rotation.y, atan2(-horiz.x, -horiz.z), 1.0 - exp(-10.0 * delta))
+	elif not is_nan(_regard_cible):
+		modele.rotation.y = lerp_angle(modele.rotation.y, _regard_cible, 1.0 - exp(-6.0 * delta))
+	if _anim:
+		_choisir_animation(horiz.length())
+	else:
+		ModelePersonnage.animer(_pieces, delta, horiz.length(), is_on_floor())
+	ModelePersonnage.placer_ombre(self, _ombre)
+
+
+## Mêmes réglages que Tom (tom.gd) : vitesses auxquelles les animations Mixamo ont été faites.
+const FONDU := 0.2
+const VITESSE_ANIM_MARCHE := 1.5
+const VITESSE_ANIM_COURSE := 4.2
+
+
+func _choisir_animation(vitesse: float) -> void:
+	var nom := "attendre"
+	var allure := 1.0
+	if animation_forcee != "":
+		if _anim.current_animation != animation_forcee:
+			_anim.play(animation_forcee, FONDU)
+			_anim.speed_scale = 1.0
+		return
+	if vitesse > 3.8:
+		nom = "courir"
+		allure = vitesse / VITESSE_ANIM_COURSE
+	elif vitesse > 0.15:
+		nom = "marcher"
+		allure = vitesse / VITESSE_ANIM_MARCHE
+	elif en_dialogue:
+		nom = "parler"
+	_anim.speed_scale = clampf(allure, 0.5, 1.8)
+	if _anim.current_animation != nom:
+		_anim.play(nom, FONDU)

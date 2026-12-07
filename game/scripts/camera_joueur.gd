@@ -1,0 +1,60 @@
+extends Node3D
+## Caméra qui suit Tom par-derrière (vue « à la troisième personne »).
+## - Souris (après un clic dans la fenêtre) ou stick droit : tourner autour de Tom.
+## - Molette : rapprocher / éloigner.  - Échap : libérer la souris.
+## Le « bras » (SpringArm3D) raccourcit tout seul quand un mur passe derrière Tom.
+
+@export var cible: NodePath
+## Réglages calqués sur l'image de gameplay : caméra à hauteur d'épaule, presque horizontale,
+## horizon au milieu, chapeau de Tom à hauteur de l'horizon, pieds près du bas de l'écran.
+## 3,95 m : Tom aussi loin de la caméra que sur l'image de gameplay.
+@export var distance := 3.95
+@export var hauteur_visee := 1.5
+@export var sensibilite_souris := 0.0035
+@export var vitesse_manette := 2.5
+
+## Rotation horizontale (lacet) et verticale (tangage), en radians.
+var lacet := 0.0
+var tangage := -0.03
+
+@onready var _bras: SpringArm3D = $Bras
+@onready var _cible: Node3D = get_node(cible)
+
+
+func _ready() -> void:
+	top_level = true
+	placer_immediatement()
+
+
+func placer_immediatement() -> void:
+	global_position = _cible.global_position + Vector3.UP * hauteur_visee
+	rotation = Vector3(tangage, lacet, 0.0)
+	_bras.spring_length = distance
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed:
+		match event.button_index:
+			MOUSE_BUTTON_LEFT:
+				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+			MOUSE_BUTTON_WHEEL_UP:
+				distance = clampf(distance - 0.4, 2.0, 9.0)
+			MOUSE_BUTTON_WHEEL_DOWN:
+				distance = clampf(distance + 0.4, 2.0, 9.0)
+	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		lacet -= event.relative.x * sensibilite_souris
+		tangage -= event.relative.y * sensibilite_souris
+	elif event.is_action_pressed("ui_cancel"):
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _process(delta: float) -> void:
+	var stick := Input.get_vector("camera_gauche", "camera_droite", "camera_haut", "camera_bas")
+	lacet -= stick.x * vitesse_manette * delta
+	tangage -= stick.y * vitesse_manette * delta
+	tangage = clampf(tangage, -1.1, 0.35)
+	rotation = Vector3(tangage, lacet, 0.0)
+
+	var but := _cible.global_position + Vector3.UP * hauteur_visee
+	global_position = global_position.lerp(but, 1.0 - exp(-10.0 * delta))
+	_bras.spring_length = lerpf(_bras.spring_length, distance, 1.0 - exp(-8.0 * delta))

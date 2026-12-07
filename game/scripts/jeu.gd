@@ -1,0 +1,686 @@
+extends Node3D
+## Scène principale : la cour de tante Polly et le chemin du fleuve, avec Tom qu'on dirige,
+## Huck et le chien qui l'accompagnent, des villageois, et l'interface de l'image de gameplay
+## (references/concept/gameplay-imagine.jpg).
+##
+## Commandes (clavier français) :
+##   Z Q S D ou flèches : marcher     Maj : courir     Espace : sauter
+##   E : parler / repeindre la palissade        Clic droit : utiliser l'outil
+##   1 / 2 : lance-pierre / canne à pêche
+##   Clic dans la fenêtre puis souris : tourner la caméra     Molette : zoom
+##   Échap : libérer la souris        F3 : images par seconde    F4 : filtre pellicule
+## Manette : stick gauche = marcher, stick droit = caméra, ✕ = parler, ○ = sauter,
+##   L1 = courir, R2 = utiliser l'outil, croix gauche / droite = changer d'outil.
+##
+## Options de test (pour Claude) après « -- » sur la ligne de commande :
+##   --capture=fichier.png  --images=60  --camera=lacet,tangage,distance (degrés)
+##   --position=x,z  --marcher  --sans-chapeau  --manette (boutons de manette dans l'interface)
+##   --dialogue (ouvre le dialogue avec Huck)
+
+@onready var _tom: CharacterBody3D = $Tom
+@onready var _camera: Node3D = $CameraJoueur
+@onready var _cour: Node3D = $CourPolly
+
+var _etiquette_fps: Label
+var _hud: Hud
+var _huck: Pnj
+var _pnjs: Array[Pnj] = []
+## Ce que Tom peut faire en appuyant sur E / ✕ : {type: "pnj"|"palissade", cible}
+var _cible := {}
+## Dialogue en cours : le personnage et la réplique affichée.
+var _parle_avec: Pnj
+var _replique := 0
+var _peint := 0
+
+const QUETE_HUCK := "Explorer la forêt avec Huck"
+
+
+func _enter_tree() -> void:
+	_configurer_commandes()
+
+
+func _ready() -> void:
+	_etiquette_fps = Label.new()
+	_etiquette_fps.position = Vector2(12, 8)
+	_etiquette_fps.add_theme_color_override("font_outline_color", Color.BLACK)
+	_etiquette_fps.add_theme_constant_override("outline_size", 4)
+	_etiquette_fps.visible = false
+	var calque := CanvasLayer.new()
+	calque.layer = 2
+	calque.add_child(_etiquette_fps)
+	add_child(calque)
+	_ajouter_filtre_pellicule()
+	_ajouter_personnages()
+	_ajouter_interface()
+	_options_de_test()
+
+
+func _process(_delta: float) -> void:
+	if _etiquette_fps.visible:
+		_etiquette_fps.text = "%d images/s" % Engine.get_frames_per_second()
+	_chercher_cible()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F3:
+		_etiquette_fps.visible = not _etiquette_fps.visible
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F4:
+		$Pellicule.visible = not $Pellicule.visible
+	# L'interface montre les boutons de l'appareil qu'on vient d'utiliser.
+	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
+		_hud.manette = true
+	elif event is InputEventKey or event is InputEventMouseButton:
+		_hud.manette = false
+	if event.is_action_pressed("interagir"):
+		_interagir()
+	elif event.is_action_pressed("utiliser") and _parle_avec == null:
+		_utiliser_outil()
+	elif event.is_action_pressed("outil_1"):
+		_hud.outil = 0
+	elif event.is_action_pressed("outil_2"):
+		_hud.outil = 1
+
+
+# --------------------------------------------------------------------------
+# Personnages : Huck et le chien accompagnent Tom ; des habitants sur le chemin.
+# --------------------------------------------------------------------------
+
+func _ajouter_personnages() -> void:
+	_huck = Pnj.creer("Huck", {
+		ia = "res://modeles/huck_ia.glb", hauteur = 1.6, hauteur_ia = 1.17,
+		glb = "res://modeles/huck.glb",
+		peau = Color(0.93, 0.72, 0.58), cheveux = Color(0.13, 0.10, 0.10), style_cheveux = "meches",
+		haut = Color(0.72, 0.20, 0.20), manches = "retroussees",
+		bas = Color(0.47, 0.37, 0.21), type_bas = "salopette",
+		chapeau = "cabosse", couleur_chapeau = Color(0.47, 0.34, 0.26), ruban = Color(0.33, 0.23, 0.18),
+	}, _tom.position + Vector3(-0.7, 0, -0.55), 0.0, [
+		"Salut Tom ! T'as vu le vapeur ? Il descend jusqu'à Saint-Louis, celui-là.",
+		"Quand t'auras fini avec ta tante, on file dans la forêt. J'ai repéré une cachette géniale.",
+		"Et prends ton lance-pierre... on sait jamais ce qu'on va trouver là-bas !",
+	])
+	_huck.guide = _tom
+	# Places mesurées sur l'image de gameplay (pieds de Huck et du chien, 02/12/2026).
+	_huck.place = Vector3(-0.7, 0, -0.55)
+	add_child(_huck)
+	# Comme sur l'image de gameplay : Huck regarde vers nous (la caméra est derrière Tom), pas vers Tom.
+	_huck.regarder(_tom.position + Vector3(1.0, 0, 7.0))
+
+	var chien := Chien.new()
+	chien.name = "Chien"
+	chien.position = _tom.position + Vector3(0.9, 0, -0.2)
+	chien.guide = _tom
+	chien.place = Vector3(0.9, 0, -0.2)
+	add_child(chien)
+
+	var x: float = _cour.X_CHEMIN
+	var habitants := [
+		["Le voisin", {ia = "res://modeles/voisin_ia.glb", hauteur = 2.1, hauteur_ia = 1.093,  # squelette par rig_auto.py
+			peau = Color(0.95, 0.76, 0.62), cheveux = Color(0.30, 0.20, 0.15), style_cheveux = "court",
+			haut = Color(0.86, 0.83, 0.74), bas = Color(0.36, 0.31, 0.30), pantalon_long = true, bretelles = "une",
+			chaussures = Color(0.22, 0.15, 0.12), chapeau = "feutre", couleur_chapeau = Color(0.40, 0.30, 0.24),
+			echelle = 1.28, tete = 0.82, barbe = Color(0.33, 0.22, 0.16)},
+			Vector3(x - 2.9, 0, -2.4), -90.0, [
+			"Bonjour, jeune Sawyer. Ta tante te cherchait tout à l'heure...",
+			"Il paraît que sa palissade a bien besoin d'un coup de blanc !"]],
+		["Une promeneuse", {ia = "res://modeles/promeneuse_ia.glb", hauteur = 1.95, hauteur_ia = 1.108,  # rig_auto.py
+			peau = Color(0.97, 0.80, 0.68), cheveux = Color(0.42, 0.24, 0.15), style_cheveux = "chignon",
+			haut = Color(0.92, 0.88, 0.80), bas = Color(0.46, 0.27, 0.22), type_bas = "jupe",
+			chaussures = Color(0.22, 0.15, 0.12), echelle = 1.25, tete = 0.82},
+			Vector3(x + 0.9, 0, -8.0), 200.0, [
+			"Quelle belle journée pour descendre au fleuve !",
+			"Fais attention à toi près de l'eau, Tom."]],
+		["Une fillette", {peau = Color(0.98, 0.80, 0.66), cheveux = Color(0.62, 0.30, 0.16), style_cheveux = "tresses",
+			haut = Color(0.88, 0.45, 0.42), bas = Color(0.88, 0.45, 0.42), type_bas = "robe",
+			chaussures = Color(0.25, 0.17, 0.14), echelle = 0.86},
+			Vector3(x + 4.7, 0, -9.75), 150.0, [  # places mesurées sur l'image de gameplay
+			"On regarde passer le bateau à vapeur !",
+			"Un jour, moi aussi je partirai sur le Mississippi."]],
+		["Sa grande sœur", {peau = Color(0.98, 0.82, 0.70), cheveux = Color(0.85, 0.68, 0.40), style_cheveux = "court",
+			haut = Color(0.50, 0.64, 0.88), bas = Color(0.50, 0.64, 0.88), type_bas = "robe", tablier = Color(0.97, 0.96, 0.92),
+			chapeau = "capeline", couleur_chapeau = Color(0.93, 0.83, 0.55), ruban = Color(0.40, 0.55, 0.85),
+			chaussures = Color(0.25, 0.17, 0.14), echelle = 0.95},
+			Vector3(x + 5.7, 0, -10.3), 160.0, [
+			"Bonjour Tom. Tu ne devrais pas être en train d'aider ta tante ?"]],
+		["", {cheveux = Color(0.55, 0.35, 0.2), haut = Color(0.85, 0.80, 0.70), bas = Color(0.35, 0.40, 0.55), echelle = 0.72},
+			Vector3(x + 1.5, 0, -14.0), 0.0, []],  # les deux petits au bout du chemin (image)
+		["", {cheveux = Color(0.75, 0.55, 0.3), style_cheveux = "tresses", haut = Color(0.9, 0.6, 0.5),
+			bas = Color(0.9, 0.6, 0.5), type_bas = "robe", echelle = 0.7},
+			Vector3(x + 2.4, 0, -14.6), 10.0, []],
+	]
+	# Tante Polly (modèle IA Hunyuan3D + Mixamo, 07/12/2026) : au pied de sa véranda, elle surveille Tom.
+	habitants.append(["Tante Polly", {
+		ia = "res://modeles/polly_ia.glb", hauteur = 1.95, hauteur_ia = 1.157,
+		peau = Color(0.96, 0.80, 0.68), cheveux = Color(0.55, 0.50, 0.47), style_cheveux = "chignon",
+		haut = Color(0.16, 0.36, 0.62), bas = Color(0.16, 0.36, 0.62), type_bas = "jupe",
+		tablier = Color(0.84, 0.76, 0.62), chaussures = Color(0.15, 0.12, 0.12), echelle = 1.25, tete = 0.82},
+		_cour.pied_perron() + Vector3(0.6, 0, 0.4), 0.0, [
+		"Tom ! Te voilà enfin. Cette palissade ne va pas se peindre toute seule !",
+		"Et ne crois pas que je n'ai pas vu la confiture qui manque dans le placard...",
+		"Allez, file ! Et sois rentré avant le souper."]])
+	for h in habitants:
+		var lignes: Array[String] = []
+		lignes.assign(h[4])
+		var p := Pnj.creer(h[0] if h[0] != "" else "Enfant", h[1], h[2], h[3], lignes)
+		add_child(p)
+		_pnjs.append(p)
+		if p.nom == "Tante Polly":
+			p.regarder(_tom.position)
+		elif p.nom in ["Le voisin", "Une promeneuse"]:
+			# Image de gameplay : ils regardent vers Tom et la caméra (pas de dos ni de profil).
+			p.regarder(_tom.position + Vector3(0, 0, 3))
+	_pnjs.append(_huck)
+
+
+func _ajouter_interface() -> void:
+	var calque := CanvasLayer.new()
+	calque.name = "Interface"
+	calque.layer = 3
+	add_child(calque)
+	_hud = Hud.new()
+	_hud.name = "Hud"
+	_hud.tom = _tom
+	_hud.monde = _cour
+	_hud.pnjs = _pnjs
+	_hud.manette = not Input.get_connected_joypads().is_empty()
+	calque.add_child(_hud)
+	_maj_quetes()
+
+
+func _maj_quetes() -> void:
+	_hud.quetes = [
+		{texte = QUETE_HUCK},
+		{texte = "Repeindre la\nclôture de Tante Polly (%d/10)" % _peint, optionnel = true, fini = _peint >= 10},
+	]
+
+
+# --------------------------------------------------------------------------
+# Interactions : parler, repeindre, outils
+# --------------------------------------------------------------------------
+
+## Cherche ce qui est à portée de Tom (le plus proche).
+func _chercher_cible() -> void:
+	_cible = {}
+	if _parle_avec:
+		_hud.invite = {}
+		return
+	# On choisit ce qui est proche ET devant Tom : pour parler à Huck, il faut le regarder.
+	var meilleur := INF
+	for p in _pnjs:
+		if not p.repliques.is_empty():
+			var note := _note_cible(p.global_position, 2.3)
+			if note < meilleur:
+				meilleur = note
+				_cible = {type = "pnj", cible = p}
+	for i in _cour.sections_a_peindre.size():
+		var s: Dictionary = _cour.sections_a_peindre[i]
+		if not s.peinte:
+			var note := _note_cible(s.centre, 1.6)
+			if note < meilleur:
+				meilleur = note
+				_cible = {type = "palissade", cible = i}
+	if _cible.is_empty():
+		_hud.invite = {}
+	elif _cible.type == "pnj":
+		var p: Pnj = _cible.cible
+		_hud.invite = {texte = "Parler", position = p.global_position + Vector3(0, p.hauteur_tete + 0.12, 0)}
+	else:
+		var s: Dictionary = _cour.sections_a_peindre[_cible.cible]
+		_hud.invite = {texte = "Peindre", position = s.centre + Vector3(0, 1.4, 0)}
+
+
+## Note d'une cible (plus petit = mieux) : la distance, plus une pénalité si elle n'est
+## pas devant Tom. INF si elle est trop loin.
+func _note_cible(pos: Vector3, portee: float) -> float:
+	var d := (pos - _tom.global_position) * Vector3(1, 0, 1)
+	var dist := d.length()
+	if dist > portee:
+		return INF
+	var devant: float = _tom.direction_regard().dot(d / maxf(dist, 0.01))
+	return dist + (1.0 - devant) * 1.5
+
+
+func _interagir() -> void:
+	if _parle_avec:
+		_replique += 1
+		if _replique >= _parle_avec.repliques.size():
+			_fermer_dialogue()
+		else:
+			_hud.dialogue = {nom = _parle_avec.nom, texte = _parle_avec.repliques[_replique]}
+		return
+	if _cible.is_empty():
+		return
+	if _cible.type == "pnj":
+		_ouvrir_dialogue(_cible.cible)
+	elif _cour.peindre_section(_cible.cible):
+		_tom.jouer_action("peindre", 2.0, _cour.sections_a_peindre[_cible.cible].centre)
+		_peint += 1
+		_maj_quetes()
+		if _peint >= 10:
+			_hud.annoncer("Bravo ! La clôture de Tante Polly est toute blanche !", 4.0)
+		else:
+			_hud.annoncer("Un coup de pinceau... (%d/10)" % _peint, 1.6)
+
+
+func _ouvrir_dialogue(p: Pnj) -> void:
+	_parle_avec = p
+	_replique = 0
+	_tom.peut_bouger = false
+	p.regarder(_tom.global_position)
+	p.en_dialogue = true
+	_hud.dialogue = {nom = p.nom, texte = p.repliques[0]}
+
+
+func _fermer_dialogue() -> void:
+	if _parle_avec:
+		_parle_avec.en_dialogue = false
+	_parle_avec = null
+	_hud.dialogue = {}
+	_tom.peut_bouger = true
+
+
+func _utiliser_outil() -> void:
+	if _hud.outil == 0:
+		_tirer_caillou()
+	else:
+		var z_rive: float = _cour.Z_RIVE
+		if _tom.global_position.z < z_rive + 4.0:
+			_tom.jouer_action("pecher_lancer", 2.5, null, "pecher_attendre")
+			_hud.annoncer("Tom lance sa ligne... ça ne mord pas encore !", 2.5)
+		else:
+			_hud.annoncer("Il faut être au bord du fleuve pour pêcher.", 2.5)
+
+
+## Lance-pierre : un caillou part droit devant (là où regarde la caméra) et retombe.
+func _tirer_caillou() -> void:
+	var cam := get_viewport().get_camera_3d()
+	# Tom se tourne vers où vise la caméra, arme son bras, et le caillou part quand il lâche.
+	_tom.jouer_action("tirer", 1.2, _tom.global_position - cam.global_basis.z * Vector3(1, 0, 1))
+	await get_tree().create_timer(0.5).timeout
+	var dir := -cam.global_basis.z
+	var caillou := Caillou.new()
+	add_child(caillou)
+	caillou.global_position = _tom.global_position + Vector3.UP * 1.1 + _tom.direction_regard() * 0.3
+	caillou.vitesse = (dir + Vector3.UP * 0.12).normalized() * 16.0
+
+
+## Trait d'encre sur tout le décor, calculé à l'écran (shaders/trait_ecran.gdshader, style des jeux
+## d'animation). Forward+ seulement. --sans-trait-ecran pour le couper.
+func _ajouter_trait_ecran() -> void:
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		return
+	var quad := MeshInstance3D.new()
+	quad.name = "TraitEcran"
+	var forme := QuadMesh.new()
+	forme.size = Vector2(2, 2)
+	quad.mesh = forme
+	quad.extra_cull_margin = 16384.0
+	quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/trait_ecran.gdshader")
+	quad.material_override = mat
+	_camera.get_node("Bras/Camera3D").add_child(quad)
+
+
+## Filtre « pellicule 1980 » sur toute l'image (F4 pour l'activer / le couper).
+func _ajouter_filtre_pellicule() -> void:
+	var calque := CanvasLayer.new()
+	calque.name = "Pellicule"
+	var rect := ColorRect.new()
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/pellicule.gdshader")
+	rect.material = mat
+	calque.add_child(rect)
+	add_child(calque)
+
+
+# --------------------------------------------------------------------------
+# Commandes : on les déclare ici pour qu'elles soient lisibles d'un coup d'œil.
+# Les touches sont « physiques » : la touche en haut à gauche des lettres
+# (Z sur un clavier français, W sur un clavier anglais) sert toujours à avancer.
+# --------------------------------------------------------------------------
+
+func _configurer_commandes() -> void:
+	_action("avancer", [KEY_W, KEY_UP], [], JOY_AXIS_LEFT_Y, -1.0)
+	_action("reculer", [KEY_S, KEY_DOWN], [], JOY_AXIS_LEFT_Y, 1.0)
+	_action("gauche", [KEY_A, KEY_LEFT], [], JOY_AXIS_LEFT_X, -1.0)
+	_action("droite", [KEY_D, KEY_RIGHT], [], JOY_AXIS_LEFT_X, 1.0)
+	# Manette : ✕ (en bas) = parler, comme sur l'image ; ○ (à droite) = sauter ; L1 = courir.
+	_action("courir", [KEY_SHIFT], [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_LEFT_STICK])
+	_action("sauter", [KEY_SPACE], [JOY_BUTTON_B])
+	_action("interagir", [KEY_E], [JOY_BUTTON_A])
+	_action("utiliser", [], [JOY_BUTTON_RIGHT_SHOULDER], JOY_AXIS_TRIGGER_RIGHT, 1.0, [MOUSE_BUTTON_RIGHT])
+	_action("outil_1", [KEY_1, KEY_KP_1], [JOY_BUTTON_DPAD_LEFT])
+	_action("outil_2", [KEY_2, KEY_KP_2], [JOY_BUTTON_DPAD_RIGHT])
+	_action("camera_gauche", [], [], JOY_AXIS_RIGHT_X, -1.0)
+	_action("camera_droite", [], [], JOY_AXIS_RIGHT_X, 1.0)
+	_action("camera_haut", [], [], JOY_AXIS_RIGHT_Y, -1.0)
+	_action("camera_bas", [], [], JOY_AXIS_RIGHT_Y, 1.0)
+
+
+func _action(nom: String, touches: Array, boutons: Array, axe := -1, sens := 0.0, souris: Array = []) -> void:
+	if InputMap.has_action(nom):
+		return
+	InputMap.add_action(nom, 0.2)
+	for s in souris:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = s
+		InputMap.action_add_event(nom, ev)
+	for t in touches:
+		var ev := InputEventKey.new()
+		ev.physical_keycode = t
+		InputMap.action_add_event(nom, ev)
+	for b in boutons:
+		var ev := InputEventJoypadButton.new()
+		ev.button_index = b
+		InputMap.action_add_event(nom, ev)
+	if axe >= 0:
+		var ev := InputEventJoypadMotion.new()
+		ev.axis = axe
+		ev.axis_value = sens
+		InputMap.action_add_event(nom, ev)
+
+
+# --------------------------------------------------------------------------
+# Options de test : prendre une image du jeu et quitter.
+# --------------------------------------------------------------------------
+
+func _options_de_test() -> void:
+	var args := {}
+	for a in OS.get_cmdline_user_args():
+		var kv := a.trim_prefix("--").split("=", true, 1)
+		args[kv[0]] = kv[1] if kv.size() > 1 else ""
+	_activer_projection(args)
+	if not args.has("sans-trait-ecran"):
+		_ajouter_trait_ecran()
+	if args.has("sans-chapeau"):
+		_tom.chapeau = false
+	if args.has("manette"):
+		_hud.manette = true
+	if args.has("cacher"):
+		# Mesure : cacher des parties du jeu (chemins de noeuds séparés par des virgules).
+		for chemin in args["cacher"].split(","):
+			var n := get_node_or_null(chemin)
+			if n:
+				n.visible = false
+	if args.has("cacher-shader"):
+		# Mesure : cacher tout ce qui est dessiné par un shader (ex. --cacher-shader=feuillage,decor).
+		for g in find_children("*", "GeometryInstance3D", true, false):
+			var mat: Material = g.material_override
+			if mat == null and g is MeshInstance3D and g.mesh and g.mesh.get_surface_count() > 0:
+				mat = g.get_active_material(0)
+			if mat is ShaderMaterial and mat.shader:
+				for mot in args["cacher-shader"].split(","):
+					if mot in mat.shader.resource_path.get_file():
+						g.visible = false
+	if args.has("filtre-ombre"):
+		RenderingServer.directional_soft_shadow_filter_set_quality(int(args["filtre-ombre"]))
+	if args.has("carte-ombre"):
+		RenderingServer.directional_shadow_atlas_set_size(int(args["carte-ombre"]), true)
+	if args.has("echelle-3d"):
+		get_viewport().scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
+		get_viewport().scaling_3d_scale = float(args["echelle-3d"])
+	if args.has("cacher-mat"):
+		# Mesure : cacher tout ce qui porte un matériau du décor (noms de cour_polly.gd, m.xxx).
+		for nom in args["cacher-mat"].split(","):
+			for g in $CourPolly.find_children("*", "GeometryInstance3D", true, false):
+				if g.material_override == $CourPolly.m.get(nom):
+					g.visible = false
+	if args.has("cacher-arbres"):
+		for c in $CourPolly.get_children():
+			if String(c.name).begins_with("Arbre") or String(c.name).begins_with("@StaticBody3D"):
+				c.visible = false
+	if args.has("compter"):
+		# Mesure : nombre de triangles par groupe du décor (pour trouver ce qui est lourd).
+		for c in $CourPolly.get_children():
+			var tri := 0
+			for g in c.find_children("*", "MeshInstance3D", true, false) + ([c] if c is MeshInstance3D else []):
+				if g.mesh:
+					for k in g.mesh.get_surface_count():
+						var ni: int = g.mesh.surface_get_array_index_len(k) if g.mesh is ArrayMesh else 0
+						tri += (ni if ni > 0 else (g.mesh.surface_get_array_len(k) if g.mesh is ArrayMesh else 0)) / 3
+			if tri > 2000:
+				print("%8d triangles  %s" % [tri, c.name])
+			if String(c.name) == "Arbre":
+				for g in c.find_children("*", "MeshInstance3D", true, false):
+					var mat = g.material_override
+					var nom: String = (mat.shader.resource_path.get_file() if mat is ShaderMaterial else str(mat)) if mat else "?"
+					print("      %6d tri  %s  ombre=%d  %s" % [g.mesh.surface_get_array_index_len(0) / 3 if g.mesh is ArrayMesh else -1, g.name, g.cast_shadow, nom])
+	if args.has("fond-uni"):
+		$CourPolly/Environnement.environment.background_mode = Environment.BG_COLOR
+	if args.has("dialogue"):
+		_ouvrir_dialogue(_huck)
+	if args.has("position"):
+		var p: PackedStringArray = args["position"].split(",")
+		_tom.global_position = Vector3(float(p[0]), 0.0, float(p[1]))
+		_huck.global_position = _tom.global_position + Vector3(-1.2, 0, -0.6)
+		_huck.regarder(_tom.global_position + Vector3(1.0, 0, 7.0))
+	if args.has("camera"):
+		var c: PackedStringArray = args["camera"].split(",")
+		_camera.lacet = deg_to_rad(float(c[0]))
+		_camera.tangage = deg_to_rad(float(c[1]))
+		_camera.distance = float(c[2])
+	if args.has("visee"):
+		_camera.hauteur_visee = float(args["visee"])  # hauteur visée (m), ex. 1.3 = la tête
+	if args.has("seul"):
+		# Un seul personnage (pour regarder son modèle) : --seul (Tom), --seul=huck, --seul=chien.
+		var garde: Node3D = _tom
+		if args["seul"] == "huck":
+			garde = _huck
+		elif args["seul"] == "chien":
+			garde = $Chien
+		else:
+			# --seul=polly (ou un autre habitant) : le premier dont le nom contient ce mot.
+			for p in _pnjs:
+				if String(args["seul"]) in p.nom.to_lower():
+					garde = p
+					break
+		for n in get_children():
+			if (n is Pnj or n is Chien or n == _tom) and n != garde:
+				n.visible = false
+		if garde != _tom:
+			garde.guide = null
+			garde.global_position = _tom.global_position
+			garde.set_physics_process(false)
+			garde.get_node("Modele").rotation.y = 0.0
+			for i in 3:
+				await get_tree().physics_frame
+			garde.get_node("Modele").rotation.y = 0.0
+		$Interface.visible = false
+	_camera.placer_immediatement()
+	if args.has("marcher"):
+		Input.action_press("avancer")
+	if args.has("sans-ombre"):
+		RenderingServer.global_shader_parameter_set.call_deferred("ombre_active", 0.0)
+		$CourPolly/Soleil.shadow_enabled = false
+	if args.has("debug-ombre"):
+		RenderingServer.global_shader_parameter_set.call_deferred("ombre_active", 2.0)
+	if args.has("carte"):
+		_sauver_carte(args["carte"])
+	if args.has("tester-actions"):
+		_tester_actions()
+	if args.has("tester-manette"):
+		_tester_manette()
+	if args.has("pose-image"):
+		# Comme sur l'image de gameplay : Tom, Huck et le chien figés en pleine marche (sur place),
+		# Huck et le chien tournés vers nous. --pose-image=t,h,c : moment de la marche (0 à 1) de chacun.
+		var moments := [0.75, 0.25, 0.25]  # choisis sur l'image (pied gauche de Tom devant...)
+		if args["pose-image"] != "":
+			var m: PackedStringArray = args["pose-image"].split(",")
+			for k in mini(3, m.size()):
+				moments[k] = float(m[k])
+		_tom.jouer_action("marcher", 600.0)
+		_huck.animation_forcee = "marcher"
+		$Chien.animation_forcee = "trotter"
+		$Chien.face_camera = true
+		await get_tree().create_timer(0.5).timeout
+		var joueurs: Array = [_tom._anim, _huck._anim, $Chien._anim]
+		for k in 3:
+			var a: AnimationPlayer = joueurs[k]
+			if a:
+				a.seek(a.current_animation_length * moments[k], true)
+				a.speed_scale = 0.0
+	if args.has("action"):
+		# Photographier Tom pendant une action : --action=peindre (tirer, pecher_lancer, parler...).
+		_tom.jouer_action(args["action"], 60.0)
+	if args.has("rafale"):
+		# --rafale=dossier : 16 images, une toutes les 3, pour regarder une animation (ex. avec --marcher).
+		_rafale(args["rafale"])
+	elif args.has("capture"):
+		_capturer(args["capture"], int(args.get("images", "60")))
+
+
+## Test de la manette sans manette (pour Claude) : on envoie de faux signaux de stick et de boutons.
+func _tester_manette() -> void:
+	for i in 10:
+		await get_tree().physics_frame
+	var depart := _tom.global_position
+	var stick := InputEventJoypadMotion.new()
+	stick.axis = JOY_AXIS_LEFT_Y
+	stick.axis_value = -1.0
+	Input.parse_input_event(stick)
+	for i in 45:
+		await get_tree().physics_frame
+	var avance := (_tom.global_position - depart).length()
+	print("Manette : stick gauche vers l'avant -> Tom avance de %.2f m" % avance)
+	stick.axis_value = 0.0
+	Input.parse_input_event(stick)
+	var cam_avant: float = _camera.lacet
+	var droit := InputEventJoypadMotion.new()
+	droit.axis = JOY_AXIS_RIGHT_X
+	droit.axis_value = 1.0
+	Input.parse_input_event(droit)
+	for i in 30:
+		await get_tree().physics_frame
+	print("Manette : stick droit -> la caméra tourne de %.1f degrés" % absf(rad_to_deg(_camera.lacet - cam_avant)))
+	droit.axis_value = 0.0
+	Input.parse_input_event(droit)
+	var saut := InputEventJoypadButton.new()
+	saut.button_index = JOY_BUTTON_B
+	saut.pressed = true
+	Input.parse_input_event(saut)
+	var y_max := 0.0
+	for i in 40:
+		await get_tree().physics_frame
+		y_max = maxf(y_max, _tom.global_position.y)
+	print("Manette : bouton ○ -> Tom saute de %.2f m" % y_max)
+	get_tree().quit()
+
+
+## Test rapide des actions (pour Claude) : peindre, tirer, pêcher.
+func _tester_actions() -> void:
+	for i in 5:
+		await get_tree().process_frame
+	print("Cible : ", _cible.get("type", "aucune"))
+	_interagir()
+	print("Palissade peinte : %d/10 — quête : %s" % [_peint, _hud.quetes[1].texte.replace("\n", " ")])
+	_hud.outil = 0
+	_utiliser_outil()
+	await get_tree().create_timer(0.6).timeout
+	var cailloux := get_children().filter(func(n): return n is Caillou)
+	print("Cailloux en vol : ", cailloux.size())
+	_hud.outil = 1
+	_utiliser_outil()
+	print("Message canne : ", _hud._message)
+
+
+func _rafale(dossier: String) -> void:
+	for i in 40:
+		await RenderingServer.frame_post_draw
+	for k in 16:
+		for i in 3:
+			await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("%s/image_%02d.png" % [dossier, k])
+	get_tree().quit()
+
+
+func _capturer(chemin: String, images: int) -> void:
+	# Sans synchronisation verticale, pour mesurer la vraie marge de vitesse.
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	var rid := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(rid, true)
+	for i in 10:
+		await RenderingServer.frame_post_draw
+	var gpu := 0.0
+	var cpu := 0.0
+	var debut := Time.get_ticks_usec()
+	var pire := 0
+	var lentes: Array[String] = []
+	var t := debut
+	for i in images:
+		await RenderingServer.frame_post_draw
+		gpu += RenderingServer.viewport_get_measured_render_time_gpu(rid)
+		cpu += RenderingServer.viewport_get_measured_render_time_cpu(rid)
+		var maintenant := Time.get_ticks_usec()
+		pire = maxi(pire, maintenant - t)
+		if maintenant - t > 33000:
+			lentes.append("%d:%.0fms" % [i, (maintenant - t) / 1000.0])
+		t = maintenant
+	var duree := (Time.get_ticks_usec() - debut) / 1000000.0
+	print("Images par seconde (moyenne) : %.1f  | pire image : %.1f ms | appels de dessin : %d | objets : %d" % [
+		images / duree, pire / 1000.0,
+		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+		Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)])
+	print("Temps de rendu moyen : carte graphique %.1f ms | processeur %.1f ms" % [gpu / images, cpu / images])
+	if not lentes.is_empty():
+		print("Images lentes (> 33 ms) : ", ", ".join(lentes))
+	get_viewport().get_texture().get_image().save_png(chemin)
+	print("Capture enregistrée : ", chemin)
+	get_tree().quit()
+
+
+func _sauver_carte(chemin: String) -> void:
+	for i in 5:
+		await RenderingServer.frame_post_draw
+	var vp: SubViewport = $CourPolly/OmbresPeintes/CarteOmbres
+	vp.get_texture().get_image().save_png(chemin)
+	var cam: Camera3D = vp.get_child(0)
+	for p in [Vector3(0, 4, 0), Vector3(-6.8, 5, 2), Vector3(24, 5, 6), Vector3(0, 0, 13)]:
+		var d: Vector3 = p - Vector3(0, 0, 5)
+		print(p, " -> x=", d.dot( cam.global_basis.x), " y=", d.dot(cam.global_basis.y), "  ecran=", cam.unproject_position(p))
+	print("base camera ombre: ", cam.global_basis, " pos ", cam.global_position)
+
+
+# --------------------------------------------------------------------------
+# Projection peinte : depuis la caméra de départ, le décor montre exactement la peinture
+# (image de gameplay sans personnages ni interface, refaite par Gemini).
+# Voir shaders/projection_peinte.gdshaderinc. --sans-peinture pour la couper.
+# --------------------------------------------------------------------------
+
+const PEINTURE_DECOR := "res://textures/peinture_decor.jpg"
+
+func _activer_projection(args: Dictionary) -> void:
+	if args.has("sans-peinture") or not ResourceLoader.exists(PEINTURE_DECOR):
+		return
+	var tex: Texture2D = load(PEINTURE_DECOR)
+	# Même calcul que la caméra (camera_joueur.gd) avec ses réglages de départ :
+	# pivot au-dessus de Tom, bras le long de +Z, la caméra regarde vers -Z.
+	var cam: Camera3D = _camera.get_node("Bras/Camera3D")
+	var base := Basis.from_euler(Vector3(_camera.tangage, _camera.lacet, 0.0))
+	var origine: Vector3 = _tom.global_position + Vector3.UP * _camera.hauteur_visee + base.z * _camera.distance
+	RenderingServer.global_shader_parameter_set("proj_image", tex)
+	RenderingServer.global_shader_parameter_set("proj_origine", origine)
+	RenderingServer.global_shader_parameter_set("proj_droite", base.x)
+	RenderingServer.global_shader_parameter_set("proj_haut", base.y)
+	RenderingServer.global_shader_parameter_set("proj_avant", -base.z)
+	RenderingServer.global_shader_parameter_set("proj_tan", tan(deg_to_rad(cam.fov) * 0.5))
+	RenderingServer.global_shader_parameter_set("proj_aspect", float(tex.get_width()) / tex.get_height())
+	RenderingServer.global_shader_parameter_set("proj_active", 1.0)
+	# La peinture a déjà son grain et ses couleurs : le filtre pellicule devient neutre.
+	# Il ne servait alors plus qu'au lissage des bords ; le lissage FXAA de Godot (fait dans
+	# une étape qui a lieu de toute façon) coûte ~2,5 ms de moins en 1080p (07/12/2026).
+	# F4 remet le filtre (neutre).
+	var filtre: ShaderMaterial = ($Pellicule.get_child(0) as ColorRect).material
+	filtre.set_shader_parameter("saturation", 1.0)
+	filtre.set_shader_parameter("teinte", Vector3.ONE)
+	filtre.set_shader_parameter("noirs_delaves", 0.0)
+	filtre.set_shader_parameter("grain", 0.0)
+	filtre.set_shader_parameter("vignette", 0.0)
+	if RenderingServer.get_current_rendering_method() != "gl_compatibility":
+		$Pellicule.visible = false
+		get_viewport().screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
+	if args.has("verifier-projection"):
+		await get_tree().create_timer(0.5).timeout
+		print("Projection : origine calculée ", origine, " / caméra réelle ", cam.global_position,
+			" ; avant ", -base.z, " / ", -cam.global_basis.z)

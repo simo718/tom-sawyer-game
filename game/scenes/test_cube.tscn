@@ -1,0 +1,38 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/test_cube.gd" id="1_script"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_cube"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_cube"]
+albedo_color = Color(0.85, 0.55, 0.25, 1)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_sol"]
+size = Vector2(10, 10)
+
+[node name="TestCube" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="Cube" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+mesh = SubResource("BoxMesh_cube")
+surface_material_override/0 = SubResource("Mat_cube")
+
+[node name="Sol" type="MeshInstance3D" parent="."]
+mesh = SubResource("PlaneMesh_sol")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.94, -0.34, 0, 0.34, 0.94, 0, 2, 4)
+
+[node name="Soleil" type="DirectionalLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.64, -0.77, 0, 0.77, 0.64, 0, 4, 0)
+
+[node name="Interface" type="CanvasLayer" parent="."]
+
+[node name="Message" type="Label" parent="Interface"]
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 700.0
+offset_bottom = 80.0
+theme_override_font_sizes/font_size = 24
+text = "Bienvenue à Saint-Petersburg ! Flèches = déplacer le cube"

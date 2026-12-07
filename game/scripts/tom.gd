@@ -1,0 +1,228 @@
+@tool
+extends CharacterBody3D
+## Tom Sawyer, le personnage qu'on dirige.
+##
+## Le modèle est fabriqué par ModelePersonnage (formes simples, en attendant le vrai modèle 3D).
+## Tenue de l'image de gameplay : chapeau de paille jaune à ruban brun, bretelles en X.
+## Couleurs et proportions relevées sur les captures de l'épisode 1
+## (references/personnages/tom-sawyer) : cheveux châtain-roux bouclés, chemise beige
+## à col montant, pantalon bleu, pieds nus, joues roses.
+
+## Le chapeau de paille (Tom l'a souvent à la main ou sur la tête).
+@export var chapeau := true:
+	set(v):
+		chapeau = v
+		if is_inside_tree():
+			_construire()
+@export var vitesse_marche := 2.4
+@export var vitesse_course := 5.2
+@export var force_saut := 4.6
+@export var gravite := 12.0
+
+const MODELE_BLENDER := "res://modeles/tom.glb"
+const MODELE_IA := "res://modeles/tom_ia.glb"
+## Taille de Tom chapeau compris (comme l'ancien modèle), et celle du fichier exporté de Blender.
+## 1,77 m : mesuré sur l'image de gameplay (Tom y paraît 10 % plus grand que Huck), 02/12/2026.
+const HAUTEUR := 1.77
+const HAUTEUR_MODELE_IA := 1.16
+const PEAU := Color(0.98, 0.79, 0.63)
+const CHEVEUX := Color(0.47, 0.21, 0.13)
+const CHEMISE := Color(0.93, 0.84, 0.62)
+const PANTALON := Color(0.15, 0.24, 0.64)
+const CHAPEAU := Color(0.96, 0.78, 0.25)   # paille jaune (image de gameplay)
+const RUBAN := Color(0.50, 0.27, 0.16)
+
+var _modele: Node3D
+var _pieces := {}
+## Modèle animé (fait par IA) : son lecteur d'animations, et l'action en cours (peindre, tirer...).
+var _anim: AnimationPlayer
+var _action := ""
+var _action_restante := 0.0
+var _action_suite := ""
+var _ombre: MeshInstance3D
+
+## Vie (barre verte) et endurance (barre bleue, se vide quand Tom court).
+var vie := 0.85
+var endurance := 1.0
+## Faux pendant un dialogue : Tom ne bouge plus.
+var peut_bouger := true
+var _essouffle := false
+
+
+func _ready() -> void:
+	_construire()
+	if Engine.is_editor_hint():
+		return
+	collision_layer = 2  # Tom est sur sa propre couche : la caméra passe à travers lui.
+	collision_mask = 1
+
+
+# --------------------------------------------------------------------------
+# Déplacement
+# --------------------------------------------------------------------------
+
+func _physics_process(delta: float) -> void:
+	if Engine.is_editor_hint():
+		return
+	var entree := Input.get_vector("gauche", "droite", "avancer", "reculer")
+	if not peut_bouger or _action_restante > 0.0:
+		entree = Vector2.ZERO
+	var dir := Vector3.ZERO
+	var cam := get_viewport().get_camera_3d()
+	if cam:
+		# On avance dans la direction où regarde la caméra.
+		var avant := -cam.global_basis.z
+		avant.y = 0.0
+		avant = avant.normalized()
+		var droite := cam.global_basis.x
+		droite.y = 0.0
+		droite = droite.normalized()
+		dir = droite * entree.x - avant * entree.y
+		if dir.length() > 1.0:
+			dir = dir.normalized()
+
+	# Courir vide l'endurance ; à zéro, Tom est essoufflé jusqu'à reprendre un peu de souffle.
+	var court := Input.is_action_pressed("courir") and dir != Vector3.ZERO and not _essouffle
+	if court:
+		endurance = maxf(endurance - delta * 0.12, 0.0)
+		if endurance <= 0.0:
+			_essouffle = true
+	else:
+		endurance = minf(endurance + delta * 0.2, 1.0)
+		if endurance > 0.3:
+			_essouffle = false
+	var cible := vitesse_course if court else vitesse_marche
+	var horiz := Vector3(velocity.x, 0.0, velocity.z)
+	var accel := 18.0 if dir != Vector3.ZERO else 14.0
+	if not is_on_floor():
+		accel *= 0.35
+	horiz = horiz.move_toward(dir * cible, accel * delta)
+	velocity.x = horiz.x
+	velocity.z = horiz.z
+
+	if is_on_floor():
+		if peut_bouger and _action_restante <= 0.0 and Input.is_action_just_pressed("sauter"):
+			velocity.y = force_saut
+	else:
+		velocity.y -= gravite * delta
+	move_and_slide()
+
+	# Tom se tourne vers où il va (son modèle regarde vers -Z).
+	if dir.length() > 0.1:
+		var angle := atan2(-dir.x, -dir.z)
+		_modele.rotation.y = lerp_angle(_modele.rotation.y, angle, 1.0 - exp(-12.0 * delta))
+
+	if _anim:
+		_choisir_animation(delta, horiz.length())
+	else:
+		ModelePersonnage.animer(_pieces, delta, horiz.length(), is_on_floor(), vitesse_marche, vitesse_course)
+	ModelePersonnage.placer_ombre(self, _ombre)
+
+
+# --------------------------------------------------------------------------
+# Animations du modèle fait par IA (Mixamo)
+# --------------------------------------------------------------------------
+
+## Fondu entre deux animations (secondes).
+const FONDU := 0.2
+## Vitesse de Tom quand l'animation « marcher » / « courir » est jouée à vitesse normale.
+const VITESSE_ANIM_MARCHE := 1.5
+const VITESSE_ANIM_COURSE := 4.2
+## Dans « sauter », moment où les pieds quittent le sol (on saute la préparation).
+const DEBUT_SAUT := 0.75
+## Durée de l'animation enchaînée après une action (ex. attendre que ça morde).
+const DUREE_SUITE := 4.0
+
+
+func _choisir_animation(delta: float, vitesse: float) -> void:
+	if _action_restante > 0.0:
+		_action_restante -= delta
+		if _action_restante <= 0.0 and _action_suite != "":
+			_lancer(_action_suite)
+			_action = _action_suite
+			_action_suite = ""
+			_action_restante = DUREE_SUITE
+		return
+	_action = ""
+	var nom := "attendre"
+	var allure := 1.0
+	if not is_on_floor():
+		nom = "sauter"
+	elif vitesse > (vitesse_marche + vitesse_course) * 0.5:
+		nom = "courir"
+		allure = vitesse / VITESSE_ANIM_COURSE
+	elif vitesse > 0.15:
+		nom = "marcher"
+		allure = vitesse / VITESSE_ANIM_MARCHE
+	elif not peut_bouger:
+		nom = "parler"   # pendant un dialogue
+	_anim.speed_scale = clampf(allure, 0.5, 1.8)
+	if _anim.current_animation != nom:
+		_lancer(nom)
+
+
+func _lancer(nom: String) -> void:
+	_anim.play(nom, FONDU)
+	if nom == "sauter":
+		_anim.seek(DEBUT_SAUT, true)
+
+
+## Joue une action (peindre, tirer, pecher, parler) pendant « duree » secondes ;
+## Tom ne bouge pas pendant ce temps. « regarder » : point vers lequel il se tourne.
+## « suite » : animation enchaînée à la fin (ex. attendre que ça morde après le lancer).
+func jouer_action(nom: String, duree := -1.0, regarder = null, suite := "") -> void:
+	if _anim == null or not _anim.has_animation(nom):
+		return
+	if regarder is Vector3:
+		var d: Vector3 = (regarder - global_position) * Vector3(1, 0, 1)
+		if d.length() > 0.01:
+			_modele.rotation.y = atan2(-d.x, -d.z)
+	_action = nom
+	_action_restante = duree if duree > 0.0 else _anim.get_animation(nom).length
+	_action_suite = suite
+	_anim.speed_scale = 1.0
+	_anim.play(nom, FONDU)
+	_anim.seek(0.0, true)
+
+
+# --------------------------------------------------------------------------
+# Fabrication du modèle (voir modele_personnage.gd)
+# --------------------------------------------------------------------------
+
+func _construire() -> void:
+	for nom in ["Modele", "Ombre"]:
+		var ancien := get_node_or_null(nom)
+		if ancien:
+			remove_child(ancien)
+			ancien.free()
+	# Le modèle fait par IA, avec squelette et animations (docs/05-personnages-3d.md).
+	if ResourceLoader.exists(MODELE_IA):
+		var p := ModelePersonnage.charger_anime(self, MODELE_IA, HAUTEUR / HAUTEUR_MODELE_IA)
+		_modele = p.modele
+		_anim = p.anim
+		_pieces = {}
+		_ombre = ModelePersonnage.creer_ombre(self)
+		return
+	_anim = null
+	# Le modèle sculpté avec Blender (outils/blender/tom.py), s'il existe.
+	if ResourceLoader.exists(MODELE_BLENDER):
+		_pieces = ModelePersonnage.charger(self, MODELE_BLENDER, chapeau)
+		_modele = _pieces.modele
+		_ombre = ModelePersonnage.creer_ombre(self)
+		return
+	var tenue := {
+		peau = PEAU, cheveux = CHEVEUX, haut = CHEMISE, bas = PANTALON,
+		style_cheveux = "boucles", type_bas = "pantalon", bretelles = "croisees",
+	}
+	if chapeau:
+		tenue.chapeau = "paille"
+		tenue.couleur_chapeau = CHAPEAU
+		tenue.ruban = RUBAN
+	_pieces = ModelePersonnage.construire(self, tenue)
+	_modele = _pieces.modele
+	_ombre = ModelePersonnage.creer_ombre(self)
+
+
+## Direction dans laquelle Tom regarde (à plat).
+func direction_regard() -> Vector3:
+	return -_modele.global_basis.z.slide(Vector3.UP).normalized()

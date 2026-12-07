@@ -1,0 +1,43 @@
+# --- Godot ---
+.godot/
+*.tmp
+export/
+export_presets.cfg
+
+# --- Système / outils ---
+.DS_Store
+__MACOSX/
+__pycache__/
+*.pyc
+*.blend1
+.claude/settings.local.json
+
+# --- Images de l'animé (© Nippon Animation) : JAMAIS publiées ---
+# Elles restent sur le PC de l'auteur. La liste des sources (liens) est dans references/SOURCES.md.
+references/*
+!references/SOURCES.md
+!references/concept/
+references/concept/personnages/polly-reference-*.png
+
+# --- Fichiers bruts de l'IA 3D (trop lourds : ~390 Mo) ---
+game/modeles/ia/
+
+# --- Captures de suivi : seules celles citées dans la documentation sont publiées ---
+docs/captures/*
+!docs/captures/arbres-v2-comparaison.png
+!docs/captures/ciel-gemini-comparaison.png
+!docs/captures/cour-polly-v1.png
+!docs/captures/decor-anime-v1-comparaison.png
+!docs/captures/gameplay-v4.png
+!docs/captures/habitants-v5-depart.png
+!docs/captures/image-cible-v1-comparaison.png
+!docs/captures/image-cible-v27-comparaison.png
+!docs/captures/lumieres-v5-comparaison.png
+!docs/captures/maison-polly-v2-comparaison.png
+!docs/captures/ombres-v2-depart.png
+!docs/captures/palissade-v2-depart.png
+!docs/captures/peinture-v2-comparaison.png
+!docs/captures/persos-v3-comparaison.png
+!docs/captures/polly-3d-v1-comparaison.png
+!docs/captures/style-anime-v1-comparaison.png
+!docs/captures/tom-kaggle-v1-vues.png
