@@ -4,7 +4,8 @@ Thank you for wanting to help! / Merci de vouloir aider !
 
 ## English
 
-1. **Say hello first**: open an issue (or comment on an existing one) to say what you'd like to work on.
+1. **Say hello first**: open an issue (or comment on an existing one), or drop by our
+   [Discord](https://discord.gg/KAG2pttuvv) (`#développement`), to say what you'd like to work on.
    This avoids two people doing the same thing.
 2. **Fork** the repository, work on a branch, then open a **pull request** with a short description
    and, for anything visual, a before/after screenshot.
@@ -23,7 +24,8 @@ By contributing, you agree that your code is released under the MIT licence and 
 
 ## Français
 
-1. **Commencez par un ticket** (*issue*) pour dire sur quoi vous voulez travailler.
+1. **Commencez par un ticket** (*issue*) ou passez sur notre [Discord](https://discord.gg/KAG2pttuvv)
+   (`#développement`) pour dire sur quoi vous voulez travailler.
 2. **Forkez** le dépôt, travaillez sur une branche, puis ouvrez une **pull request** avec une courte description
    et, si c'est visuel, une capture avant / après.
 3. **L'image cible fait foi** : `references/concept/gameplay-imagine.jpg` et `references/concept/charadesign-imagine.jpg`.

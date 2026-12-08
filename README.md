@@ -1,5 +1,7 @@
 # Tom Sawyer — an open-world fan game (Godot 4)
 
+[![Discord](https://img.shields.io/badge/Discord-join%20us-5865F2?logo=discord&logoColor=white)](https://discord.gg/KAG2pttuvv)
+
 *[Version française plus bas](#français)*
 
 A free, non-commercial, open-source 3D fan game set in **St. Petersburg, Missouri**, on the banks of the Mississippi,
@@ -10,6 +12,7 @@ use the slingshot, watch the steamboat go by.
 **The project was started by one person who doesn't know how to program**, working with an AI assistant
 (Claude) and AI tools for 3D models. It got this far, but it needs people with real skills and real hardware
 to become the game it should be. **That's why it's now open source: help is very welcome.**
+Come and say hello on **[Discord](https://discord.gg/KAG2pttuvv)**: bug reports, ideas, screenshots and devlog.
 
 | What we're aiming for (concept art) | Where the game is today (in-engine capture) |
 |---|---|
@@ -105,6 +108,7 @@ outils d'IA pour la 3D. Il est arrivé jusqu'ici, mais il a besoin de gens qui o
 (vraies cartes graphiques, modélisation 3D, animation, musique) pour devenir le jeu qu'il doit être.
 **Toute aide est la bienvenue.**
 
+- **Discord** : venez discuter, signaler un bug ou proposer une idée sur [notre serveur](https://discord.gg/KAG2pttuvv).
 - **Lancer le jeu** : installer [Godot 4.7](https://godotengine.org/download), ouvrir `game/project.godot`, F5.
 - **Où aider** : voir la liste « Where we need help » ci-dessus et [CONTRIBUTING.md](CONTRIBUTING.md).
 - **Tout est documenté en français** : [`CLAUDE.md`](CLAUDE.md) (notes techniques, pièges rencontrés, options de test),
