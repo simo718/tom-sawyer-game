@@ -1,0 +1,26 @@
+# Feuille de route / Roadmap
+
+Cette liste dit où le projet veut aller et où l'aide est la plus utile. Les cases cochées existent déjà.
+Pour prendre une tâche : commentez le ticket correspondant ou dites-le sur [Discord](https://discord.gg/KAG2pttuvv).
+*To take a task: comment on the matching issue or say so on Discord.*
+
+## Fait / Done
+- [x] Cour de Tante Polly, chemin, fleuve, bateau à vapeur
+- [x] Tom, Huck, le chien, Tante Polly, un voisin, une promeneuse (modèles IA)
+- [x] Quête de la palissade, lance-pierre, dialogues, interface d'après l'image cible
+- [x] Rendu « anime » (ombrage net, traits d'encre, vraies ombres en Forward+)
+
+## Prochaines étapes / Next
+- [ ] Modèles faits main ou nettoyés : visages de Tom, Huck, Polly (ticket 1)
+- [ ] Maison de Polly modelée à la main (ticket 3)
+- [ ] Rendu de secours `gl_compatibility` aussi beau que Forward+ (ticket 2)
+- [ ] Cycle jour/nuit, journal, collections (ticket 4)
+- [ ] Musique et ambiances : fleuve, oiseaux, bateau (ticket 5)
+- [ ] Tests sur d'autres cartes graphiques (ticket 6)
+- [ ] Traduction anglaise des dialogues et de l'interface
+
+## Plus tard / Later
+- [ ] Rue du village, école, île Jackson, grotte de McDougal
+- [ ] Personnages : Becky, Sid, Muff Potter, Injun Joe
+- [ ] Sauvegarde, routines des villageois
+- [ ] Export Windows / Linux / macOS téléchargeable

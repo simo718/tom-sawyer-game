@@ -1,0 +1,24 @@
+name: Je propose un modèle, une musique, une image… / I offer an asset
+description: Modèle 3D, animation, son, musique, texte / 3D model, animation, sound, music, text
+labels: ["help wanted"]
+body:
+  - type: dropdown
+    id: type
+    attributes:
+      label: Type
+      options: [Modèle 3D, Animation, Musique, Bruitage, Texture / shader, Texte / dialogue, Traduction, Autre]
+    validations:
+      required: true
+  - type: textarea
+    id: quoi
+    attributes:
+      label: Ce que vous proposez / What you offer
+    validations:
+      required: true
+  - type: textarea
+    id: licence
+    attributes:
+      label: Provenance et licence / Origin and licence
+      description: Travail original, CC0 ou licence compatible. Rien tiré de l'animé. / Original, CC0 or compatible. Nothing from the anime.
+    validations:
+      required: true

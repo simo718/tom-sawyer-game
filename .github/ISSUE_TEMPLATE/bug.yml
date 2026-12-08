@@ -1,0 +1,35 @@
+name: Bug / Problème
+description: Quelque chose ne marche pas / Something is broken
+labels: ["bug"]
+body:
+  - type: textarea
+    id: quoi
+    attributes:
+      label: Que s'est-il passé ? / What happened?
+      description: Et ce que vous attendiez / and what you expected.
+    validations:
+      required: true
+  - type: textarea
+    id: etapes
+    attributes:
+      label: Comment le reproduire / Steps to reproduce
+  - type: input
+    id: gpu
+    attributes:
+      label: Carte graphique et système / GPU and OS
+      placeholder: "Ex. : Intel HD P530, Windows 11"
+    validations:
+      required: true
+  - type: input
+    id: fps
+    attributes:
+      label: Images par seconde / Frames per second
+  - type: dropdown
+    id: rendu
+    attributes:
+      label: Moteur de rendu / Renderer
+      options: [Forward+ (défaut), gl_compatibility, Je ne sais pas / Don't know]
+  - type: textarea
+    id: capture
+    attributes:
+      label: Capture ou journal d'erreurs / Screenshot or error log

@@ -59,7 +59,8 @@ Test options (after `--` on the Godot command line) are listed in [`CLAUDE.md`](
 - **Animators, musicians, sound designers, writers** (story and dialogue based on the episodes, see `docs/`).
 - **Testers** with different GPUs: the project was only measured on an integrated Intel HD P530.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) to get started. Please open an issue before a big change.
+See [CONTRIBUTING.md](CONTRIBUTING.md) to get started, the [roadmap](docs/06-feuille-de-route.md) for what comes next,
+and the [code of conduct](CODE_OF_CONDUCT.md). Please open an issue before a big change. Contributors are listed in [CREDITS.md](CREDITS.md).
 
 ## Repository layout
 
@@ -113,4 +114,5 @@ outils d'IA pour la 3D. Il est arrivé jusqu'ici, mais il a besoin de gens qui o
 - **Où aider** : voir la liste « Where we need help » ci-dessus et [CONTRIBUTING.md](CONTRIBUTING.md).
 - **Tout est documenté en français** : [`CLAUDE.md`](CLAUDE.md) (notes techniques, pièges rencontrés, options de test),
   [`docs/`](docs/) (bible de la série, guide des épisodes, direction artistique, gameplay, chaîne de création des personnages 3D).
+- **Participer** : [feuille de route](docs/06-feuille-de-route.md), [code de conduite](CODE_OF_CONDUCT.md), [crédits](CREDITS.md).
 - **Licences** : code MIT, le reste CC BY-NC-SA 4.0 (pas d'usage commercial). Aucune image de l'animé n'est publiée ici.

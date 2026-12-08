@@ -1,5 +1,7 @@
 # Contributing / Contribuer
 
+Be kind: see the [code of conduct](CODE_OF_CONDUCT.md). Next steps: [roadmap](docs/06-feuille-de-route.md). / Soyez bienveillants : [code de conduite](CODE_OF_CONDUCT.md), [feuille de route](docs/06-feuille-de-route.md).
+
 Thank you for wanting to help! / Merci de vouloir aider !
 
 ## English
