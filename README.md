@@ -31,7 +31,20 @@ Playable prototype, one area (Aunt Polly's house, the path to the river):
   on the distant scenery, real sun shadows (Forward+);
 - keyboard + mouse and gamepad.
 
-## Running it
+## Download (no install needed)
+
+Get the latest build from the **[Releases page](https://github.com/simo718/tom-sawyer-game/releases/latest)**:
+
+- **Windows** (64-bit): download `TomSawyer-windows.zip`, unzip it, double-click `TomSawyer.exe`.
+  Windows SmartScreen may warn that the app is unknown (it is not signed): *More info* → *Run anyway*.
+  If the screen stays black or the game crashes, use `TomSawyer-compatibilite.bat` (older renderer, paler image).
+- **Linux** (64-bit, untested): download `TomSawyer-linux.zip`, unzip, `chmod +x TomSawyer.x86_64`, run it.
+  Fallback: `./TomSawyer.x86_64 --rendering-method gl_compatibility`.
+
+It's an early prototype measured on an integrated Intel GPU: please tell us how it runs on your machine
+(GPU, frames per second) on [Discord](https://discord.gg/KAG2pttuvv) or in an issue.
+
+## Running it from source
 
 1. Install **[Godot 4.7](https://godotengine.org/download)** (standard version, no .NET needed).
 2. Clone this repository, open Godot, *Import* → choose `game/project.godot`.
@@ -113,7 +126,12 @@ outils d'IA pour la 3D. Il est arrivé jusqu'ici, mais il a besoin de gens qui o
 
 - **Discord** : venez discuter, signaler un bug ou proposer une idée sur [notre serveur](https://discord.gg/KAG2pttuvv).
 - **Discussions GitHub** : questions, idées et captures sur [l'espace Discussions](https://github.com/simo718/tom-sawyer-game/discussions).
-- **Lancer le jeu** : installer [Godot 4.7](https://godotengine.org/download), ouvrir `game/project.godot`, F5.
+- **Télécharger le jeu (sans rien installer)** : sur la [page des versions](https://github.com/simo718/tom-sawyer-game/releases/latest),
+  prendre `TomSawyer-windows.zip` (ou `TomSawyer-linux.zip`), le décompresser, lancer `TomSawyer.exe`.
+  Si Windows affiche « Windows a protégé votre ordinateur » (le jeu n'est pas signé) : *Informations complémentaires* → *Exécuter quand même*.
+  Écran noir ou plantage : lancer `TomSawyer-compatibilite.bat` (ancien rendu, image plus pâle).
+  Dites-nous comment il tourne chez vous (carte graphique, images/s) sur Discord !
+- **Lancer depuis les sources** : installer [Godot 4.7](https://godotengine.org/download), ouvrir `game/project.godot`, F5.
 - **Où aider** : voir la liste « Where we need help » ci-dessus et [CONTRIBUTING.md](CONTRIBUTING.md).
 - **Tout est documenté en français** : [`CLAUDE.md`](CLAUDE.md) (notes techniques, pièges rencontrés, options de test),
   [`docs/`](docs/) (bible de la série, guide des épisodes, direction artistique, gameplay, chaîne de création des personnages 3D).

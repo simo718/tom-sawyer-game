@@ -9,6 +9,7 @@ Pour prendre une tâche : commentez le ticket correspondant ou dites-le sur [Dis
 - [x] Tom, Huck, le chien, Tante Polly, un voisin, une promeneuse (modèles IA)
 - [x] Quête de la palissade, lance-pierre, dialogues, interface d'après l'image cible
 - [x] Rendu « anime » (ombrage net, traits d'encre, vraies ombres en Forward+)
+- [x] Export Windows / Linux téléchargeable ([Releases](https://github.com/simo718/tom-sawyer-game/releases))
 
 ## Prochaines étapes / Next
 - [ ] Modèles faits main ou nettoyés : visages de Tom, Huck, Polly (ticket 1)
@@ -23,4 +24,4 @@ Pour prendre une tâche : commentez le ticket correspondant ou dites-le sur [Dis
 - [ ] Rue du village, école, île Jackson, grotte de McDougal
 - [ ] Personnages : Becky, Sid, Muff Potter, Injun Joe
 - [ ] Sauvegarde, routines des villageois
-- [ ] Export Windows / Linux / macOS téléchargeable
+- [ ] Export macOS téléchargeable

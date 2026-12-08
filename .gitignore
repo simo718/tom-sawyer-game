@@ -2,7 +2,7 @@
 .godot/
 *.tmp
 export/
-export_presets.cfg
+# export_presets.cfg est publié : il ne contient aucune clé (pas de chiffrement).
 
 # --- Système / outils ---
 .DS_Store
