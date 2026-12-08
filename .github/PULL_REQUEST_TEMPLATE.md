@@ -21,6 +21,10 @@ Closes #
 <!-- Travail original, CC0, ou licence compatible. AUCUNE image ni son de l'animé.
      Original, CC0 or compatible licence. NO anime frames or audio. -->
 
+## Crédits / Credits
+
+Nom ou pseudo à afficher dans CREDITS.md (ou « anonyme ») / Name to show in CREDITS.md (or "anonymous") :
+
 ## Liste de contrôle / Checklist
 
 - [ ] Le jeu se lance et je n'ai pas introduit d'erreur dans la console / The game runs, no new console errors

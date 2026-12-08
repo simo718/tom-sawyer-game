@@ -21,6 +21,8 @@ Thank you for wanting to help! / Merci de vouloir aider !
 6. Code and comments are in French so far. You may write in English; the project owner reads both
    (with a little help).
 
+Your work will be credited in [CREDITS.md](CREDITS.md), the biggest contributors by name with what they did.
+
 By contributing, you agree that your code is released under the MIT licence and your other work
 (models, images, sounds, texts) under CC BY-NC-SA 4.0, like the rest of the project.
 
@@ -34,6 +36,8 @@ By contributing, you agree that your code is released under the MIT licence and 
 4. **Jamais sous 30 images/s** sur une machine modeste : indiquez votre carte graphique et la vitesse mesurée.
 5. **Aucune image ni aucun son tiré de l'animé** : uniquement du travail original, du CC0 ou sous licence compatible ;
    indiquez la provenance de chaque fichier.
+
+Votre travail sera cité dans [CREDITS.md](CREDITS.md), les plus gros contributeurs nommément avec leur apport.
 
 En contribuant, vous acceptez que votre code soit publié sous licence MIT et le reste (modèles, images, sons, textes)
 sous CC BY-NC-SA 4.0.
