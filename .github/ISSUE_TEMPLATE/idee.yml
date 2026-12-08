@@ -1,0 +1,21 @@
+name: Idée / Idea
+description: Proposer une amélioration ou un nouveau lieu, personnage, mécanique / Suggest an improvement
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idee
+    attributes:
+      label: Votre idée / Your idea
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Référence dans la série ou le roman / Reference in the series or novel
+      description: Épisode, lieu, personnage… (voir docs/) / episode, place, character…
+  - type: checkboxes
+    id: aide
+    attributes:
+      label: Participation
+      options:
+        - label: Je voudrais la réaliser moi-même / I would like to build it myself
