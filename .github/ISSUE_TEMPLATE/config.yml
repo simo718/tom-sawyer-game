@@ -3,3 +3,6 @@ contact_links:
   - name: Discord (discussion, aide, idées / chat, help, ideas)
     url: https://discord.gg/KAG2pttuvv
     about: Pour discuter avant d'ouvrir un ticket / To talk before opening an issue
+  - name: Discussions GitHub (questions, idées, captures / questions, ideas, screenshots)
+    url: https://github.com/simo718/tom-sawyer-game/discussions
+    about: Pour poser une question ou montrer son travail / To ask a question or show your work
