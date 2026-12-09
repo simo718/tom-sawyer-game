@@ -9,6 +9,7 @@ Pour prendre une tâche : commentez le ticket correspondant ou dites-le sur [Dis
 - [x] Tom, Huck, le chien, Tante Polly, un voisin, une promeneuse (modèles IA)
 - [x] Quête de la palissade, lance-pierre, dialogues, interface d'après l'image cible
 - [x] Rendu « anime » (ombrage net, traits d'encre, vraies ombres en Forward+)
+- [x] Ambiances et bruitages (fleuve, vent, oiseaux, bateau, pas, pinceau, lance-pierre), fabriqués par script
 - [x] Export Windows / Linux téléchargeable ([Releases](https://github.com/simo718/tom-sawyer-game/releases))
 
 ## Prochaines étapes / Next
@@ -16,7 +17,7 @@ Pour prendre une tâche : commentez le ticket correspondant ou dites-le sur [Dis
 - [ ] Maison de Polly modelée à la main (ticket 3)
 - [ ] Rendu de secours `gl_compatibility` aussi beau que Forward+ (ticket 2)
 - [ ] Cycle jour/nuit, journal, collections (ticket 4)
-- [ ] Musique et ambiances : fleuve, oiseaux, bateau (ticket 5)
+- [ ] Musique (les ambiances et bruitages existent déjà, à améliorer à l'oreille) (ticket 5)
 - [ ] Tests sur d'autres cartes graphiques (ticket 6)
 - [ ] Traduction anglaise des dialogues et de l'interface
 

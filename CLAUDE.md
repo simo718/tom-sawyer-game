@@ -123,6 +123,18 @@ le chef de projet, explique simplement chaque étape et écrit le code.
   - Restent : composition à droite (gros tronc et buissons trop présents par rapport à l'image), potager devant la maison,
     halo lumineux (« glow ») non essayé faute de marge de vitesse.
 - Maison sur Kaggle (`<compte>/hunyuan-maison`) : restée « QUEUED » des heures le 07/12 (file d'attente GPU).
+- **Sons** (09/12/2026) : le jeu était muet. `game/outils/fabriquer_sons.py` (Python seul, sans numpy, graines fixes)
+  fabrique `game/sons/*.wav` : fleuve, vent, machine du bateau (boucles fondues bout à bout), 4 oiseaux, pas sur terre et
+  sur herbe (×3), saut, atterrissage, pinceau, lance-pierre, impact, plouf, bip de voix, sifflet du bateau. Rien de téléchargé.
+  `scripts/sons.gd` (`Sons`, groupe « sons ») : bus « Ambiance » et « Effets » créés par le code ; fleuve = source 3D qui suit
+  Tom le long de la rive ; machine et sifflet voyagent avec le noeud `Bateau` ; oiseaux = 3 sources 3D placées au hasard ;
+  pas = distance parcourue (0,85 m marche, 1,7 m course), sol « terre » sur le chemin et la plage, sinon « herbe ».
+  Appels : `jouer("nom", position?, volume)`, `parler(texte)`. Branchés dans `jeu.gd` (`_son`, `_parler`) et `caillou.gd`.
+  Pièges : un .wav importé ne boucle pas seul → boucle réglée dans `_charger()` ; l'import par défaut est en QOA, donc
+  `loop_end` = `get_length() * mix_rate` (PAS `data.size() / 2`, ce qui bouclait sur 2 s au lieu de 12).
+  Options : `--sans-son`, `--tester-son` (avec `--marcher`) : vérifie chargement, boucles, lecture, pas, crête sur Master.
+  Aucun coût de vitesse mesuré (36,4 i/s avec et sans son, 1600×900). **Niveaux et qualité à juger à l'oreille** (non vérifiés).
+  Pas de musique (une musique synthétisée sonnerait mal) : reste à faire (ticket 5).
 - `game/outils/decouper_hud.gd` : découpe les images de l'interface dans l'image de gameplay.
 - `game/textures/` : textures d'aquarelle **CC0** (Jonas Voland / Voxel Core Lab, licence jointe).
   Le shader décor n'en garde que les variations (`peinture`, `force_peinture`, `echelle_peinture`).

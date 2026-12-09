@@ -33,6 +33,9 @@ func _physics_process(delta: float) -> void:
 	# Choc : rebondit (en perdant de la force) contre le sol, une palissade, un arbre...
 	global_position = r.position + r.normal * 0.05
 	vitesse = vitesse.bounce(r.normal) * 0.35
+	var sons := get_tree().get_first_node_in_group("sons")
+	if sons and _rebonds == 0:
+		sons.jouer("impact", global_position, -4.0)
 	_rebonds += 1
 	if _rebonds > 2:
 		queue_free()

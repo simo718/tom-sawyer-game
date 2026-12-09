@@ -15,7 +15,7 @@ extends Node3D
 ## Options de test (pour Claude) après « -- » sur la ligne de commande :
 ##   --capture=fichier.png  --images=60  --camera=lacet,tangage,distance (degrés)
 ##   --position=x,z  --marcher  --sans-chapeau  --manette (boutons de manette dans l'interface)
-##   --dialogue (ouvre le dialogue avec Huck)
+##   --dialogue (ouvre le dialogue avec Huck)  --sans-son  --tester-son (avec --marcher)
 
 @onready var _tom: CharacterBody3D = $Tom
 @onready var _camera: Node3D = $CameraJoueur
@@ -31,6 +31,7 @@ var _cible := {}
 var _parle_avec: Pnj
 var _replique := 0
 var _peint := 0
+var _sons: Sons
 
 const QUETE_HUCK := "Explorer la forêt avec Huck"
 
@@ -246,6 +247,7 @@ func _interagir() -> void:
 			_fermer_dialogue()
 		else:
 			_hud.dialogue = {nom = _parle_avec.nom, texte = _parle_avec.repliques[_replique]}
+			_parler(_parle_avec.repliques[_replique])
 		return
 	if _cible.is_empty():
 		return
@@ -253,6 +255,7 @@ func _interagir() -> void:
 		_ouvrir_dialogue(_cible.cible)
 	elif _cour.peindre_section(_cible.cible):
 		_tom.jouer_action("peindre", 2.0, _cour.sections_a_peindre[_cible.cible].centre)
+		_son("pinceau", null, -4.0)
 		_peint += 1
 		_maj_quetes()
 		if _peint >= 10:
@@ -268,6 +271,7 @@ func _ouvrir_dialogue(p: Pnj) -> void:
 	p.regarder(_tom.global_position)
 	p.en_dialogue = true
 	_hud.dialogue = {nom = p.nom, texte = p.repliques[0]}
+	_parler(p.repliques[0])
 
 
 func _fermer_dialogue() -> void:
@@ -285,6 +289,7 @@ func _utiliser_outil() -> void:
 		var z_rive: float = _cour.Z_RIVE
 		if _tom.global_position.z < z_rive + 4.0:
 			_tom.jouer_action("pecher_lancer", 2.5, null, "pecher_attendre")
+			_son_apres(0.9, "plouf", _tom.global_position + _tom.direction_regard() * 2.5)
 			_hud.annoncer("Tom lance sa ligne... ça ne mord pas encore !", 2.5)
 		else:
 			_hud.annoncer("Il faut être au bord du fleuve pour pêcher.", 2.5)
@@ -296,11 +301,36 @@ func _tirer_caillou() -> void:
 	# Tom se tourne vers où vise la caméra, arme son bras, et le caillou part quand il lâche.
 	_tom.jouer_action("tirer", 1.2, _tom.global_position - cam.global_basis.z * Vector3(1, 0, 1))
 	await get_tree().create_timer(0.5).timeout
+	_son("elastique", null, -3.0)
 	var dir := -cam.global_basis.z
 	var caillou := Caillou.new()
 	add_child(caillou)
 	caillou.global_position = _tom.global_position + Vector3.UP * 1.1 + _tom.direction_regard() * 0.3
 	caillou.vitesse = (dir + Vector3.UP * 0.12).normalized() * 16.0
+
+
+## Les sons (sons.gd). Sans effet si --sans-son.
+func _ajouter_sons() -> void:
+	_sons = Sons.new()
+	_sons.name = "Sons"
+	_sons.tom = _tom
+	_sons.cour = _cour
+	add_child(_sons)
+
+
+func _son(nom: String, position = null, volume := 0.0) -> void:
+	if _sons:
+		_sons.jouer(nom, position, volume)
+
+
+func _son_apres(secondes: float, nom: String, position = null) -> void:
+	await get_tree().create_timer(secondes).timeout
+	_son(nom, position)
+
+
+func _parler(texte: String) -> void:
+	if _sons:
+		_sons.parler(texte)
 
 
 ## Trait d'encre sur tout le décor, calculé à l'écran (shaders/trait_ecran.gdshader, style des jeux
@@ -392,6 +422,11 @@ func _options_de_test() -> void:
 		var kv := a.trim_prefix("--").split("=", true, 1)
 		args[kv[0]] = kv[1] if kv.size() > 1 else ""
 	_activer_projection(args)
+	# Pas de son pendant les captures d'écran (sauf pour le test du son).
+	if not args.has("sans-son") and (not args.has("capture") or args.has("tester-son")):
+		_ajouter_sons()
+		if args.has("tester-son"):
+			_sons.tester()
 	if not args.has("sans-trait-ecran"):
 		_ajouter_trait_ecran()
 	if args.has("sans-chapeau"):
@@ -524,6 +559,7 @@ func _options_de_test() -> void:
 	if args.has("action"):
 		# Photographier Tom pendant une action : --action=peindre (tirer, pecher_lancer, parler...).
 		_tom.jouer_action(args["action"], 60.0)
+		add_child(ba)
 	if args.has("rafale"):
 		# --rafale=dossier : 16 images, une toutes les 3, pour regarder une animation (ex. avec --marcher).
 		_rafale(args["rafale"])
