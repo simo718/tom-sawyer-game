@@ -204,3 +204,21 @@ d'encre ni ombre (plus plat que Tom).
   Promeneuse à x+0,9, z=-8 (à droite du chapeau de Tom ; plus à gauche, les chapeaux la cachaient).
   Captures : `docs/captures/rig/*-planche.png`, `docs/captures/habitants-v5-depart.png`.
 - Restes : le voisin lève un peu la tête à l'arrêt ; tache sombre sur sa main (texture).
+
+## Les neuf habitants de la rue en Hunyuan3D (commencé le 16/12/2026)
+
+Personnages : collins, joe, amy, muff, pat, ben, john, boulanger, epicier. Les `.glb` de `habitants.py` restent en repli
+(`pnj.gd` prend la clé `ia` de la tenue en priorité, puis `glb`).
+
+- **Fiches : les 9 sont faites** (Gemini, navigateur intégré, description en texte sans image jointe) et découpées en 4 vues :
+  `references/concept/personnages/<nom>-{fiche.jpg,face,profil,profil-droit,dos}`. Le boulanger et l'épicier sont inventés
+  (aucune capture de la série).
+- **Modèles Hunyuan générés le 16/12** (V3.6, 500k, 4K png, multi-vues) : collins, joe, amy, muff. Fichiers pas encore dans le projet.
+- **Restent à générer : pat, ben, john, boulanger, epicier** (5 essais, soit le quota d'une journée).
+- Hunyuan : 5 essais gratuits par jour le 16/12 ; « 概念设计 » (image depuis du texte) **consomme aussi un essai** ;
+  deux générations en parallèle au maximum.
+- **Piège : le Chrome piloté peut être sur un autre ordinateur** (16/12 : aucun `chrome.exe` sur ce PC). Les envois de fichiers
+  marchent, mais les téléchargements arrivent sur l'autre machine. Vérifier avec `Get-Process chrome` avant de compter dessus.
+- Suite, pour chaque modèle : `game/modeles/ia/<nom>-hunyuan.glb` → `alleger_voxel.py` → `preparer_ia.py` → Mixamo (un essai)
+  ou `rig_auto.py` → `assembler_mixamo.py` → clés `ia` / `hauteur` / `hauteur_ia` dans `habitants_rue.gd`.
+  Appeler Blender 4.5 pour ces scripts (pas retestés en 5.2).
