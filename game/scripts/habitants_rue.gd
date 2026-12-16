@@ -1,0 +1,117 @@
+class_name HabitantsRue
+extends RefCounted
+## Les habitants de la rue principale de Saint-Petersburg (15/12/2026), d'après la série et la bible
+## (docs/01-bible-serie.md, references/personnages/) : le shérif Collins et son adjoint Pat, Joe Harper devant
+## la boucherie de ses parents, Amy Lawrence et le boulanger, John et Ben Rogers, Muff Potter près du saloon,
+## et deux passants qui se promènent (modèles IA du voisin et de la promeneuse, réutilisés).
+##
+## Chaque entrée : {nom, tenue, pos, regard (degrés : 180 = face à +z, c'est-à-dire vers la rue pour le côté nord,
+## 0 = face à -z pour le côté sud), lignes, ronde (points du monde, facultatif)}.
+## Les façades nord sont à z = 7,6 (trottoir jusqu'à 9,8, poteaux à 9,7) et les sud à z = 18,4 (trottoir dès 16,2) :
+## les habitants qui restent sur place se tiennent juste devant le trottoir (z = 10,4 ou 15,6).
+
+## Modèles sculptés dans Blender (game/outils/blender/habitants.py) ; sans eux, formes simples.
+const DOSSIER := "res://modeles/habitants/"
+const Z_N := 10.4
+const Z_S := 15.6
+
+
+static func liste() -> Array:
+	var ia_voisin := {ia = "res://modeles/voisin_ia.glb", hauteur = 2.1, hauteur_ia = 1.093,
+		peau = Color(0.95, 0.76, 0.62), cheveux = Color(0.30, 0.20, 0.15), style_cheveux = "court",
+		haut = Color(0.86, 0.83, 0.74), bas = Color(0.36, 0.31, 0.30), pantalon_long = true,
+		echelle = 1.28, tete = 0.82}
+	var ia_dame := {ia = "res://modeles/promeneuse_ia.glb", hauteur = 1.95, hauteur_ia = 1.108,
+		peau = Color(0.97, 0.80, 0.68), cheveux = Color(0.42, 0.24, 0.15), style_cheveux = "chignon",
+		haut = Color(0.92, 0.88, 0.80), bas = Color(0.46, 0.27, 0.22), type_bas = "jupe",
+		echelle = 1.25, tete = 0.82}
+	return [
+		# --- Côté nord : bureau du shérif, boucherie, boulangerie, épicerie ---
+		{nom = "Le shérif Collins", pos = Vector3(-62.0, 0, Z_N), regard = 180.0,
+			tenue = {glb = DOSSIER + "collins.glb", tete_glb = 1.12,
+				peau = Color(0.93, 0.72, 0.58), cheveux = Color(0.45, 0.28, 0.18), style_cheveux = "court",
+				moustache = Color(0.38, 0.24, 0.16), haut = Color(0.60, 0.80, 0.74),
+				gilet = Color(0.09, 0.15, 0.29), etoile = Color(0.96, 0.80, 0.26),
+				bas = Color(0.28, 0.25, 0.24), pantalon_long = true, chaussures = Color(0.20, 0.14, 0.11),
+				chapeau = "feutre", couleur_chapeau = Color(0.42, 0.30, 0.22), echelle = 1.25, tete = 0.82},
+			lignes = ["Bonjour, jeune Sawyer. Pas de bêtises dans mon village aujourd'hui, compris ?",
+				"Le fleuve est calme, mais ça n'empêche pas certains de s'attirer des ennuis...",
+				"Si tu vois quelque chose de louche, viens me le dire. Mon bureau est juste là."]},
+		{nom = "Pat, l'adjoint", pos = Vector3(-60.0, 0, 11.3), regard = 90.0,
+			ronde = [Vector3(-47.0, 0, 11.3), Vector3(-66.0, 0, 11.3)],
+			tenue = {glb = DOSSIER + "pat.glb", tete_glb = 1.1,
+				peau = Color(0.95, 0.74, 0.60), cheveux = Color(0.55, 0.24, 0.14), style_cheveux = "court",
+				haut = Color(0.62, 0.58, 0.22), gilet = Color(0.36, 0.22, 0.16),
+				bas = Color(0.30, 0.25, 0.20), pantalon_long = true, chaussures = Color(0.20, 0.14, 0.11),
+				echelle = 1.3, tete = 0.82},
+			lignes = ["Je fais ma ronde pour le shérif Collins. Pour l'instant, tout est tranquille.",
+				"Et toi, tu ne devrais pas être à l'école ? Enfin, je n'ai rien vu..."]},
+		{nom = "Joe Harper", pos = Vector3(-50.0, 0, Z_N), regard = 180.0,
+			tenue = {glb = DOSSIER + "joe.glb", tete_glb = 1.08,
+				peau = Color(0.97, 0.78, 0.64), cheveux = Color(0.18, 0.12, 0.10), style_cheveux = "court",
+				haut = Color(0.93, 0.93, 0.88), manches = "retroussees", gilet = Color(0.12, 0.12, 0.14),
+				bas = Color(0.62, 0.14, 0.14), chapeau = "casquette", couleur_chapeau = Color(0.22, 0.36, 0.62),
+				echelle = 1.0},
+			lignes = ["Salut Tom ! Chez nous, c'est jambons et saucisses du matin au soir. Quelle odeur !",
+				"Moi, j'aimerais mieux aller pêcher avec vous. Vous m'emmènerez, dis ?"]},
+		{nom = "Le boulanger", pos = Vector3(-44.7, 0, Z_N), regard = 180.0,
+			tenue = {glb = DOSSIER + "boulanger.glb", tete_glb = 1.12,
+				peau = Color(0.95, 0.76, 0.62), cheveux = Color(0.40, 0.30, 0.25), style_cheveux = "court",
+				haut = Color(0.82, 0.76, 0.66), manches = "retroussees", tablier = Color(0.97, 0.96, 0.93),
+				bas = Color(0.38, 0.32, 0.28), pantalon_long = true, chaussures = Color(0.22, 0.16, 0.12),
+				echelle = 1.25, tete = 0.82, largeur = 1.15},
+			lignes = ["Du pain tout chaud ! Des brioches du matin ! Approche, mon garçon.",
+				"Reviens quand tu auras de quoi payer. Ta tante m'a déjà prévenu pour la confiture !"]},
+		{nom = "Amy Lawrence", pos = Vector3(-40.3, 0, Z_N), regard = 180.0,
+			tenue = {glb = DOSSIER + "amy.glb", tete_glb = 1.1,
+				peau = Color(0.98, 0.82, 0.70), cheveux = Color(0.08, 0.07, 0.09), style_cheveux = "tresses",
+				haut = Color(0.93, 0.80, 0.30), bas = Color(0.93, 0.80, 0.30), type_bas = "robe",
+				chaussures = Color(0.25, 0.17, 0.14), echelle = 0.95},
+			lignes = ["Oh... c'est toi, Tom Sawyer.",
+				"Maman vient de sortir les brioches. Tu en veux une ? Je ne dirai rien à Becky..."]},
+		{nom = "L'épicier", pos = Vector3(-29.5, 0, Z_N), regard = 180.0,
+			tenue = {glb = DOSSIER + "epicier.glb", tete_glb = 1.12,
+				peau = Color(0.95, 0.76, 0.62), cheveux = Color(0.35, 0.28, 0.20), style_cheveux = "court",
+				moustache = Color(0.30, 0.22, 0.16), haut = Color(0.88, 0.84, 0.74), manches = "retroussees",
+				tablier = Color(0.30, 0.52, 0.36), bas = Color(0.32, 0.28, 0.30), pantalon_long = true,
+				chaussures = Color(0.22, 0.16, 0.12), echelle = 1.25, tete = 0.82},
+			lignes = ["Bienvenue chez nous ! Cordages, farine, clous, pétrole... on trouve de tout à St. Petersburg Grocery.",
+				"Si tu cherches de quoi pêcher, ma boutique est la meilleure du village."]},
+		# --- Côté sud : magasin Rogers, saloon ---
+		{nom = "John Rogers", pos = Vector3(-47.0, 0, Z_S), regard = 0.0,
+			tenue = {glb = DOSSIER + "john_rogers.glb", tete_glb = 1.1,
+				peau = Color(0.95, 0.76, 0.62), cheveux = Color(0.50, 0.46, 0.42), style_cheveux = "court",
+				haut = Color(0.40, 0.55, 0.38), manches = "retroussees", tablier = Color(0.86, 0.82, 0.72),
+				bas = Color(0.30, 0.27, 0.30), pantalon_long = true, bretelles = "croisees",
+				chaussures = Color(0.22, 0.16, 0.12), echelle = 1.25, tete = 0.82, largeur = 1.15},
+			lignes = ["Rogers General Store, à ton service ! Mon fils Ben dit que tu connais le fleuve mieux que personne.",
+				"Si tu trouves de l'or dans la rivière, c'est moi que tu viens voir en premier, hein ?"]},
+		{nom = "Ben Rogers", pos = Vector3(-52.0, 0, Z_S), regard = 0.0,
+			tenue = {glb = DOSSIER + "ben.glb", tete_glb = 1.05,
+				peau = Color(0.98, 0.80, 0.66), cheveux = Color(0.40, 0.25, 0.15), style_cheveux = "court",
+				haut = Color(0.40, 0.60, 0.36), manches = "retroussees", bas = Color(0.42, 0.32, 0.24),
+				chapeau = "casquette", couleur_chapeau = Color(0.72, 0.20, 0.18), ruban = Color(0.22, 0.36, 0.62),
+				echelle = 0.98, largeur = 1.2},
+			lignes = ["Hé Tom ! Papa vient de recevoir des bonbons. Je peux t'en piquer un !",
+				"Un jour, on prendra le vapeur tous ensemble, jusqu'à la grande ville."]},
+		{nom = "Muff Potter", pos = Vector3(-36.0, 0, 15.4), regard = 90.0, vitesse = 0.6,
+			ronde = [Vector3(-30.0, 0, 15.4), Vector3(-41.0, 0, 15.4)],
+			tenue = {glb = DOSSIER + "muff.glb", tete_glb = 1.1,
+				peau = Color(0.93, 0.72, 0.60), cheveux = Color(0.16, 0.16, 0.22), style_cheveux = "boucles",
+				moustache = Color(0.14, 0.14, 0.20), haut = Color(0.72, 0.74, 0.26), manches = "retroussees",
+				bas = Color(0.28, 0.24, 0.22), pantalon_long = true, bretelles = "une",
+				chaussures = Color(0.20, 0.15, 0.12), chapeau = "cabosse", couleur_chapeau = Color(0.70, 0.62, 0.20),
+				echelle = 1.25, tete = 0.82},
+			lignes = ["Hé, p'tit ! Tu savais que mon grand-père était un pirate ? Un vrai !",
+				"Il a caché un trésor quelque part par ici... Un jour, je le retrouverai.",
+				"Tu n'aurais pas de quoi payer un petit verre à un vieux Muff ? Non ? Tant pis..."]},
+		# --- Passants (modèles IA du voisin et de la promeneuse) ---
+		{nom = "Un passant", pos = Vector3(-30.0, 0, 14.4), regard = 90.0, vitesse = 1.1,
+			ronde = [Vector3(-72.0, 0, 14.4), Vector3(-30.0, 0, 14.4)], tenue = ia_voisin,
+			lignes = ["Belle journée pour aller au marché, n'est-ce pas ?",
+				"Prends garde aux chevaux dans la rue, mon garçon."]},
+		{nom = "Une dame du village", pos = Vector3(-34.0, 0, 12.5), regard = 90.0, vitesse = 1.0,
+			ronde = [Vector3(-58.0, 0, 12.5), Vector3(-34.0, 0, 12.5)], tenue = ia_dame,
+			lignes = ["Bonjour Tom. Tu salueras ta tante Polly de ma part.",
+				"Il paraît que le vapeur arrive ce soir. Quelle animation sur le quai !"]},
+	]

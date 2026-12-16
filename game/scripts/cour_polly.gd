@@ -86,6 +86,7 @@ func _construire() -> void:
 	_touffes_herbe()
 	_details_chemin()
 	_voisinage()
+	Village.construire(self)
 	_fleuve()
 	_lointain()
 	# Optimisation : chaque groupe (maison, palissades, arbre...) est fusionné par matériau.
@@ -102,7 +103,7 @@ func _construire() -> void:
 
 ## Vraies ombres : le sol, le lointain, le ciel, l'eau, l'herbe et les petits détails ne projettent rien
 ## (ils cachaient le soleil ou coûtaient cher pour une ombre invisible).
-const _SANS_OMBRE := ["Sol", "Lointain", "Nuages", "Fleuve", "Bateau", "Touffes", "DetailsChemin"]
+const _SANS_OMBRE := ["Sol", "Lointain", "Nuages", "Fleuve", "Bateau", "Touffes", "DetailsChemin", "Colline"]
 
 func _sans_ombre_projetee() -> void:
 	for c in get_children():
@@ -194,7 +195,7 @@ func _preparer_materiaux() -> void:
 		couleur_ombre = Color(0.17, 0.36, 0.20)})
 	m.herbe_haute = _mat_feuillage(1, {couleur_lumiere = Color(0.47, 0.68, 0.28),
 		couleur_ombre = Color(0.20, 0.38, 0.20), couleur_reflet = Color(0.76, 0.86, 0.42),
-		couleur_trait = Color(0.16, 0.30, 0.14), elancement = 0.8})
+		couleur_trait = Color(0.20, 0.36, 0.17), elancement = 0.55})
 	m.fleur_jaune = _mat_feuillage(2, {couleur_lumiere = Color(0.99, 0.84, 0.22), couleur_coeur = Color(0.85, 0.50, 0.12),
 		couleur_trait = Color(0.45, 0.30, 0.10)})
 	m.fleur_blanche = _mat_feuillage(2, {couleur_lumiere = Color(0.98, 0.97, 0.93), couleur_trait = Color(0.40, 0.40, 0.45)})
@@ -568,8 +569,8 @@ func _palissade_haute(parent: Node3D, a: Vector3, b: Vector3, hauteur := 2.2) ->
 func _vegetation() -> void:
 	var g := _groupe("Vegetation", Vector3.ZERO)
 	var arbres := [
-		[Vector3(-6.8, 0, 2.0), 1.15], [Vector3(23.0, 0, 4.0), 1.6], [Vector3(19.4, 0, 2.6), 1.45], [Vector3(20.3, 0, -1.0), 1.75], [Vector3(-8.0, 0, -8.5), 1.1],
-		[Vector3(-3.0, 0, -28.5), 1.2], [Vector3(0.5, 0, 22.0), 1.2], [Vector3(-25, 0, 10), 1.3],
+		[Vector3(-6.8, 0, 2.0), 1.15], [Vector3(23.0, 0, 4.0), 1.6], [Vector3(21.2, 0, 3.2), 1.35], [Vector3(21.4, 0, -1.5), 1.55], [Vector3(-8.0, 0, -8.5), 1.1],
+		[Vector3(-3.0, 0, -28.5), 1.2], [Vector3(0.5, 0, 22.0), 1.2], 
 		[Vector3(24, 0, 6), 1.1], [Vector3(20, 0, -12), 1.25], [Vector3(-20, 0, -16), 1.0],
 		[Vector3(-30, 0, -8), 1.4], [Vector3(-11.5, 0, -1.0), 1.9], [Vector3(-15, 0, -9.0), 1.8], [Vector3(32, 0, 20), 1.2], [Vector3(-4, 0, -20), 1.3],
 		# Les grands arbres à droite du chemin qui descend au fleuve (image de gameplay).
@@ -588,12 +589,12 @@ func _vegetation() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 404
 	# Premier plan à droite (image de gameplay) : buissons touffus au pied du gros tronc.
-	for b2 in [[Vector3(18.0, 0, 7.6), 1.3], [Vector3(19.6, 0, 5.4), 1.5], [Vector3(17.6, 0, 4.6), 1.0],
-			[Vector3(20.5, 0, 8.6), 1.4], [Vector3(18.6, 0, 1.0), 1.1]]:
+	for b2 in [[Vector3(19.2, 0, 7.6), 0.8], [Vector3(21.0, 0, 5.4), 0.95], [Vector3(19.0, 0, 4.6), 0.65],
+			[Vector3(21.8, 0, 8.6), 0.9], [Vector3(20.0, 0, 1.0), 0.75]]:
 		_buisson(g, b2[0], b2[1])
 	for i in 7:
 		var z := rng.randf_range(-31.0, 2.0)
-		_buisson(g, Vector3(X_CHEMIN + LARGEUR_CHEMIN * 0.5 + rng.randf_range(3.5, 6.5), 0, z), rng.randf_range(0.7, 1.1))
+		_buisson(g, Vector3(X_CHEMIN + LARGEUR_CHEMIN * 0.5 + rng.randf_range(4.5, 7.5), 0, z), rng.randf_range(0.5, 0.85))
 	for i in 3:
 		var z := rng.randf_range(-29.0, -21.5)
 		_buisson(g, Vector3(X_PALISSADE_EST - rng.randf_range(0.6, 1.4), 0, z), rng.randf_range(0.7, 1.0))
@@ -820,20 +821,6 @@ func _voisinage() -> void:
 	_palissade(g, Vector3(-21, 0, 18.2), Vector3(-7, 0, 18.2))
 	_palissade(g, Vector3(6, 0, 18.2), Vector3(20, 0, 18.2))
 
-	# L'église au loin (on la voit depuis le chemin dans l'épisode 1).
-	var eglise_mur := Materiaux.decor(Color(0.94, 0.93, 0.89), {motif = 1, pas_motif = 0.25})
-	var eglise_toit := Materiaux.decor(Color(0.34, 0.27, 0.30))
-	var e := _maison("Eglise", Vector3(-44, 0, -14), 75.0, 7.0, 12.0, 6.0, eglise_mur, eglise_toit)
-	_boite(e, Vector3(2.6, 9.5, 2.6), Vector3(0, 4.75, 6.8), eglise_mur)
-	var fleche := CylinderMesh.new()
-	fleche.top_radius = 0.0
-	fleche.bottom_radius = 1.6
-	fleche.height = 6.0
-	fleche.radial_segments = 4
-	_mesh(e, fleche, eglise_toit, Vector3(0, 12.5, 6.8), Vector3(0, 45, 0))
-	_boite(e, Vector3(0.12, 1.2, 0.12), Vector3(0, 16.0, 6.8), m.boiserie, Vector3.ZERO, 0.0)
-	_boite(e, Vector3(0.6, 0.12, 0.12), Vector3(0, 16.2, 6.8), m.boiserie, Vector3.ZERO, 0.0)
-
 
 # --------------------------------------------------------------------------
 # Lointain : rangées d'arbres et collines qui se fondent dans l'horizon
@@ -852,6 +839,8 @@ func _lointain() -> void:
 		var centre_colline := Vector3(cos(ang) * r, 0, sin(ang) * r)
 		if centre_colline.z < -30.0:
 			continue  # pas de colline dans le fleuve
+		if Relief.proche(Vector2(centre_colline.x, centre_colline.z), 61.0) or Vector2(centre_colline.x, centre_colline.z).distance_to(QuartierBois.CENTRE) < 60.0:
+			continue  # la vraie colline de l'église est plus près (QuartierEglise)
 		_mesh(g, _sphere(rayon, 24, 8), colline_a if i % 2 == 0 else colline_b,
 			Vector3(cos(ang) * r, -3.0, sin(ang) * r), Vector3.ZERO, Vector3(1, rng.randf_range(0.2, 0.32), 1))
 	var bosquet := Materiaux.decor(C_FEUILLAGE, {relief = 1.2, frequence_relief = 0.5, ombre_irreguliere = 0.6,
@@ -863,6 +852,8 @@ func _lointain() -> void:
 		var rayon := rng.randf_range(3.5, 6.0)
 		if p.z < Z_RIVE + 8.0:
 			continue  # pas d'arbres dans l'eau
+		if Relief.proche(Vector2(p.x, p.z), 21.0) or Vector2(p.x, p.z).distance_to(QuartierBois.CENTRE) < 42.0:
+			continue
 		_mesh(g, _sphere(rayon, 16, 8), bosquet, p + Vector3(0, rayon * 0.8, 0))
 	# L'autre rive, très loin (image de gameplay : le fleuve est large comme un lac) :
 	# une rangée d'arbres basse, puis des collines bleutées par la distance.
@@ -944,22 +935,22 @@ func _potager() -> void:
 				continue
 			match r % 3:
 				0:  # tomates sur tuteur
-					_cylindre(g, 0.02, 0.025, 0.75, p + Vector3(0, 0.375, 0), m.tuteur)
+					_cylindre(g, 0.02, 0.025, 1.3, p + Vector3(0, 0.65, 0), m.tuteur)
 					for k in 5:
-						feuilles.append([p + Vector3(rng.randf_range(-0.15, 0.15), rng.randf_range(0.15, 0.58), rng.randf_range(-0.15, 0.15)),
-							Vector3(rng.randf_range(-1, 1), 0.6, rng.randf_range(-1, 1)).normalized(), rng.randf_range(0.13, 0.18), rng.randf(), rng.randf()])
+						feuilles.append([p + Vector3(rng.randf_range(-0.18, 0.18), rng.randf_range(0.2, 1.05), rng.randf_range(-0.18, 0.18)),
+							Vector3(rng.randf_range(-1, 1), 0.6, rng.randf_range(-1, 1)).normalized(), rng.randf_range(0.15, 0.21), rng.randf(), rng.randf()])
 					for k in 3:
-						tomates.append([p + Vector3(rng.randf_range(-0.16, 0.16), rng.randf_range(0.2, 0.5), rng.randf_range(-0.16, 0.16)),
+						tomates.append([p + Vector3(rng.randf_range(-0.18, 0.18), rng.randf_range(0.3, 0.95), rng.randf_range(-0.18, 0.18)),
 							Vector3.UP, rng.randf_range(0.05, 0.065), rng.randf(), rng.randf()])
 				1:  # choux / salades
 					for k in 5:
 						feuilles.append([p + Vector3(rng.randf_range(-0.12, 0.12), rng.randf_range(0.08, 0.22), rng.randf_range(-0.12, 0.12)),
 							Vector3(rng.randf_range(-1, 1), 0.8, rng.randf_range(-1, 1)).normalized(), rng.randf_range(0.12, 0.17), rng.randf(), rng.randf()])
 				2:  # haricots qui grimpent
-					_cylindre(g, 0.015, 0.02, 0.9, p + Vector3(0, 0.45, 0), m.tuteur)
+					_cylindre(g, 0.015, 0.02, 1.6, p + Vector3(0, 0.8, 0), m.tuteur)
 					for k in 4:
-						feuilles.append([p + Vector3(rng.randf_range(-0.1, 0.1), rng.randf_range(0.25, 0.82), rng.randf_range(-0.1, 0.1)),
-							Vector3(rng.randf_range(-1, 1), 0.5, rng.randf_range(-1, 1)).normalized(), rng.randf_range(0.1, 0.14), rng.randf(), rng.randf()])
+						feuilles.append([p + Vector3(rng.randf_range(-0.12, 0.12), rng.randf_range(0.3, 1.45), rng.randf_range(-0.12, 0.12)),
+							Vector3(rng.randf_range(-1, 1), 0.5, rng.randf_range(-1, 1)).normalized(), rng.randf_range(0.11, 0.16), rng.randf(), rng.randf()])
 	_cartes(g, feuilles, m.feuilles_potager)
 	_cartes(g, tomates, m.fleur_rouge)
 
@@ -978,7 +969,7 @@ func _touffes_herbe() -> void:
 	var fleurs := {m.fleur_jaune: [], m.fleur_blanche: [], m.fleur_rose: []}
 	var couleurs_fleurs: Array = fleurs.keys()
 	# 1) Bordure dense le long du chemin (plus d'herbe à droite, côté arbres).
-	for i in 520:
+	for i in 430:
 		var cote := -1.0 if i % 3 == 0 else 1.0
 		var ecart := rng.randf_range(-0.1, 4.0 if cote > 0 else 0.5)
 		ecart = ecart * ecart / (4.0 if cote > 0 else 0.5) if ecart > 0 else ecart  # plus serré au bord
@@ -986,7 +977,7 @@ func _touffes_herbe() -> void:
 		var z := rng.randf_range(Z_RIVE + 3.0, 10.0)
 		if cote < 0 and z > -9.5:
 			continue  # le long du jardin, la palissade suffit
-		touffes.append([Vector3(x, 0, z), Vector3.UP, rng.randf_range(0.3, 0.7), rng.randf(), rng.randf()])
+		touffes.append([Vector3(x, 0, z), Vector3.UP, rng.randf_range(0.27, 0.56), rng.randf(), rng.randf()])
 	# 2) Pied des palissades et touffes éparses dans les prés.
 	for i in 500:
 		var p := Vector3(rng.randf_range(-24, 32), 0, rng.randf_range(Z_RIVE + 3.0, 20.0))
@@ -1040,8 +1031,8 @@ func _details_chemin() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 909
 	var caillou := Materiaux.decor(Color(0.80, 0.70, 0.57), {ligne = 0.008, force_pinceau = 0.1, teinte_ombre = Color(0.72, 0.66, 0.66)})
-	var fissure := Materiaux.decor(Color(0.60, 0.45, 0.31), {ligne = 0.0, force_pinceau = 0.0, teinte_ombre = Color(0.7, 0.65, 0.65)})
-	for i in 240:
+	var fissure := Materiaux.decor(Color(0.68, 0.53, 0.37), {ligne = 0.0, force_pinceau = 0.0, teinte_ombre = Color(0.7, 0.65, 0.65)})
+	for i in 150:
 		var x := X_CHEMIN + rng.randf_range(-LARGEUR_CHEMIN * 0.5, LARGEUR_CHEMIN * 0.5)
 		var z := rng.randf_range(Z_RIVE + 4.0, 11.0)
 		var r := rng.randf_range(0.022, 0.06)
@@ -1049,16 +1040,16 @@ func _details_chemin() -> void:
 			Vector3(rng.randf_range(1.0, 1.5), 0.5, 1.0))
 		mi.name = "Caillou"
 	# Fissures : trois petits segments en zigzag.
-	for i in 46:
+	for i in 16:
 		var p := Vector3(X_CHEMIN + rng.randf_range(-LARGEUR_CHEMIN * 0.45, LARGEUR_CHEMIN * 0.45), 0.024,
 			rng.randf_range(Z_RIVE + 5.0, 10.0))
 		var ang := rng.randf_range(0.0, PI)
-		for k in 5:
-			var l := rng.randf_range(0.12, 0.32)
+		for k in 3:
+			var l := rng.randf_range(0.15, 0.4)
 			var d := Vector3(cos(ang), 0, sin(ang))
-			_boite(g, Vector3(l, 0.01, 0.025), p + d * l * 0.5, fissure, Vector3(0, -rad_to_deg(ang), 0), 0.0)
+			_boite(g, Vector3(l, 0.01, 0.014), p + d * l * 0.5, fissure, Vector3(0, -rad_to_deg(ang), 0), 0.0)
 			p += d * l
-			ang += rng.randf_range(-1.2, 1.2)
+			ang += rng.randf_range(-0.6, 0.6)
 
 
 ## Une langue de terre boisée sur l'autre rive (image de gameplay : arbres et verdure au bord de l'eau).
@@ -1096,7 +1087,10 @@ func _fleuve() -> void:
 	_plan(g, Vector2(700, 300), Vector3(0, 0.05, Z_RIVE - 150.0), eau)
 	_rive_en_face(g)
 	# Mur invisible : Tom ne peut pas entrer dans le fleuve (pour l'instant !).
-	_collision(g, Vector3(320, 3, 1), Vector3(0, 1.5, Z_RIVE - 0.2))
+	# (Le ponton du débarcadère laisse une ouverture dans le mur.)
+	var ouv := QuartierFleuve.ouverture_mur()
+	_collision(g, Vector3(160.0 + ouv.x, 3, 1), Vector3((ouv.x - 160.0) * 0.5, 1.5, Z_RIVE - 0.2))
+	_collision(g, Vector3(160.0 - ouv.y, 3, 1), Vector3((ouv.y + 160.0) * 0.5, 1.5, Z_RIVE - 0.2))
 	if not Engine.is_editor_hint():
 		var bateau := BateauVapeur.new()
 		bateau.name = "Bateau"

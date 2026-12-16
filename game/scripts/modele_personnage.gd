@@ -44,7 +44,7 @@ static func construire(parent: Node3D, t: Dictionary) -> Dictionary:
 	var modele := Node3D.new()
 	modele.name = "Modele"
 	var ech: float = t.get("echelle", 1.0)
-	modele.scale = Vector3.ONE * ech
+	modele.scale = Vector3(ech * float(t.get("largeur", 1.0)), ech, ech)  # « largeur » : garçon rond, homme costaud
 	parent.add_child(modele)
 
 	# --- Jambes (pivot à la hanche) ---
@@ -78,6 +78,16 @@ static func construire(parent: Node3D, t: Dictionary) -> Dictionary:
 	_forme(modele, _cylindre(0.15, 0.142, 0.06), haut, Vector3(0, 0.8, 0), Vector3.ZERO, Vector3(1, 1, 0.82))
 	_forme(modele, _cylindre(0.145, 0.132, 0.26), haut, Vector3(0, 0.92, 0), Vector3.ZERO, Vector3(1, 1, 0.8))
 	_forme(modele, _capsule(0.075, 0.36), haut, Vector3(0, 1.03, 0), Vector3(0, 0, 90), Vector3(1, 1, 0.85))
+
+	if t.has("gilet"):
+		# Gilet par-dessus la chemise (shérif, adjoint, Joe Harper) ; « etoile » = insigne doré sur le côté gauche.
+		var mat_gilet := Materiaux.personnage(t["gilet"])
+		_forme(modele, _cylindre(0.157, 0.148, 0.27), mat_gilet, Vector3(0, 0.915, 0), Vector3.ZERO, Vector3(1, 1, 0.8))
+		if t.has("etoile"):
+			var mat_etoile := Materiaux.personnage(t["etoile"], 0.0)
+			_forme(modele, _sphere(0.032), mat_etoile, Vector3(0.075, 0.98, -0.128), Vector3.ZERO, Vector3(1, 1, 0.22))
+			_forme(modele, _boite(Vector3(0.012, 0.075, 0.012)), mat_etoile, Vector3(0.075, 0.98, -0.134), Vector3(0, 0, 0))
+			_forme(modele, _boite(Vector3(0.075, 0.012, 0.012)), mat_etoile, Vector3(0.075, 0.98, -0.134), Vector3(0, 0, 0))
 
 	if type_bas == "salopette":
 		# Bavette devant et dans le dos, deux bretelles droites (Huck).
@@ -191,6 +201,10 @@ static func _visage(tete: Node3D, peau_c: Color, cheveux_c: Color, t: Dictionary
 		_forme(tete, _sphere(0.036), joue, Vector3(s * 0.1, -0.07, -0.108), Vector3(0, -s * 42.0, 0), Vector3(1, 0.65, 0.3))
 	_forme(tete, _sphere(0.024), Materiaux.personnage(peau_c, 0.006), Vector3(0, -0.075, -0.165))
 	_forme(tete, _boite(Vector3(0.05, 0.01, 0.012)), Materiaux.personnage(BOUCHE, 0.0), Vector3(0, -0.115, -0.12))
+	if t.has("moustache"):
+		var mat_m := Materiaux.personnage(t["moustache"], 0.0)
+		for s in [-1.0, 1.0]:
+			_forme(tete, _capsule(0.016, 0.085), mat_m, Vector3(s * 0.036, -0.098, -0.158), Vector3(0, 0, 90 - s * 14.0), Vector3(1, 1, 0.8))
 	if t.has("barbe"):
 		_forme(tete, _sphere(0.12), Materiaux.personnage(t["barbe"]), Vector3(0, -0.12, -0.06), Vector3.ZERO, Vector3(1.1, 0.8, 0.8))
 
@@ -221,6 +235,12 @@ static func _chapeau(tete: Node3D, t: Dictionary) -> void:
 			_forme(tete, _cylindre(0.13, 0.15, 0.17), mat, Vector3(0, 0.25, 0.01))
 			if ruban:
 				_forme(tete, _cylindre(0.152, 0.152, 0.035), ruban, Vector3(0, 0.185, 0.01))
+		"casquette":
+			# Casquette à visière (Joe Harper, Ben Rogers) ; « ruban » = bandeau.
+			_forme(tete, _sphere(0.2), mat, Vector3(0, 0.13, 0.03), Vector3.ZERO, Vector3(1, 0.85, 1))
+			_forme(tete, _boite(Vector3(0.21, 0.018, 0.12)), mat, Vector3(0, 0.1, -0.195), Vector3(-12, 0, 0))
+			if ruban:
+				_forme(tete, _cylindre(0.19, 0.19, 0.03), ruban, Vector3(0, 0.1, 0.03))
 		"capeline":
 			# Capeline de paille portée en arrière (petite fille).
 			_forme(tete, _cylindre(0.27, 0.27, 0.02), mat, Vector3(0, 0.16, 0.04), Vector3(-22, 0, 0))

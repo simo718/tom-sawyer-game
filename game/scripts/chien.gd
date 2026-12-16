@@ -25,6 +25,7 @@ var face_camera := false
 
 
 func _ready() -> void:
+	floor_snap_length = 0.6  # colle au sol dans les descentes (collines)
 	collision_layer = 4
 	collision_mask = 1
 	var forme := CapsuleShape3D.new()

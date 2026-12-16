@@ -56,7 +56,26 @@ func _ready() -> void:
 	_options_de_test()
 
 
+## La peinture projetée n'est juste que depuis la vue de départ : elle s'éteint quand la caméra s'en éloigne
+## ou se tourne (sinon elle bave sur le lointain, ex. la maison de Polly étirée au-dessus du fleuve).
+var _proj_origine := Vector3.ZERO
+var _proj_avant := Vector3.ZERO
+var _proj_force := -1.0
+
+
+func _maj_projection() -> void:
+	var cam: Camera3D = _camera.get_node("Bras/Camera3D")
+	var d := cam.global_position.distance_to(_proj_origine)
+	var f := clampf(1.0 - (d - 8.0) / 14.0, 0.0, 1.0)
+	f *= clampf(((-cam.global_basis.z).dot(_proj_avant) - 0.55) / 0.3, 0.0, 1.0)
+	if absf(f - _proj_force) > 0.01:
+		_proj_force = f
+		RenderingServer.global_shader_parameter_set("proj_active", f)
+
+
 func _process(_delta: float) -> void:
+	if _proj_force >= 0.0:
+		_maj_projection()
 	if _etiquette_fps.visible:
 		_etiquette_fps.text = "%d images/s" % Engine.get_frames_per_second()
 	_chercher_cible()
@@ -169,6 +188,17 @@ func _ajouter_personnages() -> void:
 		elif p.nom in ["Le voisin", "Une promeneuse"]:
 			# Image de gameplay : ils regardent vers Tom et la caméra (pas de dos ni de profil).
 			p.regarder(_tom.position + Vector3(0, 0, 3))
+	# Les habitants de la rue principale (habitants_rue.gd) : certains restent devant leur boutique, d'autres se promènent.
+	if not OS.get_cmdline_user_args().has("--sans-habitants"):
+		for h in HabitantsRue.liste():
+			var lignes_rue: Array[String] = []
+			lignes_rue.assign(h.lignes)
+			var hab := Pnj.creer(h.nom, h.tenue, h.pos, h.regard, lignes_rue)
+			if h.has("ronde"):
+				hab.ronde.assign(h.ronde)
+				hab.vitesse_ronde = h.get("vitesse", 1.0)
+			add_child(hab)
+			_pnjs.append(hab)
 	_pnjs.append(_huck)
 
 
@@ -488,8 +518,9 @@ func _options_de_test() -> void:
 		_ouvrir_dialogue(_huck)
 	if args.has("position"):
 		var p: PackedStringArray = args["position"].split(",")
-		_tom.global_position = Vector3(float(p[0]), 0.0, float(p[1]))
+		_tom.global_position = Vector3(float(p[0]), Relief.hauteur(float(p[0]), float(p[1])) + 0.1, float(p[1]))
 		_huck.global_position = _tom.global_position + Vector3(-1.2, 0, -0.6)
+		_huck.global_position.y = Relief.hauteur(_huck.global_position.x, _huck.global_position.z) + 0.1
 		_huck.regarder(_tom.global_position + Vector3(1.0, 0, 7.0))
 	if args.has("camera"):
 		var c: PackedStringArray = args["camera"].split(",")
@@ -559,6 +590,10 @@ func _options_de_test() -> void:
 	if args.has("action"):
 		# Photographier Tom pendant une action : --action=peindre (tirer, pecher_lancer, parler...).
 		_tom.jouer_action(args["action"], 60.0)
+	if args.has("bande-annonce"):
+		# Bande-annonce jouée toute seule (à filmer avec --write-movie, voir bande_annonce.gd).
+		var ba: Node = load("res://scripts/bande_annonce.gd").new()
+		ba.jeu = self
 		add_child(ba)
 	if args.has("rafale"):
 		# --rafale=dossier : 16 images, une toutes les 3, pour regarder une animation (ex. avec --marcher).
@@ -654,6 +689,7 @@ func _capturer(chemin: String, images: int) -> void:
 			lentes.append("%d:%.0fms" % [i, (maintenant - t) / 1000.0])
 		t = maintenant
 	var duree := (Time.get_ticks_usec() - debut) / 1000000.0
+	print("Position de Tom : (%.1f, %.1f, %.1f)" % [_tom.global_position.x, _tom.global_position.y, _tom.global_position.z])
 	print("Images par seconde (moyenne) : %.1f  | pire image : %.1f ms | appels de dessin : %d | objets : %d" % [
 		images / duree, pire / 1000.0,
 		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
@@ -703,6 +739,9 @@ func _activer_projection(args: Dictionary) -> void:
 	RenderingServer.global_shader_parameter_set("proj_tan", tan(deg_to_rad(cam.fov) * 0.5))
 	RenderingServer.global_shader_parameter_set("proj_aspect", float(tex.get_width()) / tex.get_height())
 	RenderingServer.global_shader_parameter_set("proj_active", 1.0)
+	_proj_origine = origine
+	_proj_avant = -base.z
+	_proj_force = 1.0
 	# La peinture a déjà son grain et ses couleurs : le filtre pellicule devient neutre.
 	# Il ne servait alors plus qu'au lissage des bords ; le lissage FXAA de Godot (fait dans
 	# une étape qui a lieu de toute façon) coûte ~2,5 ms de moins en 1080p (07/12/2026).

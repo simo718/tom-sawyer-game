@@ -84,7 +84,9 @@ static func fusionner_personnage(noeud: Node3D, recursif := true) -> void:
 		for k in sommets.size():
 			g.v.append(xf * sommets[k])
 			g.n.append((base_normale * normales[k]).normalized())
-			g.c.append(couleur)
+			# Le shader lit COLOR tel quel (en linéaire) alors que « couleur » est donnée en sRGB : sans cette conversion
+			# les tons sombres des personnages fusionnés ressortaient délavés (pantalons gris clair, 15/12/2026).
+			g.c.append(couleur.srgb_to_linear())
 		if indices.is_empty():
 			for k in sommets.size():
 				g.i.append(depart + k)
@@ -139,8 +141,9 @@ static func fusionner_glb(noeud: Node3D, sauf: Variant) -> void:
 			for k in sommets.size():
 				g.v.append(xf * sommets[k])
 				g.n.append((base_normale * normales[k]).normalized())
-				# glTF range les couleurs « linéaires » ; nos shaders les veulent telles qu'on les voit.
-				g.c.append(couleurs[k].linear_to_srgb() if k < couleurs.size() else Color.MAGENTA)
+				# glTF range les couleurs en linéaire, et le shader lit COLOR en linéaire (ALBEDO = 1) : on les garde telles
+				# quelles. (Avec l'ancienne conversion en sRGB, les tons sombres ressortaient délavés, 15/12/2026.)
+				g.c.append(couleurs[k] if k < couleurs.size() else Color.MAGENTA)
 			if indices.is_empty():
 				for k in sommets.size():
 					g.i.append(depart + k)

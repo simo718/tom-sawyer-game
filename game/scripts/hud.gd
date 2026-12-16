@@ -218,7 +218,7 @@ const ECHELLE_CARTE := 1.15  # pixels par mètre (vue large, comme la carte de l
 ## Le fond de la carte (herbe, fleuve, rues, maisons, arbres) ne bouge pas : on le dessine
 ## UNE SEULE FOIS dans une image, puis on montre seulement le morceau autour de Tom.
 ## (Le redessiner à chaque pas coûtait ~23 ms par image sur le PC : 30 images/s au lieu de 100.)
-const CARTE_MONDE := Rect2(-80, -100, 170, 170)  # zone du monde couverte (x, z), en mètres
+const CARTE_MONDE := Rect2(-135, -100, 225, 200)  # zone du monde couverte (x, z), en mètres
 const CARTE_FINESSE := 2.5  # pixels de l'image par pixel affiché
 var _fond_carte: SubViewport
 
@@ -283,7 +283,7 @@ func _dessiner_fond_carte(ci: CanvasItem) -> void:
 		var p: Vector2 = vers.call(rng.randf_range(CARTE_MONDE.position.x, CARTE_MONDE.end.x), rng.randf_range(CARTE_MONDE.position.y, zr - 8.0))
 		ci.draw_line(p, p + Vector2(10, 0) * f, Color(0.78, 0.90, 0.96), 1.2 * f)
 	# Grandes zones de forêt : taches vert soutenu au bord irrégulier, cernées d'encre.
-	for foret in [Vector3(-55, -35, 14), Vector3(45, 10, 12), Vector3(-60, 35, 16), Vector3(30, 50, 13), Vector3(-25, -25, 9)]:
+	for foret in [Vector3(-55, -35, 14), Vector3(64, 6, 24), Vector3(-60, 35, 16), Vector3(30, 50, 13), Vector3(-25, -25, 9)]:
 		var bord := PackedVector2Array()
 		for k in 28:
 			var ang := TAU * k / 28.0
@@ -296,6 +296,23 @@ func _dessiner_fond_carte(ci: CanvasItem) -> void:
 		for k in 10:
 			var c: Vector2 = vers.call(foret.x + rng.randf_range(-0.6, 0.6) * foret.z, foret.y + rng.randf_range(-0.6, 0.6) * foret.z)
 			ci.draw_circle(c, rng.randf_range(3, 6) * f, Color(0.40, 0.56, 0.30, 0.7))
+	# Les collines : taches plus claires, cernées d'une ligne.
+	for col in Relief.COLLINES:
+		var contour := PackedVector2Array()
+		for k in 36:
+			var ang := TAU * k / 36.0
+			contour.append(vers.call(col.centre.x + cos(ang) * col.rayon.x * 0.9, col.centre.y + sin(ang) * col.rayon.y * 0.9))
+		ci.draw_colored_polygon(contour, Color(0.82, 0.86, 0.60))
+		contour.append(contour[0])
+		ci.draw_polyline(contour, Color(0.58, 0.64, 0.38), 1.4 * f, true)
+	# Le cimetière.
+	var cim: Rect2 = QuartierEglise.CIMETIERE
+	var r_cim := Rect2(vers.call(cim.position.x, cim.position.y), cim.size * e)
+	ci.draw_rect(r_cim, Color(0.72, 0.78, 0.52))
+	ci.draw_rect(r_cim, Color(0.96, 0.95, 0.90), false, 1.6 * f)
+	for k in 14:
+		var pt: Vector2 = r_cim.position + Vector2(rng.randf_range(0.1, 0.9) * r_cim.size.x, rng.randf_range(0.1, 0.9) * r_cim.size.y)
+		ci.draw_rect(Rect2(pt, Vector2(2.0, 3.0) * f), Color(0.62, 0.62, 0.72))
 	# Routes : liseré brun puis crème.
 	var route := func(points: PackedVector2Array, largeur: float) -> void:
 		ci.draw_polyline(points, encre, (largeur + 2.4) * f, true)
@@ -314,12 +331,11 @@ func _dessiner_fond_carte(ci: CanvasItem) -> void:
 			chemin.append(vers.call(xc + sin(z * 0.08) * 0.6, z))
 			z -= 2.0
 		route.call(chemin, 6.0)
-		# Chemins sinueux : vers l'église à l'ouest, et le long du fleuve vers l'est.
+		# Chemins : vers l'église sur sa colline, et le long du fleuve vers l'est.
 		var vers_eglise := PackedVector2Array()
+		for q in QuartierEglise.CHEMIN:
+			vers_eglise.append(vers.call(q.x, q.y))
 		var t := 0.0
-		while t <= 1.0:
-			vers_eglise.append(vers.call(lerpf(-8.0, -44.0, t), lerpf(13.0, -10.0, t) + sin(t * 7.0) * 3.0))
-			t += 0.05
 		route.call(vers_eglise, 4.5)
 		var berge := PackedVector2Array()
 		t = 0.0
@@ -344,7 +360,7 @@ func _dessiner_fond_carte(ci: CanvasItem) -> void:
 				ci.draw_circle(c + o, r, Color(0.38, 0.58, 0.30))
 				ci.draw_circle(c + o + Vector2(-1, -1.2) * f, r * 0.45, Color(0.56, 0.72, 0.40))
 	# Maisons : petites icônes (mur clair, toit brun-rouge, contour encre).
-	var maisons := [Vector2(1.2, -15.3), Vector2(13.0, 23.5), Vector2(-14.0, 23.5), Vector2(-20.0, -1.0), Vector2(-44.0, -14.0)]
+	var maisons := [Vector2(1.2, -15.3), Vector2(13.0, 23.5), Vector2(-14.0, 23.5), Vector2(-20.0, -1.0)]
 	# (La carte est affichée tournée d'un quart de tour : on dessine les icônes tournées
 	# d'un quart de tour dans l'autre sens pour qu'elles apparaissent droites.)
 	for i in maisons.size():
@@ -361,7 +377,7 @@ func _dessiner_fond_carte(ci: CanvasItem) -> void:
 		ci.draw_polyline(t2, encre, 1.2 * f, true)
 		ci.draw_rect(Rect2(c + Vector2(-l * 0.2, l * 0.45), Vector2(l * 0.4, l * 0.65)), Color(0.45, 0.28, 0.16))
 	# L'église : un clocher pointu.
-	ci.draw_set_transform(vers.call(-44.0, -14.0), -PI / 2.0, Vector2.ONE)
+	ci.draw_set_transform(vers.call(QuartierEglise.EGLISE.x, QuartierEglise.EGLISE.y), -PI / 2.0, Vector2.ONE)
 	var eg := Vector2(0, -12.0 * f)
 	ci.draw_colored_polygon(PackedVector2Array([eg + Vector2(-3, 0) * f, eg + Vector2(0, -9) * f, eg + Vector2(3, 0) * f]), encre)
 	# Le bateau à vapeur sur le fleuve.
@@ -380,18 +396,61 @@ func _dessiner_fond_carte(ci: CanvasItem) -> void:
 		ci.draw_set_transform(vers.call(x, z), -PI / 2.0, Vector2.ONE)
 		ci.draw_circle(Vector2.ZERO, 9.0 * f, Color(0.93, 0.86, 0.66))
 		ci.draw_arc(Vector2.ZERO, 9.0 * f, 0, TAU, 24, encre, 1.2 * f)
-	# Auberge : une chope de bière.
-	icone.call(-28.0, 18.0)
-	ci.draw_rect(Rect2(Vector2(-4, -4) * f, Vector2(7, 9) * f), Color(0.92, 0.72, 0.30))
-	ci.draw_rect(Rect2(Vector2(-4, -6) * f, Vector2(7, 3) * f), Color(0.98, 0.97, 0.92))
-	ci.draw_arc(Vector2(3.5, 0.5) * f, 2.5 * f, -PI / 2, PI / 2, 8, encre, 1.4 * f)
-	ci.draw_rect(Rect2(Vector2(-4, -6) * f, Vector2(7, 11) * f), encre, false, 1.0 * f)
-	# Magasin général : une enseigne.
-	icone.call(25.0, 22.0)
-	ci.draw_rect(Rect2(Vector2(-6, -3) * f, Vector2(12, 6) * f), Color(0.66, 0.38, 0.20))
-	ci.draw_rect(Rect2(Vector2(-6, -3) * f, Vector2(12, 6) * f), encre, false, 1.0 * f)
-	ci.draw_line(Vector2(-3, -3) * f, Vector2(-3, -6) * f, encre, 1.0 * f)
-	ci.draw_line(Vector2(3, -3) * f, Vector2(3, -6) * f, encre, 1.0 * f)
+	# Lieux du village (table Village.LIEUX) : plan au sol + icône.
+	for lieu in Village.LIEUX:
+		var ce: Vector2 = Village.centre(lieu)
+		var coin_a: Vector2 = vers.call(ce.x - lieu.L * 0.5, ce.y - lieu.P * 0.5)
+		var coin_b: Vector2 = vers.call(ce.x + lieu.L * 0.5, ce.y + lieu.P * 0.5)
+		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		var plan := Rect2(coin_a, coin_b - coin_a).abs()
+		if not lieu.get("sans_plan", false):
+			ci.draw_rect(plan, Color(0.80, 0.68, 0.48) if lieu.id == "debarcadere" else Color(0.93, 0.88, 0.74))
+			ci.draw_rect(plan, encre, false, 1.2 * f)
+		if lieu.icone == "":
+			continue
+		var pi_: Vector2 = vers.call(ce.x, ce.y + (-9.0 if lieu.cote != "S" else 9.0))
+		ci.draw_set_transform(pi_, -PI / 2.0, Vector2.ONE)
+		ci.draw_circle(Vector2.ZERO, 7.0 * f, Color(0.93, 0.86, 0.66))
+		ci.draw_arc(Vector2.ZERO, 7.0 * f, 0, TAU, 24, encre, 1.2 * f)
+		match lieu.icone:
+			"chope":
+				ci.draw_rect(Rect2(Vector2(-3, -3) * f, Vector2(6, 7) * f), Color(0.92, 0.72, 0.30))
+				ci.draw_rect(Rect2(Vector2(-3, -5) * f, Vector2(6, 2.5) * f), Color(0.98, 0.97, 0.92))
+				ci.draw_rect(Rect2(Vector2(-3, -5) * f, Vector2(6, 9) * f), encre, false, 1.0 * f)
+			"enseigne":
+				ci.draw_rect(Rect2(Vector2(-5, -2.5) * f, Vector2(10, 5) * f), Color(0.66, 0.38, 0.20))
+				ci.draw_rect(Rect2(Vector2(-5, -2.5) * f, Vector2(10, 5) * f), encre, false, 1.0 * f)
+			"pain":
+				ci.draw_circle(Vector2.ZERO, 3.5 * f, Color(0.88, 0.66, 0.34))
+				ci.draw_arc(Vector2.ZERO, 3.5 * f, 0, TAU, 14, encre, 1.0 * f)
+			"viande":
+				ci.draw_circle(Vector2.ZERO, 3.2 * f, Color(0.80, 0.30, 0.28))
+				ci.draw_arc(Vector2.ZERO, 3.2 * f, 0, TAU, 14, encre, 1.0 * f)
+			"livre":
+				ci.draw_rect(Rect2(Vector2(-5, -3) * f, Vector2(5, 6) * f), Color(0.97, 0.94, 0.84))
+				ci.draw_rect(Rect2(Vector2(0, -3) * f, Vector2(5, 6) * f), Color(0.97, 0.94, 0.84))
+				ci.draw_rect(Rect2(Vector2(-5, -3) * f, Vector2(10, 6) * f), encre, false, 1.0 * f)
+				ci.draw_line(Vector2(0, -3) * f, Vector2(0, 3) * f, encre, 1.0 * f)
+			"ancre":
+				ci.draw_line(Vector2(0, -4) * f, Vector2(0, 4) * f, encre, 1.6 * f)
+				ci.draw_line(Vector2(-2.5, -2) * f, Vector2(2.5, -2) * f, encre, 1.6 * f)
+				ci.draw_arc(Vector2(0, 1) * f, 3.4 * f, 0.2, PI - 0.2, 10, encre, 1.6 * f)
+			"arbre":
+				ci.draw_circle(Vector2(0, -1) * f, 3.6 * f, Color(0.42, 0.62, 0.32))
+				ci.draw_arc(Vector2(0, -1) * f, 3.6 * f, 0, TAU, 14, encre, 1.0 * f)
+				ci.draw_rect(Rect2(Vector2(-0.8, 1.5) * f, Vector2(1.6, 3) * f), Color(0.50, 0.36, 0.24))
+			"etoile":
+				var etoile := PackedVector2Array()
+				for k in 10:
+					etoile.append(Vector2.from_angle(TAU * k / 10.0 - PI / 2.0) * (4.5 if k % 2 == 0 else 1.9) * f)
+				ci.draw_colored_polygon(etoile, Color(0.95, 0.78, 0.25))
+				ci.draw_polyline(etoile + PackedVector2Array([etoile[0]]), encre, 1.0 * f)
+	# Le puits de la place.
+	ci.draw_set_transform(vers.call(Village.PUITS.x, Village.PUITS.y), -PI / 2.0, Vector2.ONE)
+	ci.draw_circle(Vector2.ZERO, 6.0 * f, Color(0.93, 0.86, 0.66))
+	ci.draw_arc(Vector2.ZERO, 6.0 * f, 0, TAU, 20, encre, 1.2 * f)
+	ci.draw_circle(Vector2.ZERO, 2.8 * f, Color(0.45, 0.68, 0.82))
+	ci.draw_arc(Vector2.ZERO, 2.8 * f, 0, TAU, 12, encre, 1.0 * f)
 	# Moulin au bord du fleuve : une roue à aubes.
 	icone.call(-35.0, zr + 4.0)
 	ci.draw_arc(Vector2.ZERO, 5.5 * f, 0, TAU, 20, Color(0.55, 0.36, 0.20), 2.0 * f)

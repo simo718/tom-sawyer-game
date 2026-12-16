@@ -135,6 +135,99 @@ le chef de projet, explique simplement chaque étape et écrit le code.
   Options : `--sans-son`, `--tester-son` (avec `--marcher`) : vérifie chargement, boucles, lecture, pas, crête sur Master.
   Aucun coût de vitesse mesuré (36,4 i/s avec et sans son, 1600×900). **Niveaux et qualité à juger à l'oreille** (non vérifiés).
   Pas de musique (une musique synthétisée sonnerait mal) : reste à faire (ticket 5).
+- **Passe « composition à droite + potager »** (09/12/2026, `docs/captures/visuel-v0-depart.png` → `visuel-v2-depart.png`) :
+  les deux gros troncs de droite reculés vers le bord (x 21,2 et 21,4, échelle 1,35 / 1,55) : ils étaient trop larges et
+  trop à gauche par rapport à l'image ; buissons du premier plan et de la bordure de chemin réduits (échelle 0,5-0,95) :
+  on revoit le bord du chemin et les enfants au fleuve ; plants du potager remontés (tuteurs 1,3 / 1,6 m) pour dépasser
+  la palissade comme sur l'image, la maison et Polly restent visibles. Vitesse inchangée (36 i/s ; une mesure à 17-20 i/s
+  était du bruit : navigateur ouvert). Passe « herbe et chemin » (`visuel-v4-depart.png`) : herbe du bord droit moins dense (430 touffes
+  au lieu de 520), plus basse (0,27-0,56) et moins en pointes (`elancement` 0,55, trait plus doux) ; chemin : 16 fissures fines
+  et presque droites (au lieu de 46 en zigzag), 150 cailloux (au lieu de 240). 38 i/s. Piège : à 330 touffes le bord
+  devenait nu (trop clairsemé par rapport à l'image). Restent : visages de Tom/Huck, maison pas assez détaillée
+  (cheminée en brique, véranda), fond de feuillage à gauche.
+- **Monde ouvert, étape 1 : la rue principale** (15/12/2026, `docs/captures/monde-rue-v3.png`, départ inchangé `monde-depart-v1.png`) :
+  `game/scripts/village.gd` (`Village`, appelé par `_construire()` de `cour_polly.gd`). `Village.LIEUX` = table des lieux (id, nom, x,
+  côté N/S de la rue z=13, taille, étages, icône) lue par le monde ET par la mini-carte (`hud.gd`, `CARTE_MONDE` élargi à x -110..90).
+  Devantures à étage d'après la série : épicerie St. Petersburg Grocery, boulangerie Lawrence, boucherie Harper, bureau du shérif (côté N),
+  saloon & hôtel (balcon), magasin Rogers, maison jaune (côté S), grange rouge, puits sous tonnelle (-78,13), lanternes, barres d'attache.
+  Trottoirs de planches sans collision (hauteur 0,14 m, Tom ne monte pas de marche), poteaux/corps avec collision. Enseignes = `Label3D`.
+  Aucun coût de vitesse au départ (32 i/s, hors champ). Arbre (-25,10) retiré (il était dans la rue). `--carte=` plante (fond de carte pas prêt) : à corriger.
+  Restent : église + cimetière (colline), école, bois + cabane de Huck, débarcadère, île Jackson, relief (le sol est plat), PNJ dans la rue,
+  intérieurs, boucherie/shérif à détailler d'après `references/lieux/`.
+- **Monde ouvert, étape 2 : colline de l'église et cimetière** (15/12/2026, `docs/captures/monde-eglise-v6.png`, `-v7-parvis.png`, `-v7-cimetiere.png`) :
+  `game/scripts/quartier_eglise.gd` (`QuartierEglise`, appelé par `Village.construire`). **Premier relief du jeu** : `QuartierEglise.hauteur(x, z)` donne
+  l'altitude du sol (colline ovale centrée (-96,-11), 4 m de haut, plateau au sommet) ; maillage généré + collision `trimesh` (nœud `Colline`) ;
+  normales calculées à la main. Église en planches blanc-bleu à pignon et clocheton (-104,-5), cimetière (stèles, croix, barrière blanche à portillon),
+  chemin de terre collé au relief, 9 arbres. Tom, Huck et le chien ont `floor_snap_length = 0.6` (descentes). Vérifié : Tom monte (31°) et descend.
+  **Pièges** : (1) `--position` pose maintenant Tom à `hauteur()+0.1` (à 0 il tombait SOUS le terrain, qui est à face unique) ;
+  (2) les dômes de `_lointain` (collines à 105-125 m) et ses bosquets engloutissaient la zone : ils sont écartés autour de la colline ;
+  (3) `--cacher=` veut un chemin complet depuis `Jeu` : `--cacher=CourPolly/Colline` ; le nombre d'objets dessinés ne change pas si le lieu est hors champ.
+  Tout nouveau lieu sur du relief doit prendre sa hauteur dans `hauteur()` (ou une fonction équivalente). L'ancienne église en boîtes de `_voisinage()` est supprimée.
+- **Monde ouvert, étapes 3 à 6 : école, bois + cabane de Huck, débarcadère, île Jackson** (15/12/2026,
+  `docs/captures/monde-ecole-v1.png`, `monde-bois-v1.png`, `monde-bois-v3-cabane.png`, `monde-quai-v1.png`, `monde-ponton-v1.png`, `monde-ile-v2.png`) :
+  - `game/scripts/relief.gd` (`Relief`) : relief général. `COLLINES` (église, école), `hauteur(x,z)`, `terrain()`, `route()` (chemin de terre
+    qui suit le sol), `proche()`. `QuartierEglise.hauteur()` y renvoie. Un nouveau lieu en relief = une entrée dans `COLLINES`.
+  - `quartier_ecole.gd` : école en L à deux étages (planches vert-olive, pignon central, clocheton, cheminées) sur sa colline (-4,70),
+    chemin de terre depuis la rue. `quartier_bois.gd` : 36 arbres + sous-bois à l'est (64,6), clairière de Huck (tonneaux, troncs
+    tombés, foyer) et cabane dans l'arbre (plate-forme + échelle) au bord du fleuve (60,-19). `quartier_fleuve.gd` : quai de pierre,
+    ponton de bois (x=40, rampe + garde-corps avec collision), balles de coton, entrepôt, barque, radeau, lanterne ; île Jackson
+    (-58,-74) avec feu de camp (marmite sur trépied) : **sans collision, pas encore accessible** (il faudra le radeau).
+  - Le mur invisible de la rive (`_fleuve()`) est coupé en deux pour laisser passer le ponton (`QuartierFleuve.ouverture_mur()`).
+  - `Village.LIEUX` accepte `cote = "C"` (x, z = centre) et `sans_plan = true` ; la mini-carte les lit (icônes livre / arbre / ancre).
+  - **Peinture projetée éteinte hors de la vue de départ** (`_maj_projection()` dans `jeu.gd`) : elle s'efface quand la caméra s'éloigne
+    de 8 à 22 m du point de départ ou se tourne (sinon la maison de Polly bavait au-dessus du fleuve vu d'ailleurs). Départ inchangé.
+  - Pièges : `var dx := ...` sur un champ de Dictionary = erreur de type (écrire `var dx: float = ...`) ; le jeu se bloque alors au lancement
+    sans fenêtre : toujours lancer avec `timeout` et lire les `SCRIPT ERROR` du journal. Vitesse : ~30 i/s en 1600×900 vers les bois
+    depuis le ponton (zone dense), 31-32 au départ.
+  - Restent : monde plus grand (autre rive, grotte, maison hantée), accès à l'île par le radeau, PNJ et intérieurs, aucun commit fait.
+- **Bâtiments de la rue modelés dans Blender** (15/12/2026, `docs/captures/monde-batiments-{a,b,c,d}.png`) : `game/outils/blender/devanture.py`
+  fabrique un `.glb` par lieu dans `game/modeles/rue/` (épicerie, boulangerie, boucherie, shérif, saloon, Rogers, maison jaune) : bardage
+  à clins en volumes (ouvertures creusées), fenêtres à carreaux + appui + linteau, volets à lames, porte à panneaux, poteaux à socle /
+  chapiteau / contrefiches, auvent sur chevrons, balcon à balustres du saloon, corbeaux, cheminée de brique, trottoir planche par planche.
+  Dimensions LUES dans `Village.LIEUX` (`village.gd`) : les collisions n'ont pas bougé. Un objet par matériau, nommé comme le matériau du jeu
+  (`mur`, `volet`, `poteau`, `store`, `panneau`, `corniche`, `toit` = palette du bâtiment ; `vitre`, `boiserie`, `porte`, `brique`, `fondation`,
+  `plancher`, `planches` = `c.m`). `Village._devanture_modele()` les charge ; repli sur `_devanture_boites()` (anciennes boîtes) si le `.glb` manque.
+  Commande : `blender -b --factory-startup -P game/outils/blender/devanture.py -- game/modeles/rue [id ...] [--apercu=dossier]`
+  puis `godot --headless --path . --import`. ~3 000 à 11 000 triangles par bâtiment ; 47-48 i/s en 1600×900 dans la rue.
+  **Blender MCP pas connecté ce jour-là** (port 9876 muet) : tout fait en Blender sans fenêtre (`-b`). Restent : maison jaune / Rogers /
+  boucherie à détailler d'après `references/lieux/`, textures peintes, intérieurs, grange et puits encore en boîtes.
+- **Maison jaune, Rogers, boucherie, grange, puits modelés dans Blender** (15/12/2026, `docs/captures/monde-{maisonjaune,rogers,boucherie,grange,puits}-v2.png`,
+  `-boucherie-v3.png`) : `devanture.py` fabrique aussi `maison_jaune.glb` (pignon sur la rue, porche à balustres, lucarne, cheminée), `grange.glb`
+  (planches verticales, fronton central, fer à cheval bleu, porte coulissante à croix, annexe en appentis, barre d'attache) et `puits.glb`
+  (margelle de briques, pergola à contrefiches en Y, treuil à manivelle, pavage de galets). Boucherie : vitrines 3×3 entre pilastres, jambons ;
+  Rogers / épicerie : fenêtres à frontons (`orne`), panneaux peints sur les flancs. Dimensions de la grange = `Village.GRANGE` (lue par le script),
+  porche de la maison jaune = `Village.POTEAUX_PORCHE`. `Village._poser_modele()` = chargeur commun ; replis `_grange_boites()` / boîtes si un `.glb` manque.
+  Commande : `blender -b --factory-startup -P game/outils/blender/devanture.py -- game/modeles/rue [id ...] [--apercu=dossier]` (ids : ceux de `LIEUX`, `grange`, `puits`).
+  Piège : un nom d'objet sans matériau correspondant (`joint`, `poteau`…) est ignoré avec un avertissement et la pièce disparaît : toujours lire les `WARNING` de Godot.
+  Piège capture : en `--camera` de test, une caméra hors du sol montre une bande cyan ; lacet 0 regarde vers -z, 180 vers +z. 36-55 i/s en 1600×900.
+  Restent : textures peintes, intérieurs, PNJ dans la rue, `critique-visuelle` pas encore appelé sur ces lieux.
+- **Habitants de la rue principale** (15/12/2026, `docs/captures/habitants-rue-v2.png`, `-v3-sherif.png`, `habitants-depart-v1.png`) :
+  `game/scripts/habitants_rue.gd` (`HabitantsRue.liste()`) : 11 personnages d'après la bible et `references/personnages/` - shérif Collins (gilet marine à étoile,
+  moustache), adjoint Pat (ronde dans la rue), Joe Harper, boulanger, Amy Lawrence, épicier, John et Ben Rogers, Muff Potter (titube devant le saloon),
+  un passant et une dame (modèles IA du voisin et de la promeneuse, réutilisés, ils marchent). Posés dans `_ajouter_personnages()` de `jeu.gd` ;
+  `--sans-habitants` les retire. Les « tenues » acceptent maintenant `gilet` (+ `etoile`), `moustache`, `chapeau = "casquette"` et `largeur`
+  (`modele_personnage.gd`). `Pnj.ronde` (points du monde, `vitesse_ronde`) : promenade en boucle avec pauses de 2-5 s, arrêt et face à Tom pendant un dialogue.
+  Positions : devant le trottoir (z = 10,4 côté nord, 15,6 côté sud) pour ne pas entrer dans les poteaux d'auvent (z = 9,7 / 16,3).
+  **Piège corrigé** : `Fusion.fusionner_personnage` écrivait les couleurs en sRGB dans COLOR, que le shader lit en linéaire : tous les personnages
+  fabriqués par le code (fillettes, enfants, habitants) avaient les tons sombres délavés ; corrigé par `srgb_to_linear()`.
+  Limites (avant leur refonte Blender, voir l'entrée suivante) : formes simples sans visage détaillé ni contour ;
+  pour les refaire en Hunyuan + Mixamo, skill `creer-personnage` (shérif, Joe, Amy, Muff en priorité). Vitesse : la vue en enfilade de la rue
+  tombe à 26-29 i/s sur la HD P530 (déjà 28,5 sans habitants ; ils coûtent ~2,5 ms), 32-40 ailleurs.
+- **Les neuf habitants refaits dans Blender 5.2** (15/12/2026, `docs/captures/habitants-blender-{rue,gros-plans,planche-tetes}.png`) :
+  `game/outils/blender/habitants.py` (méthode de `huck.py` + `commun.py`, un dictionnaire par personnage) fabrique `game/modeles/habitants/{collins,pat,
+  boulanger,epicier,john_rogers,muff,joe,ben,amy}.glb` : yeux de dessin animé (`oeil`), sourcils/joues/rides/bouche collés, cheveux (court, couronne,
+  boucles, carré + queue), moustaches, chapeaux (feutre de shérif, cabosse de Muff, casquettes), gilet (marine + étoile dorée, cordon noir), tablier d'une
+  seule pièce, bretelles, col à volants d'Amy, plis dessinés ; ~12 000 faces chacun, mêmes pivots que Huck (corps, jambes, bras, tête, coudes, genoux), donc la marche
+  de `ModelePersonnage.animer` marche telle quelle (Pat et Muff patrouillent). `HabitantsRue.liste()` : clé `glb` dans chaque tenue (les formes simples restent en repli si
+  le fichier manque) ; `Pnj` applique `echelle` / `largeur` au modèle `.glb`. Commande : `blender -b --factory-startup -P game/outils/blender/habitants.py --
+  game/modeles/habitants [id ...] [--apercu=dossier]` puis `godot --headless --path . --import`. Vérifié avec Blender 5.2 (un avertissement « gilet.001 not valid » pour Joe, sans effet visible).
+  **Piège corrigé** : `Fusion.fusionner_glb` convertissait les couleurs glTF en sRGB (`linear_to_srgb`) alors que le shader lit COLOR en linéaire :
+  tous les `.glb` sculptés étaient délavés (pantalon sombre → gris clair). Retiré. Pas de squelette ni d'animations « parler » comme Tom/Huck/Polly (corps rigide articulé).
+  `critique-visuelle` 3 tours (15/12/2026) : 5 → 6/10 ; Muff, Collins, Amy, Ben reconnaissables ; corrigé d'après les références (Pat maigre visage long, John moustache
+  noire visage large, Muff yeux tombants + foulard rouge, Ben tête nue joufflu, Collins chapeau noir et sourcils sévères, Joe boudeur, têtes agrandies par `tete_glb`).
+  Paramètres de fiche : `visage_large`/`visage_long`/`double_menton`, `paupieres` (0-1), `sourcil_epais`, `humeur` (neutre, severe, boude, surpris, ouvert, travers, doux, sourire).
+  Restent (critique) : tous partagent la même mimique/yeux, cou long et fin, épaules en boudins à coutures, tabliers en « boule », jaw grumeleuse de John/Ben, épicier peu distinct
+  (essai de lunettes rondes abandonné : le fil fin sort granuleux du remaillage). 42-46 i/s dans la rue, 34 au départ (1600×900), `--tester-actions` sans erreur.
 - `game/outils/decouper_hud.gd` : découpe les images de l'interface dans l'image de gameplay.
 - `game/textures/` : textures d'aquarelle **CC0** (Jonas Voland / Voxel Core Lab, licence jointe).
   Le shader décor n'en garde que les variations (`peinture`, `force_peinture`, `echelle_peinture`).
@@ -147,7 +240,9 @@ le chef de projet, explique simplement chaque étape et écrit le code.
 - Xeon E3-1245 v5, 8 Go, GPU intégré **Intel HD P530** (pas une vraie carte graphique).
 - Godot 4.7.2 (winget) : `%LOCALAPPDATA%\Microsoft\WinGet\Packages\GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe\Godot_v4.7.2-stable_win64_console.exe`
   (lancer depuis `game/` avec `--path .`). En compatibilité, Godot passe par ANGLE (Direct3D 11).
-- Blender 4.5.5 LTS : `C:\Program Files\Blender Foundation\Blender 4.5\blender.exe`.
+- **Blender 5.2.3 LTS (depuis le 15/12/2026)** : `C:\Program Files\Blender Foundation\Blender 5.2\blender.exe` (la 4.5.5 reste installée mais on ne l'utilise plus ;
+  `BLENDER_EXE` est réglé sur la 5.2 dans `.claude/settings.local.json`, que le pack de skills lit). Addon Blender MCP activé dans la 5.2
+  (`%APPDATA%\Blender Foundation\Blender\5.2\scripts\addons\blender_mcp.py`). `devanture.py` vérifié en 5.2 ; les autres scripts `game/outils/blender/` n'ont pas encore été retestés en 5.2.
   Après avoir refait un `.glb`, lancer `godot --headless --path . --import` : sinon le jeu garde l'ancien modèle.
 - Mesures (scène « comme l'image ») : ~80 images/s en 1280×720, ~49 en 1920×1080, à l'arrêt comme en marchant.
   Forward+ (Vulkan) marche aussi : 52 en 1080p (sans vraies lumières).
@@ -224,6 +319,11 @@ le chef de projet, explique simplement chaque étape et écrit le code.
   OK le 01/12/2026 (Tom avance, la caméra tourne, il saute). Une vraie manette reste à essayer à la main.
 - `--action=peindre` (tirer, parler, pecher_lancer...) : Tom joue cette animation (pour la photographier).
 - `--sans-ombre` : coupe les ombres portées peintes ; `--debug-ombre` : affiche la carte d'ombres.
+- `--bande-annonce` : vidéo de présentation jouée toute seule (`scripts/bande_annonce.gd`, ~40 s, titre, 5 plans,
+  carton avec GitHub et Discord). Filmer : `godot --path . --write-movie export/bande-annonce.avi --fixed-fps 30
+  --resolution 1920x1080 -- --bande-annonce` (image par image : fluide même sur la HD P530, ~3 min). Pas de ffmpeg
+  sur le PC : MP4 fait par le transcodeur de Windows (Media Foundation via PowerShell), 08/12/2026.
+  La peinture projetée est coupée pendant le plan du fleuve (elle ne colle qu'à la vue de départ).
 
 ## Héritage du vieux Mac (MacBook Pro 2014, Intel Iris 5100) — à revoir sur un PC plus puissant
 - Rendu **gl_compatibility** : sur ce Mac, les lumières de Godot affichaient tout en noir et Vulkan plantait.
@@ -238,9 +338,15 @@ le chef de projet, explique simplement chaque étape et écrit le code.
 - Mesures sur ce Mac : ~48 images/s à l'arrêt, ~41 en marchant.
 - La police de l'interface est cherchée parmi les polices du système (Avenir Next Condensed sur Mac).
   Sous Windows, elle se rabat sur Arial Narrow ou Arial : mieux vaut inclure une police dans le projet.
-- Blender 5 ne fonctionne pas sur les Mac Intel ; les scripts ont été écrits avec Blender 4.5 LTS.
+- Blender 5 ne fonctionne pas sur les Mac Intel ; la plupart des scripts ont été écrits avec Blender 4.5 LTS (le PC Windows utilise la 5.2).
 
 ## Pièges GDScript / Godot rencontrés
 - `trait` est un mot réservé en GDScript 4.7 : utiliser `ligne`.
 - La fusion d'objets demande que les noeuds soient déjà dans l'arbre : fabriquer les modèles dans `_ready`.
 - Redessiner toute l'interface à chaque image coûtait ~17 images/s sur le vieux Mac.
+
+## Assets 3D
+- Pour transformer une image en modèle : skill image-vers-3d-profondeur.
+- Après chaque rendu visé, appeler le sous-agent critique-visuelle ; 4 tours au plus.
+- Sauvegarder le .blend avant tout execute_blender_code.
+- Exporter en .glb low-poly pour Godot.

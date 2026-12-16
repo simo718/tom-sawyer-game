@@ -1,0 +1,120 @@
+@tool
+class_name Relief
+extends RefCounted
+## Le relief du monde : une liste de collines posées sur un sol plat.
+##
+## `Relief.hauteur(x, z)` donne l'altitude du sol partout (0 hors des collines) : c'est ce qu'il faut utiliser
+## pour poser un objet ou un personnage. Chaque colline est un maillage généré (avec sa collision) :
+## `Relief.terrain(...)`. Les chemins de terre qui la gravissent : `Relief.route(...)`.
+##
+## Chaque colline : ovale (rayon x, z), hauteur au sommet, `pente` = part du rayon couverte par la pente
+## (le reste est un plateau plat où l'on construit).
+
+const COLLINES := [
+	{id = "eglise", centre = Vector2(-96.0, -11.0), rayon = Vector2(34.0, 19.5), haut = 4.0, pente = 0.5},
+	{id = "ecole", centre = Vector2(-4.0, 70.0), rayon = Vector2(32.0, 24.0), haut = 5.0, pente = 0.55},
+]
+
+
+static func _hauteur_colline(col: Dictionary, x: float, z: float) -> float:
+	var dx: float = (x - col.centre.x) / col.rayon.x
+	var dz: float = (z - col.centre.y) / col.rayon.y
+	var d := sqrt(dx * dx + dz * dz)
+	if d >= 1.0:
+		return 0.0
+	var t := clampf((1.0 - d) / col.pente, 0.0, 1.0)
+	return col.haut * t * t * (3.0 - 2.0 * t)
+
+
+static func hauteur(x: float, z: float) -> float:
+	var h := 0.0
+	for col in COLLINES:
+		h = maxf(h, _hauteur_colline(col, x, z))
+	return h
+
+
+## Vrai si le point est à moins de `marge` mètres du bord d'une colline (pour écarter le décor lointain).
+static func proche(p: Vector2, marge: float) -> bool:
+	for col in COLLINES:
+		if p.distance_to(col.centre) < maxf(col.rayon.x, col.rayon.y) + marge:
+			return true
+	return false
+
+
+## Normale du sol (vers le haut) d'après la pente.
+static func normale(x: float, z: float) -> Vector3:
+	var e := 0.5
+	var dhx := hauteur(x + e, z) - hauteur(x - e, z)
+	var dhz := hauteur(x, z + e) - hauteur(x, z - e)
+	return Vector3(-dhx / (2.0 * e), 1.0, -dhz / (2.0 * e)).normalized()
+
+
+## La colline `id` : maillage (matériau herbe) + collision, dans `g` (un StaticBody3D).
+static func terrain(c, g: StaticBody3D, id: String) -> void:
+	var col: Dictionary = {}
+	for k in COLLINES:
+		if k.id == id:
+			col = k
+	var pas := 1.5
+	var x0: float = col.centre.x - col.rayon.x
+	var z0: float = col.centre.y - col.rayon.y
+	var nx := int(ceil(2.0 * col.rayon.x / pas))
+	var nz := int(ceil(2.0 * col.rayon.y / pas))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in nx:
+		for j in nz:
+			var xa := x0 + i * pas
+			var za := z0 + j * pas
+			var xb := xa + pas
+			var zb := za + pas
+			var ha := hauteur(xa, za)
+			var hb := hauteur(xb, za)
+			var hc := hauteur(xa, zb)
+			var hd := hauteur(xb, zb)
+			if ha + hb + hc + hd <= 0.0:
+				continue
+			# Un centimètre et demi au-dessus du sol plat : pas de scintillement sur le bord.
+			var a := Vector3(xa, ha + 0.015, za)
+			var b := Vector3(xb, hb + 0.015, za)
+			var cc := Vector3(xa, hc + 0.015, zb)
+			var d := Vector3(xb, hd + 0.015, zb)
+			for p in [a, b, cc, b, d, cc]:
+				st.set_normal(normale(p.x, p.z))
+				st.add_vertex(p)
+	var mesh := st.commit()
+	c._mesh(g, mesh, c.m.herbe, Vector3.ZERO)
+	var cs := CollisionShape3D.new()
+	cs.shape = mesh.create_trimesh_shape()
+	g.add_child(cs)
+
+
+## Une bande de terre qui suit le relief le long de `points` (courbe adoucie).
+static func route(c, g: Node3D, points: Array, largeur := 3.4) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var pts: Array[Vector2] = []
+	for k in points.size() - 1:
+		var p0: Vector2 = points[maxi(k - 1, 0)]
+		var p1: Vector2 = points[k]
+		var p2: Vector2 = points[k + 1]
+		var p3: Vector2 = points[mini(k + 2, points.size() - 1)]
+		var n := maxi(int(p1.distance_to(p2)), 1)
+		for s in n:
+			pts.append(p1.cubic_interpolate(p2, p0, p3, float(s) / n))
+	pts.append(points[points.size() - 1])
+	var gauche: Array[Vector3] = []
+	var droite: Array[Vector3] = []
+	for k in pts.size():
+		var av: Vector2 = pts[maxi(k - 1, 0)]
+		var ap: Vector2 = pts[mini(k + 1, pts.size() - 1)]
+		var nor := Vector2(-(ap - av).normalized().y, (ap - av).normalized().x) * largeur * 0.5
+		var pg := pts[k] + nor
+		var pd := pts[k] - nor
+		gauche.append(Vector3(pg.x, hauteur(pg.x, pg.y) + 0.07, pg.y))
+		droite.append(Vector3(pd.x, hauteur(pd.x, pd.y) + 0.07, pd.y))
+	for k in pts.size() - 1:
+		for p in [gauche[k], droite[k], gauche[k + 1], droite[k], droite[k + 1], gauche[k + 1]]:
+			st.set_normal(normale(p.x, p.z))
+			st.add_vertex(p)
+	c._mesh(g, st.commit(), c.m.terre, Vector3.ZERO)

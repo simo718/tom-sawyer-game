@@ -50,6 +50,7 @@ var _essouffle := false
 
 
 func _ready() -> void:
+	floor_snap_length = 0.6  # colle au sol dans les descentes (collines)
 	_construire()
 	if Engine.is_editor_hint():
 		return

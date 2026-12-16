@@ -30,6 +30,13 @@ var _ombre: MeshInstance3D
 var _regard_cible := NAN
 var _gravite := 12.0
 
+## Promenade : points du monde qu'il parcourt en boucle (vide = reste sur place). Il s'arrête quelques secondes à chaque point
+## et s'immobilise (tourné vers Tom) pendant un dialogue.
+var ronde: Array[Vector3] = []
+var vitesse_ronde := 1.0
+var _etape := 0
+var _attente := 0.0
+
 
 static func creer(nom_pnj: String, tenue: Dictionary, pos: Vector3, regard_deg: float,
 		lignes: Array[String] = []) -> Pnj:
@@ -54,6 +61,7 @@ static func creer(nom_pnj: String, tenue: Dictionary, pos: Vector3, regard_deg: 
 
 
 func _ready() -> void:
+	floor_snap_length = 0.6  # colle au sol dans les descentes (collines)
 	# Le modèle est fabriqué une fois dans le monde (la fusion des formes en a besoin).
 	if _tenue.has("ia") and ResourceLoader.exists(_tenue.ia):
 		# Modèle fait par IA (Hunyuan3D + Mixamo) : « hauteur » = taille voulue, « hauteur_ia » = celle du fichier.
@@ -63,6 +71,10 @@ func _ready() -> void:
 		_pieces = {modele = p.modele}
 	elif _tenue.has("glb") and ResourceLoader.exists(_tenue.glb):
 		_pieces = ModelePersonnage.charger(self, _tenue.glb)  # modèle sculpté avec Blender
+		# Même taille que les formes simples : « echelle » (et « largeur » pour les costauds).
+		var ech: float = _tenue.get("echelle", 1.0)
+		_pieces.modele.scale = Vector3(ech * float(_tenue.get("largeur", 1.0)), ech, ech)
+		_pieces.tete.scale = Vector3.ONE * float(_tenue.get("tete_glb", 1.0))  # têtes d'anime un peu plus grosses
 	else:
 		_pieces = ModelePersonnage.construire(self, _tenue)
 	_pieces.modele.rotation.y = _regard_depart
@@ -70,7 +82,7 @@ func _ready() -> void:
 		# Il reste sur place : bras et jambes immobiles, donc on fusionne tout le corps
 		# en un seul bloc par couleur (beaucoup moins de travail pour la carte graphique).
 		# (Pas pour un modèle IA à squelette : la fusion le casserait, il disparaissait.)
-		if not _tenue.has("glb") and _anim == null:
+		if not _tenue.has("glb") and _anim == null and ronde.is_empty():
 			Fusion.fusionner_personnage(_pieces.modele, true)
 	_ombre = ModelePersonnage.creer_ombre(self, 0.75 * _pieces.modele.scale.x)
 
@@ -83,6 +95,16 @@ func regarder(point: Vector3) -> void:
 
 func _physics_process(delta: float) -> void:
 	var vise := Vector3.ZERO
+	if guide == null and not ronde.is_empty() and not en_dialogue:
+		_attente -= delta
+		if _attente <= 0.0:
+			var vers := (ronde[_etape] - global_position).slide(Vector3.UP)
+			if vers.length() < 0.3:
+				_attente = randf_range(2.0, 5.0)
+				_etape = (_etape + 1) % ronde.size()
+			else:
+				vise = vers.normalized() * vitesse_ronde
+				_regard_cible = NAN
 	if guide:
 		var avant: Vector3 = guide.direction_regard()
 		var droite := avant.cross(Vector3.UP)
