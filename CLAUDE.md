@@ -228,6 +228,14 @@ le chef de projet, explique simplement chaque étape et écrit le code.
   Paramètres de fiche : `visage_large`/`visage_long`/`double_menton`, `paupieres` (0-1), `sourcil_epais`, `humeur` (neutre, severe, boude, surpris, ouvert, travers, doux, sourire).
   Restent (critique) : tous partagent la même mimique/yeux, cou long et fin, épaules en boudins à coutures, tabliers en « boule », jaw grumeleuse de John/Ben, épicier peu distinct
   (essai de lunettes rondes abandonné : le fil fin sort granuleux du remaillage). 42-46 i/s dans la rue, 34 au départ (1600×900), `--tester-actions` sans erreur.
+- **Pat refait avec Hyper3D (Rodin)** (16/12/2026, `docs/captures/pat-hyper3d-comparaison.png`) : `game/modeles/pat_ia.glb`, généré en ~2 min
+  par le connecteur MCP `hyper3d` depuis les vues face / profil / dos (crédits Hyper3D). Puis `normaliser_hyper3d.py` → `alleger_voxel.py` →
+  `preparer_ia.py --serre` → `rig_auto.py` sur `tom-squelette.fbx` (celui de Polly fait marcher accroupi) → `assembler_mixamo.py` avec `tom-anims`.
+  Critique : fidélité 8/10, animation 4,5/10. Détails et défauts restants : `docs/05-personnages-3d.md`.
+- **Modèles 3D : Pixal3D sur Google Colab** (16/12/2026, `docs/captures/pat-pixal3d-comparaison.png`) : l'auteur a demandé d'abandonner
+  Hunyuan open source pour le meilleur modèle libre actuel. `python game/outils/colab_3d.py <nom> [...]` envoie `<nom>-face.png` sur une T4
+  gratuite et range `game/modeles/ia/<nom>-pixal3d/<nom>.glb` (~17 min machine neuve, ~6 min ensuite ; `--hunyuan` = ancien modèle). Critique à
+  l'aveugle : Pat Hyper3D (payant) 8, Pixal3D 6, Hunyuan 2.1 5 ; Ben Pixal3D 7, Hunyuan 5,5. Détails et pièges : `docs/05-personnages-3d.md`.
 - `game/outils/decouper_hud.gd` : découpe les images de l'interface dans l'image de gameplay.
 - `game/textures/` : textures d'aquarelle **CC0** (Jonas Voland / Voxel Core Lab, licence jointe).
   Le shader décor n'en garde que les variations (`peinture`, `force_peinture`, `echelle_peinture`).

@@ -214,7 +214,7 @@ Personnages : collins, joe, amy, muff, pat, ben, john, boulanger, epicier. Les `
   `references/concept/personnages/<nom>-{fiche.jpg,face,profil,profil-droit,dos}`. Le boulanger et l'épicier sont inventés
   (aucune capture de la série).
 - **Modèles Hunyuan générés le 16/12** (V3.6, 500k, 4K png, multi-vues) : collins, joe, amy, muff. Fichiers pas encore dans le projet.
-- **Restent à générer : pat, ben, john, boulanger, epicier** (5 essais, soit le quota d'une journée).
+- **Restent à générer : john, boulanger, epicier** (pat est fait avec Hyper3D, ben sur Colab, voir plus bas).
 - Hunyuan : 5 essais gratuits par jour le 16/12 ; « 概念设计 » (image depuis du texte) **consomme aussi un essai** ;
   deux générations en parallèle au maximum.
 - **Piège : le Chrome piloté peut être sur un autre ordinateur** (16/12 : aucun `chrome.exe` sur ce PC). Les envois de fichiers
@@ -222,3 +222,70 @@ Personnages : collins, joe, amy, muff, pat, ben, john, boulanger, epicier. Les `
 - Suite, pour chaque modèle : `game/modeles/ia/<nom>-hunyuan.glb` → `alleger_voxel.py` → `preparer_ia.py` → Mixamo (un essai)
   ou `rig_auto.py` → `assembler_mixamo.py` → clés `ia` / `hauteur` / `hauteur_ia` dans `habitants_rue.gd`.
   Appeler Blender 4.5 pour ces scripts (pas retestés en 5.2).
+
+## Hyper3D (Rodin), essayé sur Pat le 16/12/2026 : ça marche
+
+Résultat : `docs/captures/pat-hyper3d-comparaison.png`. Dans le jeu : `game/modeles/pat_ia.glb`, clé `ia` de Pat dans `habitants_rue.gd`.
+Génération ~2 min, pilotée par le connecteur MCP `hyper3d` (pas de navigateur) ; elle consomme des crédits Hyper3D.
+
+1. `rodin_create_uploads` + PUT de 3 vues : face, profil, dos (pas le profil retourné : l'étoile serait dupliquée).
+2. `rodin_generate`, réglages par défaut (Gen-2.5-Medium, GLB, 500k faces) → deux GLB. Prendre **`base_basic_shaded.glb`** :
+   la variante `pbr` perd la bouche et les traits d'encre.
+3. `normaliser_hyper3d.py`, avant la chaîne habituelle : ramener le modèle à **1,1 m, pieds à z = 0**, et brancher sa texture (en émission dans
+   le fichier) sur « Base Color ». Il regarde déjà vers -Y, comme les modèles Hunyuan.
+4. `alleger_voxel.py`, puis `preparer_ia.py ... --serre` (cuisson plus serrée :
+   les bras sont près du corps, sinon la couleur des mains bave sur le pantalon).
+5. `rig_auto.py` avec **`tom-squelette.fbx`** (repères : `pat-reperes.json`), puis `assembler_mixamo.py` avec **`tom-anims`**.
+   Pour un homme en pantalon, ne pas partir de Polly : ses genoux ont été devinés sous la jupe, Pat marchait accroupi.
+
+Critique visuelle (images fixes) : fidélité à la fiche **8/10**, animation **4,5/10**. Restes :
+- foulée de marche de Tom trop grande pour un adulte ; mains devant les cuisses, doigts crispés
+  (`--garder-bras` essayé : bien pire, bras en croix devant le gilet) ;
+- le gilet suit un peu les bras quand il parle (poids automatiques) ;
+- chemise moutarde au lieu de vert olive, nez moins long que sur la fiche.
+
+## Pixal3D sur Google Colab (16/12/2026) : la voie open source par défaut
+
+Demande de l'auteur : « on oublie hunyuan open source, cherche le meilleur modèle 3D open source actuel et installe-le sur Colab ».
+Comparaisons : `docs/captures/pat-pixal3d-comparaison.png` et `docs/captures/ben-pixal3d-comparaison.png`.
+
+```
+python game/outils/colab_3d.py ben john boulanger epicier
+```
+
+- **Le choix** (vérifié le 16/12) : seuls deux modèles libres font image → modèle texturé au niveau actuel, TRELLIS.2-4B (Microsoft, déc. 2025) et
+  [Pixal3D](https://github.com/TencentARC/Pixal3D) (TencentARC, SIGGRAPH 2026, construit sur TRELLIS.2, plus récent). Pixal3D est retenu.
+  TRELLIS.2 seul n'a pas été essayé. Direct3D-V3 n'a publié que la forme (pas de texture), Hi3D n'est qu'un raffineur.
+- Licence : code et poids de Pixal3D en MIT, sans exclusion de pays. Deux briques ont la leur : nvdiffrast, qui cuit la texture
+  (licence NVIDIA, usage non commercial, lue le 16/12) et les poids DINOv3 (licence Meta, miroir `camenduru`, texte non lu).
+- Le script du PC (`colab_3d.py`) ouvre une T4 gratuite, lance `colab/pixal_vm.py` dessus, rapatrie
+  `game/modeles/ia/<nom>-pixal3d/<nom>.glb` (~200 000 faces, texture 2048) et éteint la machine. Une seule image en entrée : la vue de face.
+- Temps mesuré : **17 min pour Ben depuis une machine Colab neuve** (téléchargement des 24 Go de poids compris), **6 min 30 pour Pat** une fois la machine chaude. Les quatre briques CUDA mettent ~40 min à compiler :
+  elles sont gardées sur le PC dans `~/.colab-cli/roues-pixal3d` (53 Mo) et renvoyées aux machines suivantes.
+- Critique visuelle à l'aveugle, même dessin (pas à armes égales : Hyper3D a reçu 3 vues, les deux autres une seule,
+  et la texture de Pixal3D est éclaircie avec une courbe réglée sur ces deux personnages) :
+  Pat : **Hyper3D 8/10, Pixal3D 6/10, Hunyuan3D 2.1 5/10** ; Ben : **Pixal3D 7/10, Hunyuan3D 2.1 5,5/10**.
+  Ces notes bougent d'un point ou deux d'un passage à l'autre (le même Ben Hunyuan a eu 7 puis 5,5) :
+  Pixal3D semble un peu devant Hunyuan, l'écart est dans la marge.
+- Sur notre installation T4, Pixal3D peint trop sombre (Ben avait 6 sans correction, derrière Hunyuan) : le script remonte la luminosité à l'export (`CLARTE`, défaut 0,6).
+- Défauts qui restent : yeux gris-bleu au lieu de marron (Pat et Ben), chapeau de Pat déformé de profil, traits parasites sur les mollets de Ben.
+  Pas encore essayé : les poids multi-vues (`inference_mv.py`, face + profil + dos).
+- Pièges, déjà réglés dans `pixal_vm.py` : la T4 n'a pas le bfloat16 (float16, avec repli automatique en float32 quand un modèle déborde) ;
+  un seul gros modèle en mémoire à la fois ; les noyaux Triton de FlexGEMM mettent une heure à se calibrer (remplacés par un im2col) ;
+  natten remplacé par du torch ; C++20 pour compiler sous torch 2.14 ; détourage `isnet` (celui par défaut est non commercial) ;
+  le modèle sort de dos, et Pat sortait penché de 14° (retourné et redressé à l'export).
+- Le demi-tour et la correction de luminosité ont été ajoutés après les essais sur Colab (appliqués sur le PC à Pat et Ben) :
+  le prochain personnage généré sera le premier à passer par le script final de bout en bout.
+- Si l'installation échoue après une mise à jour de Colab (Python ou torch), vider `~/.colab-cli/roues-pixal3d` pour recompiler.
+- Le quota gratuit de GPU de Colab est limité et variable (refusé toute la journée du 02/12). Grouper les personnages en une commande.
+- Suite pour mettre un modèle dans le jeu : la chaîne de Pat ci-dessus (`normaliser_hyper3d.py` → ... → `assembler_mixamo.py`).
+  **Pas encore essayée sur une sortie de Pixal3D.**
+
+## Hunyuan3D 2.1 sur Google Colab (16/12/2026) : abandonné le jour même pour Pixal3D
+
+Gardé derrière `python game/outils/colab_3d.py --hunyuan ben` (non retesté depuis la fusion des deux commandes). Comparaison : `docs/captures/pat-colab-comparaison.png`.
+
+- Résultat dans `game/modeles/ia/<nom>-colab/<nom>.glb` (40 000 faces), ~12 min par personnage sur une machine installée.
+- Notes au premier passage : Pat 6/10, Ben 7,5/10.
+- Les pièges sont commentés dans `colab/hunyuan_vm.py`.
+- Licence « Tencent Hunyuan 3D 2.1 Community » : elle exclut l'UE, le Royaume-Uni et la Corée du Sud, **y compris pour diffuser les modèles produits** (article 5c).

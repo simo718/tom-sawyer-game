@@ -39,7 +39,8 @@ static func liste() -> Array:
 				"Si tu vois quelque chose de louche, viens me le dire. Mon bureau est juste là."]},
 		{nom = "Pat, l'adjoint", pos = Vector3(-60.0, 0, 11.3), regard = 90.0,
 			ronde = [Vector3(-47.0, 0, 11.3), Vector3(-66.0, 0, 11.3)],
-			tenue = {glb = DOSSIER + "pat.glb", tete_glb = 1.1,
+			tenue = {ia = "res://modeles/pat_ia.glb", hauteur = 2.1, hauteur_ia = 1.1,  # Hyper3D (Rodin) ; repli : glb
+				glb = DOSSIER + "pat.glb", tete_glb = 1.1,
 				peau = Color(0.95, 0.74, 0.60), cheveux = Color(0.55, 0.24, 0.14), style_cheveux = "court",
 				haut = Color(0.62, 0.58, 0.22), gilet = Color(0.36, 0.22, 0.16),
 				bas = Color(0.30, 0.25, 0.20), pantalon_long = true, chaussures = Color(0.20, 0.14, 0.11),

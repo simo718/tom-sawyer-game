@@ -13,6 +13,9 @@ import bpy, sys, os
 from mathutils import Vector
 
 args = sys.argv[sys.argv.index("--") + 1:]
+# --serre : cuisson plus près de la surface (bras collés au corps : sinon la couleur des mains bave sur le pantalon).
+SERRE = "--serre" in args
+args = [a for a in args if a != "--serre"]
 src_haut, src_bas, dst = args[0], args[1], args[2]
 TAILLE = int(args[3]) if len(args) > 3 else 2048
 
@@ -91,8 +94,8 @@ sc = bpy.context.scene
 sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = 1
 bk = sc.render.bake
 bk.use_selected_to_active = True
-bk.cage_extrusion = 0.02
-bk.max_ray_distance = 0.05
+bk.cage_extrusion = 0.006 if SERRE else 0.02
+bk.max_ray_distance = 0.015 if SERRE else 0.05
 bk.margin = 8
 haut.select_set(True); bas.select_set(True); bpy.context.view_layer.objects.active = bas
 bpy.ops.object.bake(type='EMIT')
