@@ -56,7 +56,8 @@ static func liste() -> Array:
 			lignes = ["Salut Tom ! Chez nous, c'est jambons et saucisses du matin au soir. Quelle odeur !",
 				"Moi, j'aimerais mieux aller pêcher avec vous. Vous m'emmènerez, dis ?"]},
 		{nom = "Le boulanger", pos = Vector3(-44.7, 0, Z_N), regard = 180.0,
-			tenue = {glb = DOSSIER + "boulanger.glb", tete_glb = 1.12,
+			tenue = {ia = "res://modeles/boulanger_ia.glb", hauteur = 2.1, hauteur_ia = 1.1, sans_parler = true,  # Hyper3D ; repli : glb
+				glb = DOSSIER + "boulanger.glb", tete_glb = 1.12,
 				peau = Color(0.95, 0.76, 0.62), cheveux = Color(0.40, 0.30, 0.25), style_cheveux = "court",
 				haut = Color(0.82, 0.76, 0.66), manches = "retroussees", tablier = Color(0.97, 0.96, 0.93),
 				bas = Color(0.38, 0.32, 0.28), pantalon_long = true, chaussures = Color(0.22, 0.16, 0.12),
@@ -71,7 +72,8 @@ static func liste() -> Array:
 			lignes = ["Oh... c'est toi, Tom Sawyer.",
 				"Maman vient de sortir les brioches. Tu en veux une ? Je ne dirai rien à Becky..."]},
 		{nom = "L'épicier", pos = Vector3(-29.5, 0, Z_N), regard = 180.0,
-			tenue = {glb = DOSSIER + "epicier.glb", tete_glb = 1.12,
+			tenue = {ia = "res://modeles/epicier_ia.glb", hauteur = 2.1, hauteur_ia = 1.1, sans_parler = true,  # Hyper3D ; repli : glb
+				glb = DOSSIER + "epicier.glb", tete_glb = 1.12,
 				peau = Color(0.95, 0.76, 0.62), cheveux = Color(0.35, 0.28, 0.20), style_cheveux = "court",
 				moustache = Color(0.30, 0.22, 0.16), haut = Color(0.88, 0.84, 0.74), manches = "retroussees",
 				tablier = Color(0.30, 0.52, 0.36), bas = Color(0.32, 0.28, 0.30), pantalon_long = true,
@@ -80,7 +82,8 @@ static func liste() -> Array:
 				"Si tu cherches de quoi pêcher, ma boutique est la meilleure du village."]},
 		# --- Côté sud : magasin Rogers, saloon ---
 		{nom = "John Rogers", pos = Vector3(-47.0, 0, Z_S), regard = 0.0,
-			tenue = {glb = DOSSIER + "john_rogers.glb", tete_glb = 1.1,
+			tenue = {ia = "res://modeles/john_ia.glb", hauteur = 2.1, hauteur_ia = 1.1, sans_parler = true,  # Hyper3D ; repli : glb
+				glb = DOSSIER + "john_rogers.glb", tete_glb = 1.1,
 				peau = Color(0.95, 0.76, 0.62), cheveux = Color(0.50, 0.46, 0.42), style_cheveux = "court",
 				haut = Color(0.40, 0.55, 0.38), manches = "retroussees", tablier = Color(0.86, 0.82, 0.72),
 				bas = Color(0.30, 0.27, 0.30), pantalon_long = true, bretelles = "croisees",

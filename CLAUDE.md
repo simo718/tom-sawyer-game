@@ -236,6 +236,24 @@ le chef de projet, explique simplement chaque étape et écrit le code.
   Hunyuan open source pour le meilleur modèle libre actuel. `python game/outils/colab_3d.py <nom> [...]` envoie `<nom>-face.png` sur une T4
   gratuite et range `game/modeles/ia/<nom>-pixal3d/<nom>.glb` (~17 min machine neuve, ~6 min ensuite ; `--hunyuan` = ancien modèle). Critique à
   l'aveugle : Pat Hyper3D (payant) 8, Pixal3D 6, Hunyuan 2.1 5 ; Ben Pixal3D 7, Hunyuan 5,5. Détails et pièges : `docs/05-personnages-3d.md`.
+- **Retour à Hyper3D, John / boulanger / épicier dans la rue** (18/12/2026, `docs/captures/habitants-hyper3d-{sud,boulanger,epicier}.png`) :
+  l'auteur a tranché « on reste sur Hyper3D » (payant, avec son accord à chaque génération) ; Pixal3D sur Colab reste en secours gratuit.
+  Chaîne de Pat (3 vues face/profil/dos → `normaliser_hyper3d.py` → `alleger_voxel.py` → `preparer_ia.py --serre` → repères lus sur une vue
+  de face avec grille en cm → `rig_auto.py` sur `tom-squelette.fbx` → `assembler_mixamo.py` avec `tom-anims`), plus deux ajouts :
+  - `assembler_mixamo.py --tablier` : le pan du tablier (reconnu par sa couleur) est rattaché au bassin, et sous le coude seuls les sommets
+    à l'extérieur des mains suivent les bras (rig_auto collait le tablier aux mains et aux jambes : il se déchirait).
+    « attendre » et la marche sont propres ; **« parler » déchire encore** le boulanger et l'épicier → clé de tenue `sans_parler = true`
+    (`pnj.gd` garde « attendre » en dialogue). Ces trois PNJ n'ont pas de ronde.
+  - **DA cel shading** : la texture Hyper3D est ombrée de façon réaliste (rappel de l'auteur : « t'as oublié la DA en 3D cel shading ? »).
+    `game/outils/aplats_texture.py entree.png sortie.png [12]` la remet en aplats (familles de couleurs, noirs gardés),
+    puis `assembler_mixamo.py ... --texture=<nom>_couleur_aplats.png`. **Pat n'est pas encore passé aux aplats.**
+  - Restes : taches noires de cuisson sur les côtés des tabliers (pas dues à `--serre`), « parler » des modèles à tablier.
+  - Les `.glb` Hunyuan de Collins, Joe, Amy et Muff (générés le 16/12) ne sont **pas** sur ce PC (restés sur l'autre ordinateur du Chrome piloté).
+- **mixamo-mcp** (18/12/2026, demandé par l'auteur) : https://github.com/drhema/mixamo-mcp installé dans `~/outils/mixamo-mcp` (venv), **adapté à Windows**
+  (verrou `msvcrt` dans `worker.py`, chemins au lieu de `dir_fd` dans `mcp_client.py` ; 34 tests sur 35, le dernier ne peut pas créer de lien symbolique).
+  Service : `~/outils/mixamo-mcp/lancer.cmd serve` (port 8765), serveur MCP `mixamo` déclaré dans `.mcp.json` (entrée `game/modeles/ia/mixamo-mcp/entree`,
+  sortie `.../sortie`). **À faire par l'auteur** : `lancer.cmd login` (coller lui-même le jeton Mixamo) et charger l'extension `chrome/` dans Chrome
+  (mode développeur) sur ce PC, connecté à Mixamo en anglais. Intérêt : vraies animations d'adulte (la marche de Tom ne va pas aux adultes).
 - `game/outils/decouper_hud.gd` : découpe les images de l'interface dans l'image de gameplay.
 - `game/textures/` : textures d'aquarelle **CC0** (Jonas Voland / Voxel Core Lab, licence jointe).
   Le shader décor n'en garde que les variations (`peinture`, `force_peinture`, `echelle_peinture`).

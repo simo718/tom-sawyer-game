@@ -11,13 +11,19 @@
 # --jupe : robe longue. Mixamo attache la jupe aux jambes, qui la plient et la déchirent à chaque pas.
 # On la rattache surtout au bassin (un peu aux cuisses, pour qu'elle bouge) ; seuls les souliers,
 # sous l'ourlet (trouvé tout seul), suivent les pieds.
+# --tablier : tablier long par-dessus un pantalon (John, boulanger, épicier, 18/12/2026). Le squelette posé par rig_auto.py
+# attachait le pan du tablier aux jambes et aux mains : il se déchirait à chaque pas. Le pan est reconnu par sa couleur
+# (prise au milieu du ventre, sous le cordon) et rattaché au bassin ; le pantalon dessous suit toujours les jambes.
 import bpy, sys, os, math
 from mathutils import Vector, Matrix, Quaternion
 
 args = sys.argv[sys.argv.index("--") + 1:]
 garder_bras = "--garder-bras" in args
 jupe = "--jupe" in args
-args = [a for a in args if a not in ("--garder-bras", "--jupe")]
+tablier = "--tablier" in args
+# --texture=fichier.png : remplace la texture du personnage (ex. la version en aplats de aplats_texture.py).
+texture = next((a.split("=", 1)[1] for a in args if a.startswith("--texture=")), None)
+args = [a for a in args if a not in ("--garder-bras", "--jupe", "--tablier") and not a.startswith("--texture=")]
 src, dossier, dst = args[0], args[1], args[2]
 apercu = args[3] if len(args) > 3 else None
 
@@ -30,6 +36,15 @@ else:
 arm = next(o for o in bpy.context.scene.objects if o.type == 'ARMATURE')
 mesh = next(o for o in bpy.context.scene.objects if o.type == 'MESH')
 arm.name = "Squelette"
+if texture:
+    nouvelle = bpy.data.images.load(os.path.abspath(texture))
+    nouvelle.name = os.path.splitext(os.path.basename(texture))[0]
+    for m in mesh.data.materials:
+        for n in m.node_tree.nodes:
+            if n.type == 'TEX_IMAGE':
+                n.image = nouvelle
+    nouvelle.pack()
+    print("TEXTURE remplacee par", texture)
 arm.animation_data_create()
 
 
@@ -77,6 +92,77 @@ def rendre_jupe_rigide():
 
 if jupe:
     rendre_jupe_rigide()
+
+
+def rendre_tablier_rigide():
+    import numpy as np
+    me = mesh.data
+    img = next(n.image for m in me.materials if m and m.use_nodes for n in m.node_tree.nodes if n.type == 'TEX_IMAGE')
+    W, H = img.size
+    px = np.empty(W * H * 4, np.float32); img.pixels.foreach_get(px); px = px.reshape(H, W, 4)[:, :, :3]
+    uv = me.uv_layers.active.data
+    nv = len(me.vertices); col = np.zeros((nv, 3)); cnt = np.zeros(nv)
+    for l in me.loops:
+        u, v = uv[l.index].uv
+        col[l.vertex_index] += px[min(H - 1, max(0, int(v * H))), min(W - 1, max(0, int(u * W)))]
+        cnt[l.vertex_index] += 1
+    col /= np.maximum(cnt, 1)[:, None]
+    mw_m = mesh.matrix_world
+    P = np.array([tuple(mw_m @ v.co) for v in me.vertices])
+    z0 = P[:, 2].min(); zr = (P[:, 2] - z0) / (P[:, 2].max() - z0)
+    cx = P[:, 0].mean(); lat = np.abs(P[:, 0] - cx)
+    # Graine : le devant du ventre, sous le cordon de taille, sans les taches noires de la cuisson.
+    cand = np.where((zr > 0.28) & (zr < 0.38) & (lat < 0.03) & (col.sum(axis=1) > 0.15))[0]
+    graines = cand[np.argsort(P[cand, 1])[:8]]          # le personnage regarde vers -Y
+    ref = np.median(col[graines], axis=0)
+    seuil = 0.06 + 0.1 * float(ref.mean())   # plus serré pour un tablier sombre (pantalon gris tout près)
+    ok = (np.linalg.norm(col - ref, axis=1) < seuil) & (zr > 0.06) & (zr < 0.62)
+    voisins = [[] for _ in range(nv)]
+    for e in me.edges:
+        i, j = e.vertices; voisins[i].append(j); voisins[j].append(i)
+    pris = set(int(g) for g in graines if ok[g]); pile = list(pris)
+    while pile:
+        i = pile.pop()
+        for j in voisins[i]:
+            if ok[j] and j not in pris:
+                pris.add(j); pile.append(j)
+    # Bouche les petits trous (plis, taches) : un sommet entouré surtout de tablier en fait partie.
+    for _ in range(4):
+        ajout = [i for i in range(nv) if i not in pris and 0.06 < zr[i] < 0.62 and voisins[i]
+                 and sum(j in pris for j in voisins[i]) * 2 > len(voisins[i])]
+        pris.update(ajout)
+    # Bras contre tablier, par la géométrie de la pose de repos : sous le coude, un sommet ne suit les bras
+    # que s'il est à l'extérieur du bord intérieur de la main (la couleur ne séparait pas manche et tablier crème).
+    poignet = arm.matrix_world @ arm.data.bones["mixamorig:LeftHand"].head_local
+    coude = arm.matrix_world @ arm.data.bones["mixamorig:LeftForeArm"].head_local
+    bord_main = abs(poignet.x - cx) - 0.05   # demi-épaisseur d'une grosse main de dessin animé
+    sans_bras = [i for i in range(nv) if P[i, 2] < coude.z and lat[i] < bord_main]
+    print("TABLIER bord interieur des mains a", round(bord_main, 3), "; sommets detaches des bras :", len(sans_bras))
+    hanches = mesh.vertex_groups["mixamorig:Hips"]
+    for i in sans_bras:
+        v = me.vertices[i]; repris = 0.0
+        for ge in list(v.groups):
+            nom = mesh.vertex_groups[ge.group].name
+            if "Arm" in nom or "Hand" in nom:
+                repris += ge.weight
+                mesh.vertex_groups[ge.group].add([i], 0.0, 'REPLACE')
+        if repris > 0:
+            hanches.add([i], repris, 'ADD')
+    for i in pris:
+        v = me.vertices[i]; repris = 0.0
+        for ge in list(v.groups):
+            nom = mesh.vertex_groups[ge.group].name
+            if "Arm" in nom or "Hand" in nom or any(k in nom for k in ("Leg", "Foot", "ToeBase")):
+                garde = ge.weight * 0.5 if "UpLeg" in nom else 0.0   # moitié cuisse : le pan suit le pas sans être traversé
+                repris += ge.weight - garde
+                mesh.vertex_groups[ge.group].add([i], garde, 'REPLACE')
+        if repris > 0:
+            hanches.add([i], repris, 'ADD')
+    print("TABLIER couleur", tuple(round(float(c), 2) for c in ref), "; sommets rattaches au bassin :", len(pris))
+
+
+if tablier:
+    rendre_tablier_rigide()
 
 
 def assigner(action):
@@ -240,11 +326,10 @@ for nom, a in list(actions.items()) + [("peindre", peindre)]:
     st.name = nom
     tr.mute = True
 
-# --- Aperçu (facultatif) : une image de « peindre » à deux moments ---
+# --- Aperçu (facultatif) : « peindre » et « marcher », deux moments chacun ---
 if apercu:
     for tr in arm.animation_data.nla_tracks:
         tr.mute = True
-    assigner(peindre)
     sc.render.engine = 'BLENDER_WORKBENCH'
     sc.display.shading.light = 'FLAT'; sc.display.shading.color_type = 'TEXTURE'
     sc.render.resolution_x = 400; sc.render.resolution_y = 500
@@ -252,13 +337,19 @@ if apercu:
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); sc.collection.objects.link(cam); sc.camera = cam
     cam.data.type = 'ORTHO'; cam.data.ortho_scale = 1.8
     c = Vector((0, 0, 0.6))
-    for nom, ang in (("cote", 70), ("trois_quarts", 30)):
-        d = (avant * math.cos(math.radians(ang)) + droite_dir * math.sin(math.radians(ang)) + haut * 0.1).normalized()
-        cam.location = c + d * 10; cam.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler()
-        for f in (f0 + 7, f0 + 22):
-            sc.frame_set(f)
-            sc.render.filepath = f"{apercu}_{nom}_{f}.png"
-            bpy.ops.render.render(write_still=True)
+    for nom_anim, act in (("", peindre), ("marcher_", actions.get("marcher")), ("attendre_", actions.get("attendre")),
+                          ("parler_", actions.get("parler"))):
+        if act is None:
+            continue
+        assigner(act)
+        a0 = int(act.frame_range[0])
+        for nom, ang in (("cote", 70), ("trois_quarts", 30)):
+            d = (avant * math.cos(math.radians(ang)) + droite_dir * math.sin(math.radians(ang)) + haut * 0.1).normalized()
+            cam.location = c + d * 10; cam.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler()
+            for f in (a0 + 7, a0 + 22):
+                sc.frame_set(f)
+                sc.render.filepath = f"{apercu}_{nom_anim}{nom}_{f - a0}.png"
+                bpy.ops.render.render(write_still=True)
     arm.animation_data.action = None
 
 bpy.ops.export_scene.gltf(filepath=dst, export_format='GLB', export_animation_mode='NLA_TRACKS',

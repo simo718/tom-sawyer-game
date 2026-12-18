@@ -161,7 +161,8 @@ func _choisir_animation(vitesse: float) -> void:
 	elif vitesse > 0.15:
 		nom = "marcher"
 		allure = vitesse / VITESSE_ANIM_MARCHE
-	elif en_dialogue:
+	elif en_dialogue and not _tenue.get("sans_parler", false):
+		# sans_parler : modèles à tablier (John, boulanger, épicier) dont « parler » déchire le tablier.
 		nom = "parler"
 	_anim.speed_scale = clampf(allure, 0.5, 1.8)
 	if _anim.current_animation != nom:

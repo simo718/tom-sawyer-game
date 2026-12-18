@@ -289,3 +289,22 @@ Gardé derrière `python game/outils/colab_3d.py --hunyuan ben` (non retesté de
 - Notes au premier passage : Pat 6/10, Ben 7,5/10.
 - Les pièges sont commentés dans `colab/hunyuan_vm.py`.
 - Licence « Tencent Hunyuan 3D 2.1 Community » : elle exclut l'UE, le Royaume-Uni et la Corée du Sud, **y compris pour diffuser les modèles produits** (article 5c).
+
+## Retour à Hyper3D (18/12/2026) : John, le boulanger, l'épicier
+
+Décision de l'auteur : « on reste sur Hyper3D » (génération payante en crédits, toujours avec son accord). Pixal3D lancé puis arrêté avant la fin.
+Trois générations (Gen-2.5-Medium, 3 vues chacune), ~2 min. Même chaîne que Pat (voir plus haut), avec :
+
+1. Repères : vue de face rendue avec une grille (traits tous les 5 cm de la hauteur de 110 cm), lue à l'œil, calibrée sur ceux de Pat.
+   `game/modeles/ia/mixamo/{john,boulanger,epicier}-reperes.json`.
+2. `assembler_mixamo.py <nom>-squelette.blend tom-anims game/modeles/<nom>_ia.glb [apercu] --tablier --texture=<nom>_couleur_aplats.png`
+   - `--tablier` : pan du tablier reconnu par sa couleur (graine au milieu du ventre sous le cordon, seuil serré si le tablier est sombre),
+     rattaché au bassin (moitié cuisse) ; sous le coude, un sommet ne suit les bras que s'il est à l'extérieur du bord intérieur de la main
+     (poignet − 5 cm). Essais ratés : tri par couleur de peau (la manche crème de John ressemble au tablier, mains étirées).
+   - `--texture=` : remplace la texture emballée dans le `.blend`.
+   - L'aperçu rend maintenant « peindre », « marcher », « attendre » et « parler ».
+3. Aplats : `python game/outils/aplats_texture.py <nom>_couleur.png <nom>_couleur_aplats.png 12`.
+4. `habitants_rue.gd` : clés `ia`, `hauteur = 2.1`, `hauteur_ia = 1.1`, `sans_parler = true`.
+
+Restes : « parler » déchire le tablier du boulanger et de l'épicier (d'où `sans_parler`), taches noires de cuisson sur les côtés
+des tabliers (présentes aussi sans `--serre`), Pat pas encore en aplats.
