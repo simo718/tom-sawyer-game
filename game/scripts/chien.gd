@@ -17,6 +17,7 @@ var _tete: Node3D
 var _ombre: MeshInstance3D
 var _phase := 0.0
 var _temps := 0.0
+var _perdu := 0.0
 
 
 ## Photos de comparaison (--pose-image) : animation imposée et regard vers la caméra.
@@ -41,6 +42,14 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_temps += delta
+	# Coincé (arbre, palissade) ou semé : il réapparaît derrière son guide plutôt que de rester bloqué au loin.
+	if guide:
+		var loin := global_position.distance_to(guide.global_position)
+		_perdu = _perdu + delta if loin > 7.0 else 0.0
+		if _perdu > 2.5 or loin > 25.0:
+			_perdu = 0.0
+			global_position = guide.global_position - guide.direction_regard() * 2.0 + Vector3.UP * 0.1
+			velocity = Vector3.ZERO
 	var vise := Vector3.ZERO
 	if guide:
 		var avant: Vector3 = guide.direction_regard()
@@ -120,6 +129,9 @@ func _construire() -> void:
 		var p := ModelePersonnage.charger_anime(self, MODELE_IA, ECHELLE_IA, 0.018)
 		_modele = p.modele
 		_anim = p.anim
+		if p.maillage.material_override is ShaderMaterial:
+			# Poil blanc : ombre gris-bleu très claire (la teinte des autres personnages le rosissait).
+			p.maillage.material_override.set_shader_parameter("teinte_ombre", Color(0.86, 0.88, 0.94))
 		return
 	# Le modèle sculpté avec Blender (outils/blender/chien.py), s'il existe.
 	if ResourceLoader.exists(MODELE_BLENDER):
@@ -205,6 +217,8 @@ func _ajouter_poils() -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = SHADER_POILS
 	mat.set_shader_parameter("forme", 0)
+	mat.set_shader_parameter("feuilles_forme", preload("res://textures/feuilles_forme.png"))
+	mat.set_shader_parameter("feuilles_encre", preload("res://textures/feuilles_encre.png"))
 	mat.set_shader_parameter("recevoir_projection", false)  # le chien n'est pas dans la peinture
 	mat.set_shader_parameter("couleur_lumiere", Color(0.98, 0.97, 0.93))
 	mat.set_shader_parameter("couleur_ombre", Color(0.86, 0.85, 0.86))

@@ -26,12 +26,15 @@ float hash2(vec2 p) {
 	return fract(p.x * p.y);
 }
 
+// Le même bruit, mais lu dans une petite image de hasard (textures/bruit.png, 256 x 256) : une seule lecture au lieu
+// de quatre tirages calculés. Le décor en fait une quinzaine par pixel (22/12/2026).
+global uniform sampler2D bruit_image : filter_linear, repeat_enable;
+
 float bruit2(vec2 x) {
 	vec2 i = floor(x);
-	vec2 f = fract(x);
+	vec2 f = x - i;
 	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash2(i), hash2(i + vec2(1.0, 0.0)), f.x),
-		mix(hash2(i + vec2(0.0, 1.0)), hash2(i + vec2(1.0, 1.0)), f.x), f.y);
+	return textureLod(bruit_image, (i + f + 0.5) / 256.0, 0.0).r;
 }
 
 // Plusieurs couches de bruit superposées (grosses taches + petits détails).

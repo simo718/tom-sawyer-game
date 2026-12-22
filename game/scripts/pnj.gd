@@ -36,6 +36,8 @@ var ronde: Array[Vector3] = []
 var vitesse_ronde := 1.0
 var _etape := 0
 var _attente := 0.0
+## Secondes passées loin de son guide.
+var _perdu := 0.0
 
 
 static func creer(nom_pnj: String, tenue: Dictionary, pos: Vector3, regard_deg: float,
@@ -68,6 +70,7 @@ func _ready() -> void:
 		var echelle := float(_tenue.get("hauteur", 1.55)) / float(_tenue.get("hauteur_ia", 1.0))
 		var p := ModelePersonnage.charger_anime(self, _tenue.ia, echelle)
 		_anim = p.anim
+		_anim.seek(randf() * _anim.current_animation_length)  # chacun à son rythme, sinon toute la rue respire ensemble
 		_pieces = {modele = p.modele}
 	elif _tenue.has("glb") and ResourceLoader.exists(_tenue.glb):
 		_pieces = ModelePersonnage.charger(self, _tenue.glb)  # modèle sculpté avec Blender
@@ -84,6 +87,7 @@ func _ready() -> void:
 		# (Pas pour un modèle IA à squelette : la fusion le casserait, il disparaissait.)
 		if not _tenue.has("glb") and _anim == null and ronde.is_empty():
 			Fusion.fusionner_personnage(_pieces.modele, true)
+			_pieces.d_un_bloc = true
 	_ombre = ModelePersonnage.creer_ombre(self, 0.75 * _pieces.modele.scale.x)
 
 
@@ -94,6 +98,14 @@ func regarder(point: Vector3) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	# Coincé (arbre, palissade) ou semé : il réapparaît derrière son guide plutôt que de rester bloqué au loin.
+	if guide:
+		var loin := global_position.distance_to(guide.global_position)
+		_perdu = _perdu + delta if loin > 7.0 else 0.0
+		if _perdu > 2.5 or loin > 25.0:
+			_perdu = 0.0
+			global_position = guide.global_position - guide.direction_regard() * 2.0 + Vector3.UP * 0.1
+			velocity = Vector3.ZERO
 	var vise := Vector3.ZERO
 	if guide == null and not ronde.is_empty() and not en_dialogue:
 		_attente -= delta
@@ -137,7 +149,7 @@ func _physics_process(delta: float) -> void:
 	if _anim:
 		_choisir_animation(horiz.length())
 	else:
-		ModelePersonnage.animer(_pieces, delta, horiz.length(), is_on_floor())
+		ModelePersonnage.animer_habitant(_pieces, delta, horiz.length(), is_on_floor(), en_dialogue, _tenue.get("allure", ""))
 	ModelePersonnage.placer_ombre(self, _ombre)
 
 
@@ -155,14 +167,23 @@ func _choisir_animation(vitesse: float) -> void:
 			_anim.play(animation_forcee, FONDU)
 			_anim.speed_scale = 1.0
 		return
-	if vitesse > 3.8:
+	# Huck : animations d'enfant faites par animer_enfant.py, avec leurs propres vitesses (en mètres du modèle).
+	var v_marche := VITESSE_ANIM_MARCHE
+	var v_course := VITESSE_ANIM_COURSE
+	if _tenue.get("enfant", false):
+		var taille := float(_tenue.get("hauteur", 1.55)) / float(_tenue.get("hauteur_ia", 1.0))
+		v_marche = 1.149 * taille
+		v_course = 2.807 * taille
+	elif _tenue.has("marche"):  # adultes faits par animer_adulte.py : chacun a sa vitesse de marche (mètres du modèle)
+		v_marche = float(_tenue.marche) * float(_tenue.get("hauteur", 1.55)) / float(_tenue.get("hauteur_ia", 1.0))
+	if _anim.has_animation("courir") and vitesse > (3.0 if _anim.current_animation == "courir" else 3.5):
 		nom = "courir"
-		allure = vitesse / VITESSE_ANIM_COURSE
+		allure = vitesse / v_course
 	elif vitesse > 0.15:
 		nom = "marcher"
-		allure = vitesse / VITESSE_ANIM_MARCHE
+		allure = vitesse / v_marche
 	elif en_dialogue and not _tenue.get("sans_parler", false):
-		# sans_parler : modèles à tablier (John, boulanger, épicier) dont « parler » déchire le tablier.
+		# sans_parler : pour un modèle dont « parler » abîmerait les vêtements (plus aucun depuis animer_adulte.py).
 		nom = "parler"
 	_anim.speed_scale = clampf(allure, 0.5, 1.8)
 	if _anim.current_animation != nom:

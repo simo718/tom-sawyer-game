@@ -6,13 +6,14 @@
 // Le trait s'efface au loin, là où commence la peinture projetée (qui a déjà ses propres traits).
 // Profondeur seule (relire les orientations obligeait Godot à les calculer : beaucoup plus cher).
 shader_type spatial;
-render_mode unshaded, depth_test_disabled, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+// blend_mul : le trait assombrit la couleur de l'objet (herbe cernée de vert foncé, bois de brun), au lieu de poser du brun partout.
+render_mode blend_mul, unshaded, depth_test_disabled, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 // Pas sur les personnages (ils ont leur propre trait ; personnage.gdshader écrit 2 dans le pochoir).
 stencil_mode read, compare_not_equal, 2;
 
 uniform sampler2D profondeur : hint_depth_texture, filter_nearest;
 
-uniform vec4 couleur_encre : source_color = vec4(0.17, 0.11, 0.08, 1.0);
+uniform vec4 couleur_encre : source_color = vec4(0.50, 0.43, 0.40, 1.0);
 // Saut de profondeur (relatif) qui fait un trait de silhouette.
 uniform float seuil_profondeur = 0.035;
 // Cassure de pente (relative) qui fait un trait d'angle (coin de maison, bord de planche).
@@ -61,6 +62,5 @@ void fragment() {
 	if (trait < 0.02) {
 		discard;
 	}
-	ALBEDO = couleur_encre.rgb;
-	ALPHA = trait * force;
+	ALBEDO = mix(vec3(1.0), couleur_encre.rgb, trait * force);
 }

@@ -1,21 +1,21 @@
 extends Node3D
 ## Caméra qui suit Tom par-derrière (vue « à la troisième personne »).
 ## - Souris (après un clic dans la fenêtre) ou stick droit : tourner autour de Tom.
-## - Molette : rapprocher / éloigner.  - Échap : libérer la souris.
+## - Molette : rapprocher / éloigner.  - Échap : menu de pause, qui libère la souris.
 ## Le « bras » (SpringArm3D) raccourcit tout seul quand un mur passe derrière Tom.
 
 @export var cible: NodePath
 ## Réglages calqués sur l'image de gameplay : caméra à hauteur d'épaule, presque horizontale,
 ## horizon au milieu, chapeau de Tom à hauteur de l'horizon, pieds près du bas de l'écran.
 ## 3,95 m : Tom aussi loin de la caméra que sur l'image de gameplay.
-@export var distance := 3.95
-@export var hauteur_visee := 1.5
+@export var distance := 3.6
+@export var hauteur_visee := 1.6
 @export var sensibilite_souris := 0.0035
 @export var vitesse_manette := 2.5
 
 ## Rotation horizontale (lacet) et verticale (tangage), en radians.
 var lacet := 0.0
-var tangage := -0.03
+var tangage := -0.115  # -0.03 jusqu'au 22/12/2026 : l'horizon passait derrière les têtes ; sur l'image il est au-dessus
 
 @onready var _bras: SpringArm3D = $Bras
 @onready var _cible: Node3D = get_node(cible)
@@ -44,8 +44,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		lacet -= event.relative.x * sensibilite_souris
 		tangage -= event.relative.y * sensibilite_souris
-	elif event.is_action_pressed("ui_cancel"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 func _process(delta: float) -> void:

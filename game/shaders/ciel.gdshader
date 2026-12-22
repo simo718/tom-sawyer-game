@@ -19,8 +19,8 @@ uniform float couverture : hint_range(0.0, 1.0) = 0.12;
 // Le nombre de copies (360 / largeur) doit être pair pour que le miroir se raccorde.
 uniform bool utiliser_image = false;
 uniform sampler2D image_ciel : source_color, filter_linear_mipmap, repeat_disable;
-uniform float largeur_image = 90.0;
-uniform float hauteur_image = 38.0;
+uniform float largeur_image = 60.0;   // 90 x 38 jusqu'au 22/12/2026 : nuages deux fois trop gros
+uniform float hauteur_image = 27.0;
 uniform float decalage_image = 0.0; // tourne le panorama (degrés)
 
 // Forme des nuages : grosses boules (bruit grossier) + bord bouillonnant (bruit fin).
@@ -43,7 +43,8 @@ void sky() {
 		vec3 img = texture(image_ciel, vec2(u, v)).rgb;
 		// Au-dessus de l'image : le bleu du haut de l'image, fondu doucement.
 		vec3 haut = textureLod(image_ciel, vec2(0.5, 0.004), 8.0).rgb;
-		col = mix(img, haut, smoothstep(hauteur_image - 4.0, hauteur_image, elev));
+		col = mix(img, haut, smoothstep(hauteur_image - 6.0, hauteur_image, elev));
+		col = mix(col, vec3(0.62, 0.86, 1.0), 0.30);  // bleu plus clair et plus doux (mesuré sur l'image)
 	} else if (d.y > 0.0) {
 		// Projection sur un « plafond » de nuages.
 		vec2 uv = d.xz / (d.y + 0.08) * vec2(1.0, 1.6);

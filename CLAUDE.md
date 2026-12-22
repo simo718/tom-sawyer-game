@@ -262,6 +262,96 @@ le chef de projet, explique simplement chaque étape et écrit le code.
 - `references/` : captures de l'animé rangées par lieu et par personnage.
   `photo-tv-*` = photos de la télé ; les originaux HEIC sont dans `_photos-tele-originales/`.
 
+- **Tom refait par Hyper3D, branché dans le jeu** (18/12/2026, `docs/captures/tom-p2-comparaison.png`, `tom-h3d-depart.png`, `tom-h3d-marche.png`) :
+  essai « refonte P2 » : mon Tom fait par script (`tom_da.py`, palette par zones, visage dessiné `dessiner_visage.py`, shaders `personnage_da` / `visage_da`)
+  a eu 5/10 puis 5,5/10 en critique à l'aveugle (5 de proportions et de modelage) ; il reste dans le dépôt (scène témoin `scenes/temoin_da.tscn`, bible `docs/bible-da/`).
+  Hyper3D (1 génération payante, accord de l'auteur, 3 vues `references/concept/personnages/tom-{face,profil,dos}.png`) est bien plus fidèle :
+  `game/modeles/tom_h3d.glb` (24 000 triangles), **branché dans `tom.gd`** (`MODELE_IA`, hauteur 1,16 m exportée, 1,77 m dans le jeu comme avant). Chaîne :
+  `normaliser_hyper3d.py` → `alleger_voxel.py` → `preparer_ia.py --serre` → **`allonger_jambes.py`** (jambes +6 cm, nouveau) → `rig_auto.py` (repères
+  `game/modeles/ia/tom-hyper3d/reperes-long.json`) → `assembler_mixamo.py --texture=tom_couleur_final.png`. Texture : aplats (20 familles) sauf **l'île du visage
+  gardée telle que cuite** (les aplats effaçaient les yeux), bleu du pantalon renforcé. Piège : l'alpha de `tom_couleur.png` est partout à 255, le fond est noir ;
+  les îles d'UV sont éclatées (ne pas chercher le visage par composantes connexes : passer par les UV des polygones du visage, `travail/tom_da/masque_visage.py`).
+  Critique : 5,5/10 deux fois, mais elle se contredit (tête trop grosse puis trop petite) ; l'auteur a validé le branchement. 35 i/s en 1600×900, `--tester-actions` sans erreur.
+  Restent : yeux petits à distance de jeu, ligne d'ombre dure sur le visage en trois-quarts, texture peinte plutôt qu'en aplats nets, ruban du chapeau seulement de profil,
+  portrait du HUD (`hud.gd`) pas refait. Ancien Tom : `modeles/tom_ia.glb` (non supprimé).
+- **Passe « végétation, quête, sauvegarde »** (22/12/2026, `docs/captures/passe-2212-comparaison.png` : avant / après / image) :
+  - **Peinture projetée COUPÉE par défaut** (elle délavait ciel, bateau et arbres du fond) ; `--avec-peinture` la remet (`--sans-peinture` n'existe plus).
+    Le filtre pellicule est coupé en Forward+ (FXAA de Godot + saturation 1,08 dans l'`Environment`).
+  - **Feuillage en vraies feuilles** : `game/outils/dessiner_feuilles.py` (numpy + Pillow) dessine `textures/feuilles_forme.png` et `feuilles_encre.png`
+    (4 paquets × 3 tailles de feuilles), lues par `feuillage.gdshader` (`rangee_feuilles` 0 arbres, 1 buissons, 2 plantes basses). Calculées dans le shader,
+    les mêmes feuilles coûtaient +8 ms. Trait franc sur la silhouette seulement (sinon « choux-fleurs »). Coeurs des arbres réduits (0,62). Un buisson
+    collé à la caméra devient transparent (pointillé).
+  - **Écorce** : `motif = 3` de `decor.gdshader`. Trois gros troncs séparés à droite (70, 80, 97 % de l'écran), ciel et bateau dégagés.
+  - **Trame sur Tom et chien rose = ombre du personnage sur lui-même** : `LIGHT_VERTEX` décalé de 60 cm vers le soleil dans `personnage.gdshader`
+    (5 cm le long de la normale pour les décors). Ne pas accuser les textures : comparer d'abord avec `--sans-ombre`.
+  - **Quête de Huck jouable** (`scripts/quete_huck.gd`) : parler → sentier → clairière → 3 boîtes au lance-pierre (aide à la visée 28°) → cabane. Étoile sur la carte.
+    La cabane traversait l'entrepôt : `ARBRE_CABANE` déplacé en (73, -19), nouveau `SENTIER_CABANE`. Huck et le chien réapparaissent près de Tom s'ils sont coincés.
+  - **Sauvegarde automatique** (`scripts/sauvegarde.gd`, `user://partie.json`) et **menu de pause** (`scripts/menu_pause.gd`, Échap / Start).
+    Toute option de test IGNORE la sauvegarde ; `--partie=nom` utilise un fichier à part.
+  - **Essais automatiques** : `game/outils/essais_jeu.gd`, `--essai=quete|menu|sauver|relire [--photos=dossier]` (`sauver` puis `relire` avec `--partie=essai`).
+  - Police : Bahnschrift étroite (fournie avec Windows). Parchemin de la carte détouré.
+  - Vitesse 1600×900 : départ 34 i/s, en marchant 35, rue 37, cabane 51.
+  - `critique-visuelle` 5,5/10, puis trois corrections (pas renotées) : maison tournée (`MAISON_ROT` -4 au lieu de -25, le pignon se voit),
+    aucun buisson au bout du chemin (le fleuve doit rester visible), piquets plus larges (0,19 m tous les 0,27 m). Départ 34,7 i/s, essais OK.
+  - Restent : personnages raides à l'arrêt, visage de Huck, bretelles de Tom en Y (X sur l'image), ombres du chemin molles, herbe en touffes, fleuve mince.
+
+- **Huck refait par Hyper3D** (22/12/2026, 1 génération payante, accord de l'auteur ; `docs/captures/huck-h3d-comparaison.png`) :
+  `game/modeles/huck_h3d.glb` (24 000 triangles, `hauteur_ia` 1,16), branché dans `jeu.gd`. Même chaîne que Tom (jambes +6 cm, repères
+  `game/modeles/ia/huck-hyper3d/reperes-long.json`, animations de Tom), avec deux scripts en plus :
+  - `game/outils/blender/uv_tete.py` : zones « tête » et « chapeau » dans la texture ; elles gardent la cuisson (les aplats effacent yeux et ruban) ;
+  - `game/outils/finir_texture_huck.py` : aplats sur les vêtements, teintes de la fiche, pupilles redessinées plus grandes, et **comblement des
+    taches noires de cuisson** (chaque point presque noir prend la couleur voisine). À essayer sur les tabliers du boulanger et de l'épicier.
+  - filet couleur peau entre rouge et ocre (défaut des aplats) transformé en trait d'encre ; yeux agrandis, bouche renforcée.
+  `critique-visuelle` 7/10 avant ces dernières retouches (pas renoté). **Liseré de lumière** (`personnage.gdshader`, tous les personnages) : il éclaircit
+  la couleur au lieu de la remplacer (il virait au gris sur chapeaux et cheveux).
+  35 i/s au départ, essai de quête réussi. Ancien Huck : `modeles/huck_ia.glb` (non supprimé).
+  Restent : pantalon un peu large, mains simples, petite tache claire au col.
+
+- **Animations de Tom et Huck refaites, DA recalée sur l'image** (22/12/2026, l'auteur : « animations dégueulasses, la DA ne respecte pas l'image » ;
+  `docs/captures/da-2212-comparaison.png`, `animations-2212.png`) :
+  - `game/outils/blender/animer_enfant.py` : toutes leurs animations sont CALCULÉES (plus de captures Mixamo d'adultes) : attendre, marcher, courir, parler,
+    sauter, atterrir, peindre, tirer, pêcher. Poses en angles simples, jambes en cinématique inverse, bassin réglé pour que la jambe d'appui soit tendue.
+    Squelette : `rig_auto.py ... --naturel` (colonne droite, bras le long du corps) → `game/modeles/ia/<nom>-hyper3d/<nom>-naturel.blend`.
+    Commande : `blender -b --factory-startup -P game/outils/blender/animer_enfant.py -- <nom>-naturel.blend game/modeles/<nom>_h3d.glb tom|huck --texture=<nom>_couleur_final.png` puis `--import`.
+    Le script affiche les vitesses naturelles (1,149 et 2,807 m du modèle/s), recopiées dans `tom.gd` et `pnj.gd` (clé de tenue `enfant`). Marche 2,0 m/s, course 4,8.
+  - Pièges : l'ancienne colonne zigzaguait de 44° et les bras étaient repliés à l'angle d'un autre squelette ; 2 % de bassin trop bas = genou plié de 20° ;
+    ne JAMAIS juger une animation sur une image fixe : `--essai=film --fixed-fps 30` (planche) et `--essai=pieds --fixed-fps 60` (glissement, 7 % mesurés).
+  - Caméra relevée (tangage -0,115, visée 1,6 m, distance 3,6 m) : l'horizon passe AU-DESSUS des têtes, comme sur l'image ; c'était l'écart le plus visible.
+  - Couleurs mesurées sur l'image : troncs, verts, vitres, ombre du chemin plus sombres ; saturation 1,08 retirée ; ciel éclairci, nuages plus petits (60° au lieu de 90°).
+    Sous-bois serré à droite, `_ombre_au_dessus_du_chemin()` (branches invisibles qui ombrent le bord droit), ombres en petites feuilles.
+    Chemin élargi (3,9 m, centre x = 14,8), bateau plus loin (z rive - 74).
+  - **Piège de vitesse** : `stencil_mode` dans `feuillage.gdshader` faisait passer l'image de 29 à 62 ms (plus de pré-passe de profondeur). Ne pas en remettre, même sur l'herbe.
+  - Vitesse 1600×900 : départ 31,8 i/s (peu de marge), en marchant 32, rue 38, bois 45. Essais quête, sauver, relire réussis.
+  - `critique-visuelle` 6/10, puis corrections (pas renotées) : véranda allongée, murs plus beiges, bateau à coque sombre et cheminées courtes, eau plus claire,
+    buissons séparés. Restent : personnages au garde-à-vous au départ, brins d'herbe en « tapis », ombres des personnages noyées dans celles des arbres,
+    ouverture dans la palissade, bretelles de Tom en Y.
+
+- **Décor, second passage** (22/12/2026, `docs/captures/decor-2212-v2-comparaison.png` : image / jeu) :
+  - Sol du chemin : bord fondu herbe/terre par taches et crevasses dessinées dans `decor.gdshader` (plus de baguettes). Herbe en bouquets, brins fins en éventail.
+  - Entrée du jardin ouverte entre deux gros poteaux (`Z_OUVERTURE_FOND`, `Z_OUVERTURE_PRES`), palissade proche plus haute (1,35 m), potager allégé.
+  - Ombres : les deux gros arbres du premier plan n'en projettent plus (`ARBRES_SANS_OMBRE`), sinon celles de Tom, Huck et du chien disparaissaient ;
+    le bord droit est ombré par `_ombre_au_dessus_du_chemin()`. Piège : `cast_shadow` posé avant `Fusion.fusionner` est perdu (le régler dans `_sans_ombre_projetee`).
+  - Tom : bretelles en X (`game/outils/bretelles_tom.py` → `tom_couleur_x.png`, à passer à `animer_enfant.py --texture=`). Pose de repos moins raide. À l'arrêt, le chien regarde la caméra.
+  - Trait d'encre d'écran en `blend_mul` : il assombrit la couleur de l'objet au lieu de poser du brun.
+  - **Vitesse : 31 → 37 i/s au départ** : plus de pochoir du tout sur l'herbe (4 ms), bruit lu dans `textures/bruit.png` (global `bruit_image`) au lieu d'être calculé (1 à 2 ms).
+  - `critique-visuelle` 6,5/10 avant les dernières corrections (pas renotées). Restent : fleuve un peu mince, visage de Huck peu expressif, ombre de droite encore trouée, éclairage plat du pignon.
+
+- **Habitants animés** (22/12/2026, `docs/captures/habitants-animes-2212.png`) :
+  - Sept adultes (Pat, John, boulanger, épicier, Polly, voisin, promeneuse) : animations CALCULÉES (attendre 12 s, marcher, parler), plus aucune capture Mixamo.
+    `rig_auto.py -- tom-squelette.fbx <nom>.fbx <nom>-reperes.json <nom>-naturel.blend --naturel` (dossier `game/modeles/ia/mixamo/`), puis
+    `animer_enfant.py -- <nom>-naturel.blend game/modeles/<nom>_ia.glb <nom> --texture=<nom>_couleur[_aplats].png`, puis `--import`.
+    `animer_enfant.py` exécute alors `animer_adulte.py` : un profil par personnage (`PROFILS` : cadence, pas, dos, mains sur les hanches ou le ventre, ourlet du tablier ou de la jupe).
+    La vitesse affichée à la fin se recopie dans la clé `marche` de la tenue (`habitants_rue.gd`, `jeu.gd`). `sans_parler` ne sert plus à personne.
+  - Pièges : l'IA avait SOUDÉ les mains aux tabliers. La main se reconnaît par le maillage ET la couleur de peau ; les faces main-tissu sont coupées,
+    puis chaque trou est rebouché de son côté (un bouchon commun ou des copies de faces font des lambeaux). Taches noires de cuisson repeintes (`noir`), paumes aussi.
+    Tablier et jupe suivent la cuisse la plus proche (fondu au milieu), jamais le mollet.
+  - Collins, Muff, Joe, Ben, Amy (sans squelette) : `ModelePersonnage.animer_habitant()`, clé de tenue `allure` (fier, ivre, boude, timide, vif) ; gestes en dialogue.
+    Les enfants du chemin (un seul bloc) se dandinent et sautillent.
+  - Essai : `--essai=habitants --moitie=1|2 --fixed-fps 30 [--photos=dossier]` ; pied au sol mesuré à 0,04-0,07 m/s pour ~1 m/s de marche.
+  - Restent : Collins, Muff, Joe, Ben et Amy gardent des corps simples (coudes et genoux seulement) ; pas de mouvement des lèvres ; John garde une tache noire sur le côté, vue de profil.
+    Vitesse à remesurer : 19,5 i/s au départ et 22 dans la rue, mais Wallpaper Engine prenait 69 % de la carte graphique
+    (modèles pas plus lourds qu'avant : même nombre de triangles et d'appels de dessin).
+
 ## PC Windows (depuis le 01/12/2026)
 - Xeon E3-1245 v5, 8 Go, GPU intégré **Intel HD P530** (pas une vraie carte graphique).
 - Godot 4.7.2 (winget) : `%LOCALAPPDATA%\Microsoft\WinGet\Packages\GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe\Godot_v4.7.2-stable_win64_console.exe`

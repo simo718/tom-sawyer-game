@@ -59,7 +59,7 @@ uniform float assombrir_pied : hint_range(0.0, 0.6) = 0.2;
 uniform float hauteur_pied = 1.3;
 
 // --- Motif dessiné : 0 = aucun, 1 = lignes horizontales (planches à clin, briques),
-//     2 = lignes verticales (planches de palissade, porte) ---
+//     2 = lignes verticales (planches de palissade, porte), 3 = écorce (crevasses qui ondulent) ---
 uniform int motif = 0;
 uniform float pas_motif = 0.2;
 uniform float force_motif : hint_range(0.0, 1.0) = 0.35;
@@ -140,15 +140,39 @@ void fragment() {
 		col *= 1.0 - lignes(pos_monde.y / pas_motif) * force_motif;
 	} else if (motif == 2 && an.y < 0.6) {
 		col *= 1.0 - lignes(le_long / pas_motif) * force_motif;
+	} else if (motif == 3) {
+		// Écorce : longues crevasses à la plume, qui ondulent et s'interrompent (image de gameplay).
+		// On tourne autour du tronc avec l'angle de la normale : pas de rayures droites « velours côtelé ».
+		float tour = atan(n.x, n.z) / pas_motif;
+		float onde = (bruit2(vec2(tour * 0.7, pos_monde.y * 1.1)) - 0.5) * 1.6;
+		float crete = abs(bruit2(vec2(tour + onde, pos_monde.y * 0.55)) - 0.5);
+		float w = fwidth(crete);
+		float coupe = smoothstep(0.42, 0.62, bruit2(vec2(tour * 0.8 + 9.0, pos_monde.y * 1.3)));
+		float crevasse = (1.0 - smoothstep(0.012, 0.03 + w * 1.5, crete)) * coupe * clamp(1.3 - w * 5.0, 0.0, 1.0);
+		// Plaques d'écorce : deux bruns voisins, bord net.
+		float plaque = smoothstep(0.50, 0.54, bruit2(vec2(tour * 0.9 + onde, pos_monde.y * 0.8) + 31.0));
+		col *= mix(0.90, 1.08, plaque) * (1.0 - crevasse * force_motif);
 	}
 
 	if (bord_demi_largeur > 0.0) {
 		float ecart = abs(pos_monde.x - bord_centre);
 		float limite = bord_demi_largeur - 0.15 + (fbm2(vec2(pos_monde.z * 0.9, pos_monde.x * 0.3)) - 0.5) * 0.9
 			+ (bruit2(vec2(pos_monde.z * 6.0, pos_monde.x)) - 0.5) * 0.18;
-		float herbe = smoothstep(limite - 0.02, limite + 0.02, ecart);
-		vec3 h = couleur_bord.rgb * (1.0 + (fbm2(pos_monde.xz * 0.6) - 0.5) * 0.25);
-		col = mix(col, h, herbe);
+		// Terre craquelée : fines crevasses brunes, interrompues, et taches plus sombres (image de gameplay).
+		vec2 pc = pos_monde.xz;
+		float onde = bruit2(pc * 2.3);
+		float fente = abs(bruit2(pc * 1.25 + onde * 0.5) - 0.5);
+		float large_px = fwidth(fente);
+		float zone = bruit2(pc * 0.55 + 40.0);
+		float fissure = (1.0 - smoothstep(0.006, 0.014 + large_px, fente)) * smoothstep(0.58, 0.68, zone * 0.6 + onde * 0.4) * clamp(1.4 - large_px * 22.0, 0.0, 1.0);
+		col *= 1.0 - 0.38 * fissure;
+		col *= mix(vec3(1.0), vec3(0.90, 0.85, 0.78), smoothstep(0.42, 0.72, onde * 0.45 + zone * 0.55));
+		// Bord : l'herbe rase gagne peu à peu sur la terre, par taches, au lieu d'une ligne découpée.
+		float melange = (ecart - limite) * 1.1 + (onde - 0.5) * 0.55 + (bruit2(pc * 9.0) - 0.5) * 0.45;
+		vec3 h = couleur_bord.rgb * (1.0 + (fbm2(pc * 0.6) - 0.5) * 0.25);
+		vec3 pele = mix(col, h, 0.55);   // terre où l'herbe commence à pousser
+		col = mix(col, pele, smoothstep(-0.30, -0.18, melange));
+		col = mix(col, h, smoothstep(0.02, 0.12, melange));
 	}
 
 	// Le bas des surfaces verticales est plus sombre (terre, herbe, humidité).
@@ -185,6 +209,7 @@ void fragment() {
 	couleur_soleil_finale = c_soleil;
 	couleur_ombre_finale = c_ombre;
 	ALBEDO = vec3(1.0);
+	LIGHT_VERTEX += NORMAL * 0.05;  // évite la trame d'ombre sur les murs et les volets
 	if (ombre_active > 1.5) {
 		couleur_soleil_finale = ombre_debogage(pos_monde);
 		couleur_ombre_finale = couleur_soleil_finale;

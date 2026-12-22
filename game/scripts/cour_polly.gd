@@ -16,21 +16,25 @@ const TEX_TERRE := preload("res://textures/aquarelle_terre.png")
 const TEX_HERBE := preload("res://textures/aquarelle_herbe.png")
 const TEX_PIERRE := preload("res://textures/aquarelle_pierre.png")
 
+## Paquets de feuilles dessinés par outils/dessiner_feuilles.py.
+const TEX_FEUILLES_FORME := preload("res://textures/feuilles_forme.png")
+const TEX_FEUILLES_ENCRE := preload("res://textures/feuilles_encre.png")
+
 # --- Palette relevée sur les captures ---
-const C_MUR_POLLY := Color(0.63, 0.62, 0.49)     # planches gris-olive (couleur mesurée sur l'image, 07/12/2026)
+const C_MUR_POLLY := Color(0.73, 0.68, 0.51)     # planches gris-olive (couleur mesurée sur l'image, 07/12/2026)
 const C_VOLET_POLLY := Color(0.57, 0.54, 0.30)   # volets olive-brun (couleur mesurée sur l'image, 07/12/2026)
 const C_TOIT_POLLY := Color(0.66, 0.52, 0.39)    # bardeaux brun clair (image de gameplay)
 const C_BORDURE_POLLY := Color(0.64, 0.57, 0.42) # planches d'angle et rives : beige foncé, pas blanc
 const C_BOISERIE := Color(0.95, 0.94, 0.88)      # colonnes, cadres, palissade blanche
 const C_TOIT := Color(0.58, 0.45, 0.35)          # bardeaux bruns
-const C_VITRE := Color(0.40, 0.49, 0.57)          # vitres bleu-gris clair (image de gameplay)
+const C_VITRE := Color(0.35, 0.43, 0.49)         # vitres gris-bleu sombre (mesuré sur l'image, 22/12/2026)
 const C_PORTE := Color(0.56, 0.32, 0.22)
 const C_BRIQUE := Color(0.66, 0.34, 0.26)
-const C_FONDATION := Color(0.56, 0.51, 0.52)
+const C_FONDATION := Color(0.55, 0.42, 0.34)
 const C_PLANCHER := Color(0.64, 0.57, 0.52)
-const C_HERBE := Color(0.43, 0.63, 0.27)         # herbe d'été, vert-jaune vif
+const C_HERBE := Color(0.56, 0.66, 0.31)         # herbe d'été, vert-jaune (mesuré sur l'image, 22/12/2026)
 const C_TERRE := Color(0.90, 0.74, 0.48)         # chemin de terre sableux (image de gameplay)
-const C_TRONC := Color(0.56, 0.43, 0.32)         # troncs brun chaud (image de gameplay)
+const C_TRONC := Color(0.46, 0.36, 0.26)         # troncs brun sombre (mesuré sur l'image, 22/12/2026)
 const C_FEUILLAGE := Color(0.35, 0.57, 0.30)
 const C_REFLET_FEUILLE := Color(0.74, 0.84, 0.44)
 const C_PLANCHES := Color(0.74, 0.68, 0.60)      # haute palissade en planches
@@ -38,8 +42,8 @@ const C_PLANCHES := Color(0.74, 0.68, 0.60)      # haute palissade en planches
 const SHADER_EAU := preload("res://shaders/eau.gdshader")
 
 ## Le chemin qui longe le jardin de Polly et descend jusqu'au fleuve (image de gameplay).
-const X_CHEMIN := 14.5
-const LARGEUR_CHEMIN := 3.2
+const X_CHEMIN := 14.8
+const LARGEUR_CHEMIN := 3.9
 ## La rive du Mississippi (z) : au-delà, c'est l'eau.
 const Z_RIVE := -29.0
 ## La palissade est du jardin (le long du chemin).
@@ -115,10 +119,14 @@ func _sans_ombre_projetee() -> void:
 	# Les paquets de feuilles (cartes tournées vers la caméra) faussaient la carte d'ombres du soleil
 	# (tout le décor passait à l'ombre) : ils ne projettent rien. L'ombre des feuillages vient d'un nuage
 	# de boules invisibles (m.ombre_feuillage), qui laisse passer des taches de soleil.
-	for g in find_children("*", "GeometryInstance3D", true, false):
+	for g: GeometryInstance3D in find_children("*", "GeometryInstance3D", true, false):
 		var mat: Material = g.material_override
 		if mat == m.ombre_feuillage:
 			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			if g.get_parent().position in ARBRES_SANS_OMBRE:
+				g.visible = false
+		elif mat == m.tronc and g.get_parent().position in ARBRES_SANS_OMBRE:
+			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		elif mat == m.coeur_arbre or (mat is ShaderMaterial and mat.shader == SHADER_FEUILLAGE):
 			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -154,25 +162,27 @@ func _preparer_materiaux() -> void:
 		teinte_ombre = Color(0.80, 0.82, 0.92)})
 	m.toit = Materiaux.decor(C_TOIT, {force_pinceau = 0.12, taille_pinceau = 0.8, motif = 1, pas_motif = 0.22,
 		force_motif = 0.4, motif_partout = true})
+	m.cadre_polly = Materiaux.decor(Color(0.70, 0.66, 0.50), {force_pinceau = 0.05, teinte_ombre = Color(0.78, 0.76, 0.80)})
 	m.vitre = Materiaux.decor(C_VITRE, {ligne = 0.0, force_pinceau = 0.15})
 	m.porte = Materiaux.decor(C_PORTE, {motif = 2, pas_motif = 0.2})
 	m.brique = Materiaux.decor(C_BRIQUE, {motif = 1, pas_motif = 0.13, force_motif = 0.4})
 	m.fondation = Materiaux.decor(C_FONDATION, {force_pinceau = 0.15})
 	m.plancher = Materiaux.decor(C_PLANCHER, {motif = 2, pas_motif = 0.18})
 	m.herbe = Materiaux.decor(C_HERBE, {ligne = 0.0, force_pinceau = 0.08, taille_pinceau = 1.6,
-		couleur_reflet = Color(0.62, 0.78, 0.36), force_reflet = 0.25, force_taches = 0.08,
+		couleur_reflet = Color(0.68, 0.76, 0.40), force_reflet = 0.25, force_taches = 0.08,
+		teinte_ombre = Color(0.52, 0.58, 0.60),
 		peinture = TEX_HERBE, force_peinture = 0.8, echelle_peinture = 7.0})
 	# Ombre chaude (brun doré) sur le sable, comme sur l'image de gameplay.
 	m.terre = Materiaux.decor(C_TERRE, {ligne = 0.0, force_pinceau = 0.05, taille_pinceau = 0.6, force_taches = 0.06,
-		teinte_ombre = Color(0.74, 0.70, 0.76), peinture = TEX_TERRE, force_peinture = 0.45, echelle_peinture = 3.5})
+		teinte_ombre = Color(0.56, 0.56, 0.64), peinture = TEX_TERRE, force_peinture = 0.45, echelle_peinture = 3.5})
 	# Écorce (image de gameplay) : brun-gris, longues stries sombres, lavis de peinture, ombre bleutée.
-	m.tronc = Materiaux.decor(C_TRONC, {force_pinceau = 0.25, taille_pinceau = 0.35, motif = 2, pas_motif = 0.085,
-		force_motif = 0.6, peinture = TEX_PIERRE, force_peinture = 0.9, echelle_peinture = 1.2,
-		couleur_reflet = Color(0.80, 0.62, 0.44), force_reflet = 0.35,
-		teinte_ombre = Color(0.56, 0.47, 0.56), assombrir_pied = 0.08, ligne = 0.032})
+	m.tronc = Materiaux.decor(C_TRONC, {force_pinceau = 0.12, taille_pinceau = 0.35, motif = 3, pas_motif = 0.24,
+		force_motif = 0.72, peinture = TEX_PIERRE, force_peinture = 0.45, echelle_peinture = 1.2,
+		couleur_reflet = Color(0.62, 0.48, 0.33), force_reflet = 0.25,
+		teinte_ombre = Color(0.62, 0.57, 0.60), assombrir_pied = 0.08, ligne = 0.032})
 	# Le chemin du fleuve : même terre, mais l'herbe en grignote les bords.
 	m.terre_chemin = Materiaux.decor(C_TERRE, {ligne = 0.0, force_pinceau = 0.05, taille_pinceau = 0.6, force_taches = 0.06,
-		teinte_ombre = Color(0.74, 0.70, 0.76), peinture = TEX_TERRE, force_peinture = 0.45, echelle_peinture = 3.5,
+		teinte_ombre = Color(0.56, 0.56, 0.64), peinture = TEX_TERRE, force_peinture = 0.45, echelle_peinture = 3.5,
 		bord_demi_largeur = LARGEUR_CHEMIN * 0.5 + 0.35, bord_centre = X_CHEMIN, couleur_bord = C_HERBE})
 	m.feuillage = Materiaux.decor(C_FEUILLAGE, {relief = 0.6, frequence_relief = 1.4,
 		ombre_irreguliere = 0.8, douceur = 0.05, couleur_reflet = C_REFLET_FEUILLE, force_reflet = 0.6,
@@ -188,26 +198,27 @@ func _preparer_materiaux() -> void:
 	m.tuteur = Materiaux.decor(Color(0.55, 0.42, 0.30), {ligne = 0.0})
 	m.sable = Materiaux.decor(Color(0.90, 0.82, 0.62), {ligne = 0.0, force_pinceau = 0.1, taille_pinceau = 0.8, force_taches = 0.1})
 	# Végétation dessinée (cartes tournées vers la caméra, voir shaders/feuillage.gdshader).
-	m.feuilles = _mat_feuillage(0, {})
+	m.feuilles = _mat_feuillage(0, {couleur_lumiere = Color(0.38, 0.57, 0.23), couleur_ombre = Color(0.12, 0.27, 0.14),
+		couleur_reflet = Color(0.64, 0.75, 0.33)})
 	# Ombre des feuillages (vraies ombres) : invisible, seulement projetée.
 	m.ombre_feuillage = Materiaux.decor(Color.BLACK, {ligne = 0.0})
-	m.feuilles_buisson = _mat_feuillage(0, {couleur_lumiere = Color(0.40, 0.63, 0.27),
-		couleur_ombre = Color(0.17, 0.36, 0.20)})
-	m.herbe_haute = _mat_feuillage(1, {couleur_lumiere = Color(0.47, 0.68, 0.28),
-		couleur_ombre = Color(0.20, 0.38, 0.20), couleur_reflet = Color(0.76, 0.86, 0.42),
-		couleur_trait = Color(0.20, 0.36, 0.17), elancement = 0.55})
+	m.feuilles_buisson = _mat_feuillage(0, {couleur_lumiere = Color(0.38, 0.56, 0.23),
+		couleur_ombre = Color(0.17, 0.32, 0.16), couleur_reflet = Color(0.56, 0.69, 0.30), rangee_feuilles = 1})
+	m.herbe_haute = _mat_feuillage(1, {couleur_lumiere = Color(0.52, 0.64, 0.28),
+		couleur_ombre = Color(0.24, 0.35, 0.17), couleur_reflet = Color(0.74, 0.80, 0.42),
+		couleur_trait = Color(0.28, 0.38, 0.17), elancement = 0.75})
 	m.fleur_jaune = _mat_feuillage(2, {couleur_lumiere = Color(0.99, 0.84, 0.22), couleur_coeur = Color(0.85, 0.50, 0.12),
 		couleur_trait = Color(0.45, 0.30, 0.10)})
 	m.fleur_blanche = _mat_feuillage(2, {couleur_lumiere = Color(0.98, 0.97, 0.93), couleur_trait = Color(0.40, 0.40, 0.45)})
-	m.feuilles_bas = _mat_feuillage(0, {couleur_lumiere = Color(0.40, 0.62, 0.26), couleur_ombre = Color(0.16, 0.34, 0.22),
-		couleur_reflet = Color(0.70, 0.84, 0.40), trait_fin_distance = 30.0})
+	m.feuilles_bas = _mat_feuillage(0, {couleur_lumiere = Color(0.37, 0.54, 0.22), couleur_ombre = Color(0.13, 0.27, 0.15),
+		couleur_reflet = Color(0.70, 0.84, 0.40), trait_fin_distance = 30.0, rangee_feuilles = 2})
 	m.feuilles_potager = _mat_feuillage(0, {couleur_lumiere = Color(0.45, 0.70, 0.28), couleur_ombre = Color(0.20, 0.42, 0.25),
-		trait_fin_distance = 25.0})
+		trait_fin_distance = 25.0, rangee_feuilles = 2})
 	m.fleur_rouge = _mat_feuillage(2, {couleur_lumiere = Color(0.86, 0.22, 0.20), couleur_coeur = Color(0.95, 0.75, 0.25),
 		couleur_trait = Color(0.40, 0.10, 0.08)})
 	m.fleur_rose = _mat_feuillage(2, {couleur_lumiere = Color(0.93, 0.48, 0.50), couleur_trait = Color(0.45, 0.18, 0.20)})
 	# Le coeur sombre des arbres : bouche les trous entre les paquets et porte l'ombre au sol.
-	m.coeur_arbre = Materiaux.decor(Color(0.26, 0.46, 0.25), {ligne = 0.0, relief = 0.6, frequence_relief = 1.4,
+	m.coeur_arbre = Materiaux.decor(Color(0.16, 0.31, 0.16), {ligne = 0.0, relief = 0.6, frequence_relief = 1.4,
 		teinte_ombre = Color(0.70, 0.80, 0.74), force_pinceau = 0.12, taille_pinceau = 0.5})
 	m.touffe = Materiaux.decor(Color(0.47, 0.70, 0.31), {ligne = 0.0, couleur_reflet = Color(0.70, 0.84, 0.42), force_reflet = 0.5, seuil = -0.9, force_pinceau = 0.1})
 
@@ -241,6 +252,7 @@ func _environnement() -> void:
 	env.ambient_light_energy = 0.0
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	# (Saturation 1,08 retirée le 22/12/2026 : le jeu était plus criard que l'image, surtout le ciel et les verts.)
 	var we := WorldEnvironment.new()
 	we.name = "Environnement"
 	we.environment = env
@@ -287,7 +299,7 @@ func _sol() -> void:
 ## Centre de la maison ; la façade (avec la véranda) regarde le chemin, vers +X.
 const MAISON_CENTRE := Vector3(1.2, 0, -15.3)
 ## Tournée pour se présenter de trois quarts depuis le chemin (comme sur l'image).
-const MAISON_ROT := -25.0
+const MAISON_ROT := -4.0  # -25 jusqu'au 22/12/2026 : on voyait trop peu le pignon
 const MAISON_LARGEUR := 6.0   # profondeur (x)
 const MAISON_LONGUEUR := 10.0  # le long du faîte (z)
 ## Les marches de la véranda (z local, le long de la façade).
@@ -345,7 +357,7 @@ func _maison_polly() -> void:
 ## Véranda couverte le long de la façade (vers +X), de zp - 2.9 à zp + 2.5 (local).
 func _veranda(maison: Node3D, x_facade: float, zp: float) -> void:
 	var z0 := zp - 2.9
-	var z1 := zp + 2.5
+	var z1 := zp + 5.4   # +2,5 jusqu'au 22/12/2026 : sur l'image elle longe presque toute la façade
 	var cz := (z0 + z1) * 0.5
 	var prof := 2.3
 	var xc := x_facade + prof * 0.5
@@ -359,9 +371,9 @@ func _veranda(maison: Node3D, x_facade: float, zp: float) -> void:
 	_boite(maison, Vector3(0.3, 0.16, 1.4), Vector3(xf + 0.45, 0.08, zp), m.plancher)
 	_collision(maison, Vector3(0.8, 0.1, 1.4), Vector3(xf + 0.3, 0.22, zp), Vector3(0, 0, 37))
 	# Poteaux blancs carrés.
-	var poteaux := [z0 + 0.12, zp - 0.8, zp + 0.8, z1 - 0.12]
+	var poteaux := [z0 + 0.12, zp - 0.8, zp + 0.8, zp + 3.0, z1 - 0.12]
 	for z in poteaux:
-		_boite(maison, Vector3(0.16, 2.5, 0.16), Vector3(xf - 0.12, haut + 1.25, z), m.boiserie)
+		_boite(maison, Vector3(0.22, 2.5, 0.22), Vector3(xf - 0.12, haut + 1.25, z), m.boiserie)
 		_collision(maison, Vector3(0.22, 2.5, 0.22), Vector3(xf - 0.12, haut + 1.25, z))
 	# Toit en appentis, qui descend du mur vers l'avant, avec sa bordure blanche.
 	var pente := 22.0
@@ -441,16 +453,17 @@ func _fenetre(parent: Node3D, pos: Vector3, rot_y: float, l: float, h: float,
 	f.position = pos
 	f.rotation_degrees.y = rot_y
 	parent.add_child(f)
-	_boite(f, Vector3(l + 0.18, h + 0.2, 0.06), Vector3(0, 0, 0.03), m.boiserie)
+	var cadre: Material = m.cadre_polly if mat_volet == m.volet_polly or parent.name == "MaisonPolly" else m.boiserie
+	_boite(f, Vector3(l + 0.18, h + 0.2, 0.06), Vector3(0, 0, 0.03), cadre)
 	if lattes:
 		_boite(f, Vector3(l, h, 0.05), Vector3(0, 0, 0.06), lattes)
 		return
 	_boite(f, Vector3(l, h, 0.05), Vector3(0, 0, 0.06), m.vitre)
 	# Croisillons : 2 colonnes x 3 rangées de carreaux.
-	_boite(f, Vector3(0.045, h, 0.03), Vector3(0, 0, 0.09), m.boiserie, Vector3.ZERO, 0.0)
+	_boite(f, Vector3(0.045, h, 0.03), Vector3(0, 0, 0.09), cadre, Vector3.ZERO, 0.0)
 	for y in [-h / 6.0, h / 6.0]:
-		_boite(f, Vector3(l, 0.045, 0.03), Vector3(0, y, 0.09), m.boiserie, Vector3.ZERO, 0.0)
-	_boite(f, Vector3(l + 0.35, 0.07, 0.14), Vector3(0, -h * 0.5 - 0.13, 0.07), m.boiserie)
+		_boite(f, Vector3(l, 0.045, 0.03), Vector3(0, y, 0.09), cadre, Vector3.ZERO, 0.0)
+	_boite(f, Vector3(l + 0.35, 0.07, 0.14), Vector3(0, -h * 0.5 - 0.13, 0.07), cadre)
 	if mat_volet:
 		var lv := l * 0.5 + 0.02
 		for s in [-1.0, 1.0]:
@@ -473,6 +486,10 @@ func _porte(parent: Node3D, pos: Vector3, rot_y := 0.0) -> void:
 var _piquet_mesh: Mesh
 
 
+## Bords de l'entrée du jardin (z), de part et d'autre de Z_PORTILLON.
+const Z_OUVERTURE_FOND := -4.6
+const Z_OUVERTURE_PRES := -0.6
+
 func _palissades() -> void:
 	var g := _groupe("Palissades", Vector3.ZERO)
 	# Devant, le long de la rue, avec une ouverture pour le chemin.
@@ -480,12 +497,14 @@ func _palissades() -> void:
 	_palissade(g, Vector3(-0.45, 0, 8.2), Vector3(X_COIN_PALISSADE - 10.0, 0, 8.2))
 	# Côtés. À l'est, la palissade blanche longe le chemin (avec un portillon).
 	_palissade(g, Vector3(-9.5, 0, -25.5), Vector3(-9.5, 0, 8.2))
-	_palissade(g, Vector3(X_PALISSADE_EST, 0, -25.5), Vector3(X_PALISSADE_EST, 0, -3.2))
+	_palissade(g, Vector3(X_PALISSADE_EST, 0, -25.5), Vector3(X_PALISSADE_EST, 0, Z_OUVERTURE_FOND), 1.3)
 	# Image de gameplay : après le portillon, la palissade s'écarte du chemin en venant vers la caméra
 	# (bande d'herbe qui s'élargit au premier plan, palissade qui barre le coin gauche de l'écran).
-	_palissade(g, Vector3(X_PALISSADE_EST, 0, -1.6), Vector3(X_COIN_PALISSADE, 0, 8.2))
-	for z in [-3.2, -1.6]:
-		_boite(g, Vector3(0.14, 1.45, 0.14), Vector3(X_PALISSADE_EST, 0.72, z), m.boiserie)
+	_palissade(g, Vector3(x_palissade(Z_OUVERTURE_PRES), 0, Z_OUVERTURE_PRES), Vector3(X_COIN_PALISSADE, 0, 8.2), 1.35)
+	# L'entrée du jardin : une vraie ouverture entre deux gros poteaux à chapeau (image de gameplay).
+	for z in [Z_OUVERTURE_FOND, Z_OUVERTURE_PRES]:
+		_boite(g, Vector3(0.24, 1.6, 0.24), Vector3(x_palissade(z), 0.8, z), m.boiserie)
+		_boite(g, Vector3(0.32, 0.08, 0.32), Vector3(x_palissade(z), 1.64, z), m.boiserie)
 	# Fond de la cour : palissade blanche (plus de haute palissade grise, absente de l'image).
 	_palissade(g, Vector3(-9.5, 0, -25.5), Vector3(X_PALISSADE_EST, 0, -25.5))
 	# Plus loin le long du chemin : la palissade du champ voisin.
@@ -529,15 +548,15 @@ func _palissade(parent: Node3D, a: Vector3, b: Vector3, hauteur := 1.2, mat: Mat
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var corps := BoxMesh.new()
-		corps.size = Vector3(0.135, 0.9, 0.03)
+		corps.size = Vector3(0.19, 0.9, 0.035)
 		st.append_from(corps, 0, Transform3D(Basis(), Vector3(0, 0.45, 0)))
 		var pointe := PrismMesh.new()
-		pointe.size = Vector3(0.135, 0.15, 0.03)
+		pointe.size = Vector3(0.19, 0.15, 0.035)
 		st.append_from(pointe, 0, Transform3D(Basis(), Vector3(0, 0.95, 0)))
 		_piquet_mesh = st.commit()
 	var n := _segment(parent, a, b)
 	var l := a.distance_to(b)
-	var nb := int(l / 0.19) + 1
+	var nb := int(l / 0.27) + 1
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = _piquet_mesh
@@ -569,32 +588,39 @@ func _palissade_haute(parent: Node3D, a: Vector3, b: Vector3, hauteur := 2.2) ->
 func _vegetation() -> void:
 	var g := _groupe("Vegetation", Vector3.ZERO)
 	var arbres := [
-		[Vector3(-6.8, 0, 2.0), 1.15], [Vector3(23.0, 0, 4.0), 1.6], [Vector3(21.2, 0, 3.2), 1.35], [Vector3(21.4, 0, -1.5), 1.55], [Vector3(-8.0, 0, -8.5), 1.1],
-		[Vector3(-3.0, 0, -28.5), 1.2], [Vector3(0.5, 0, 22.0), 1.2], 
-		[Vector3(24, 0, 6), 1.1], [Vector3(20, 0, -12), 1.25], [Vector3(-20, 0, -16), 1.0],
-		[Vector3(-30, 0, -8), 1.4], [Vector3(-11.5, 0, -1.0), 1.9], [Vector3(-15, 0, -9.0), 1.8], [Vector3(32, 0, 20), 1.2], [Vector3(-4, 0, -20), 1.3],
-		# Les grands arbres à droite du chemin qui descend au fleuve (image de gameplay).
-		[Vector3(25.0, 0, -5.0), 1.55], [Vector3(36.0, 0, -19), 1.45], [Vector3(38, 0, -27), 1.3],
-		[Vector3(26, 0, -12), 1.2], [Vector3(27.5, 0, -2), 1.6], [Vector3(28.5, 0, 6), 1.5], [Vector3(25.5, 0, -22), 1.4], [Vector3(7.0, 0, -28.5), 1.0],
-		[Vector3(4, 0, -28), 1.0], [Vector3(-10, 0, -26), 1.3],
+		[Vector3(-13.0, 0, 6.0), 1.0], [Vector3(-8.0, 0, -8.5), 1.1],
+		[Vector3(-7.0, 0, -31.0), 0.9], [Vector3(0.5, 0, 22.0), 1.2], 
+		[Vector3(24, 0, 6), 1.1], [Vector3(-20, 0, -16), 1.0],
+		[Vector3(-30, 0, -8), 1.4], [Vector3(-13.5, 0, -1.0), 1.0], [Vector3(-16, 0, -9.0), 1.0], [Vector3(32, 0, 20), 1.2], [Vector3(-4, 0, -20), 0.8],
+		# Les grands arbres à droite du chemin (image de gameplay, 22/12/2026) : trois troncs BIEN SÉPARÉS, à 70, 80 et 97 %
+		# de la largeur de l'écran au départ, de plus en plus près de nous ; le ciel et le fleuve restent dégagés à gauche.
+		[Vector3(22.6, 0, -11.5), 1.15], [Vector3(21.9, 0, -3.5), 1.5], [Vector3(22.2, 0, 1.2), 1.75],
+		[Vector3(29.0, 0, -8.0), 1.5], [Vector3(36.0, 0, -19), 1.45], [Vector3(38, 0, -27), 1.3],
+		[Vector3(30, 0, -16), 1.2], [Vector3(28.5, 0, 6), 1.5], [Vector3(28.5, 0, -23), 1.3], [Vector3(-22.0, 0, -30.0), 1.0],
+		[Vector3(5.2, 0, -27), 0.72], [Vector3(-10, 0, -26), 1.3],
 	]
 	for i in arbres.size():
 		_arbre(g, arbres[i][0], arbres[i][1], i)
 	for b in [Vector3(3.4, 0, 4.7), Vector3(-4.3, 0, 3.0), Vector3(-6.2, 0, -5.5), Vector3(8.6, 0, 7.2),
-			Vector3(18.2, 0, -8.5), Vector3(18.5, 0, -15), Vector3(17.9, 0, -25), Vector3(18.5, 0, 1.5),
-			Vector3(18.6, 0, -29.5)]:
+			Vector3(18.5, 0, 1.5), Vector3(11.3, 0, -5.6), Vector3(11.5, 0, -7.2)]:  # rien au bout du chemin : le fleuve doit se voir
 		_buisson(g, b)
 	# Buissons touffus le long du chemin (image de gameplay) : à droite au pied des arbres,
 	# à gauche derrière la palissade du jardin.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 404
 	# Premier plan à droite (image de gameplay) : buissons touffus au pied du gros tronc.
-	for b2 in [[Vector3(19.2, 0, 7.6), 0.8], [Vector3(21.0, 0, 5.4), 0.95], [Vector3(19.0, 0, 4.6), 0.65],
-			[Vector3(21.8, 0, 8.6), 0.9], [Vector3(20.0, 0, 1.0), 0.75]]:
+	for b2 in [[Vector3(20.6, 0, 3.4), 0.7], [Vector3(21.6, 0, 4.4), 0.95], [Vector3(19.7, 0, 5.2), 0.5],
+			[Vector3(21.8, 0, 7.6), 0.9], [Vector3(20.0, 0, -5.0), 0.6]]:
 		_buisson(g, b2[0], b2[1])
-	for i in 7:
-		var z := rng.randf_range(-31.0, 2.0)
-		_buisson(g, Vector3(X_CHEMIN + LARGEUR_CHEMIN * 0.5 + rng.randf_range(4.5, 7.5), 0, z), rng.randf_range(0.5, 0.85))
+	# Sous-bois serré et sombre : sur l'image, tout le côté droit est une masse de feuillage.
+	for i in 16:
+		var z := -13.0 + i * 1.15
+		if i % 4 == 2 or (z > -3.0 and z < 3.2):
+			continue  # des trouées : on doit compter les buissons et voir le pied des troncs
+		_buisson(g, Vector3(20.3 + rng.randf_range(0.0, 2.6) + maxf(z, 0.0) * 0.12, 0, z), rng.randf_range(0.65, 1.25))
+	for i in 6:
+		_buisson(g, Vector3(25.0 + rng.randf_range(-1.0, 1.5), 0, -14.0 + i * 3.4), rng.randf_range(1.5, 2.1))
+	_ombre_au_dessus_du_chemin(g)
 	for i in 3:
 		var z := rng.randf_range(-29.0, -21.5)
 		_buisson(g, Vector3(X_PALISSADE_EST - rng.randf_range(0.6, 1.4), 0, z), rng.randf_range(0.7, 1.0))
@@ -627,6 +653,11 @@ func _arbre(parent: Node3D, pos: Vector3, t: float, graine: int) -> void:
 	centre /= maxf(lobes.size(), 1)
 	_collision(a, Vector3(0.7 * t, 4 * t, 0.7 * t), Vector3(0, 2.0 * t, 0))
 	_feuillage_en_paquets(a, lobes, centre, 0.85 * t, m.feuilles, rng)
+
+
+## Les deux gros arbres du premier plan mettaient tout le chemin à l'ombre : on ne voyait plus celles de Tom et Huck.
+## Le bord droit est ombré par _ombre_au_dessus_du_chemin().
+const ARBRES_SANS_OMBRE := [Vector3(21.9, 0, -3.5), Vector3(22.2, 0, 1.2)]
 
 
 ## Ancien arbre en cylindres empilés (repli si les modèles Blender manquent).
@@ -683,7 +714,8 @@ func _feuillage_en_paquets(parent: Node3D, lobes: Array, centre: Vector3, taille
 	for lobe in lobes:
 		var c: Vector3 = lobe[0]
 		var r: float = lobe[1]
-		_mesh(parent, _sphere(r * 0.82, 16, 8), m.coeur_arbre, c)
+		# (0,62 : à 0,82 on voyait de grosses boules lisses dépasser entre les paquets, surtout sur les buissons.)
+		_mesh(parent, _sphere(r * 0.62, 12, 6), m.coeur_arbre, c)
 		var nb := int(ceil(r * r / (taille * taille) * 5.0))
 		for k in nb:
 			# Direction au hasard, plutôt vers le haut et vers l'extérieur.
@@ -706,24 +738,38 @@ func _feuillage_en_paquets(parent: Node3D, lobes: Array, centre: Vector3, taille
 
 ## Vraies ombres : des boules qui remplissent les lobes sans les boucher, pour des ombres tachetées
 ## (image de gameplay : chemin semé de taches de soleil). Fusionnées en un seul objet.
-func _ombre_feuillage(parent: Node3D, lobes: Array, taille: float, graine: int) -> void:
+func _ombre_feuillage(parent: Node3D, lobes: Array, taille: float, graine: int, densite := DENSITE_OMBRE_FEUILLAGE) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = graine + 7777
-	var boule := _sphere(1.0, 8, 4)
+	var boule := _sphere(1.0, 5, 3)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for lobe in lobes:
 		var c: Vector3 = lobe[0]
 		var r: float = lobe[1]
-		var nb := int(ceil(r * r / (taille * taille) * DENSITE_OMBRE_FEUILLAGE))
+		var nb := int(ceil(r * r / (taille * taille) * densite))
 		for k in nb:
 			var d := Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.6, 0.6), rng.randf_range(-1, 1))
 			var p := c + d * r * 0.85
-			var rb := taille * rng.randf_range(0.35, 0.65)
+			var rb := taille * rng.randf_range(0.10, 0.30)
 			st.append_from(boule, 0, Transform3D(Basis.from_scale(Vector3.ONE * rb), p))
 	_mesh(parent, st.commit(), m.ombre_feuillage, Vector3.ZERO)
 
-const DENSITE_OMBRE_FEUILLAGE := 1.2
+
+## Les branches qui passent au-dessus du chemin (hors de l'image) : invisibles, elles mettent son bord droit à l'ombre,
+## avec des bords découpés en petites feuilles, comme sur l'image de gameplay.
+func _ombre_au_dessus_du_chemin(parent: Node3D) -> void:
+	if not ModelePersonnage.ombres_reelles() or Engine.is_editor_hint():
+		return
+	var lobes: Array = []
+	# Le soleil projette l'ombre de (-0,55 ; +0,37) mètre par mètre de hauteur.
+	for l in [[17.4, 6.2, 1.3], [17.3, 3.2, 1.3], [17.5, 0.2, 1.3], [17.2, -4.0, 1.3], [17.9, 8.6, 1.6], [16.5, 7.0, 1.2], [16.9, 8.9, 1.3], [18.3, 5.6, 1.7], [16.6, 4.6, 1.2], [18.4, 2.4, 1.8], [16.8, 1.2, 1.1],
+			[18.4, -1.0, 1.7], [16.6, -3.0, 1.2], [18.6, -5.2, 1.8], [16.4, -7.4, 1.2], [18.2, -10.0, 1.8], [16.0, -13.0, 1.6]]:
+		lobes.append([Vector3(l[0] + 3.3, 6.0, l[1] - 2.2), l[2]])
+	_ombre_feuillage(parent, lobes, 0.75, 4242, 26.0)
+
+
+const DENSITE_OMBRE_FEUILLAGE := 5.5
 
 
 ## Fabrique un seul objet contenant toutes les cartes [position, normale, taille, graine, nuance].
@@ -774,10 +820,12 @@ func _mat_feuillage(forme: int, options: Dictionary) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = SHADER_FEUILLAGE
 	mat.set_shader_parameter("forme", forme)
+	if forme == 0:
+		mat.set_shader_parameter("feuilles_forme", TEX_FEUILLES_FORME)
+		mat.set_shader_parameter("feuilles_encre", TEX_FEUILLES_ENCRE)
 	for cle in options:
 		mat.set_shader_parameter(cle, options[cle])
 	return mat
-
 
 func _buisson(parent: Node3D, pos: Vector3, t := 1.0) -> void:
 	for zone in ZONES_LIBRES:
@@ -935,11 +983,12 @@ func _potager() -> void:
 				continue
 			match r % 3:
 				0:  # tomates sur tuteur
-					_cylindre(g, 0.02, 0.025, 1.3, p + Vector3(0, 0.65, 0), m.tuteur)
+					if rng.randf() < 0.5:
+						_cylindre(g, 0.02, 0.025, 1.15, p + Vector3(0, 0.57, 0), m.tuteur)
 					for k in 5:
 						feuilles.append([p + Vector3(rng.randf_range(-0.18, 0.18), rng.randf_range(0.2, 1.05), rng.randf_range(-0.18, 0.18)),
 							Vector3(rng.randf_range(-1, 1), 0.6, rng.randf_range(-1, 1)).normalized(), rng.randf_range(0.15, 0.21), rng.randf(), rng.randf()])
-					for k in 3:
+					for k in 2:
 						tomates.append([p + Vector3(rng.randf_range(-0.18, 0.18), rng.randf_range(0.3, 0.95), rng.randf_range(-0.18, 0.18)),
 							Vector3.UP, rng.randf_range(0.05, 0.065), rng.randf(), rng.randf()])
 				1:  # choux / salades
@@ -947,7 +996,8 @@ func _potager() -> void:
 						feuilles.append([p + Vector3(rng.randf_range(-0.12, 0.12), rng.randf_range(0.08, 0.22), rng.randf_range(-0.12, 0.12)),
 							Vector3(rng.randf_range(-1, 1), 0.8, rng.randf_range(-1, 1)).normalized(), rng.randf_range(0.12, 0.17), rng.randf(), rng.randf()])
 				2:  # haricots qui grimpent
-					_cylindre(g, 0.015, 0.02, 1.6, p + Vector3(0, 0.8, 0), m.tuteur)
+					if rng.randf() < 0.5:
+						_cylindre(g, 0.015, 0.02, 1.45, p + Vector3(0, 0.72, 0), m.tuteur)
 					for k in 4:
 						feuilles.append([p + Vector3(rng.randf_range(-0.12, 0.12), rng.randf_range(0.3, 1.45), rng.randf_range(-0.12, 0.12)),
 							Vector3(rng.randf_range(-1, 1), 0.5, rng.randf_range(-1, 1)).normalized(), rng.randf_range(0.11, 0.16), rng.randf(), rng.randf()])
@@ -969,15 +1019,24 @@ func _touffes_herbe() -> void:
 	var fleurs := {m.fleur_jaune: [], m.fleur_blanche: [], m.fleur_rose: []}
 	var couleurs_fleurs: Array = fleurs.keys()
 	# 1) Bordure dense le long du chemin (plus d'herbe à droite, côté arbres).
-	for i in 430:
-		var cote := -1.0 if i % 3 == 0 else 1.0
-		var ecart := rng.randf_range(-0.1, 4.0 if cote > 0 else 0.5)
+	# Par bouquets, avec de l'herbe rase entre eux (en semis régulier, cela faisait un tapis).
+	var bouquet := Vector3.ZERO
+	var taille_bouquet := 0.4
+	for i in 700:
+		var cote := -1.0 if floori(i / 7.0) % 3 == 0 else 1.0
+		if i % 7 != 0:
+			var pb := bouquet + Vector3(rng.randfn(0.0, 0.32), 0, rng.randfn(0.0, 0.32))
+			if absf(pb.x - X_CHEMIN) > LARGEUR_CHEMIN * 0.5 - 0.1:
+				touffes.append([pb, Vector3.UP, taille_bouquet * rng.randf_range(0.6, 1.25), rng.randf(), rng.randf()])
+			continue
+		var ecart := rng.randf_range(0.1, 4.6 if cote > 0 else 0.5)
 		ecart = ecart * ecart / (4.0 if cote > 0 else 0.5) if ecart > 0 else ecart  # plus serré au bord
 		var x := X_CHEMIN + cote * (LARGEUR_CHEMIN * 0.5 + ecart)
 		var z := rng.randf_range(Z_RIVE + 3.0, 10.0)
 		if cote < 0 and z > -9.5:
-			continue  # le long du jardin, la palissade suffit
-		touffes.append([Vector3(x, 0, z), Vector3.UP, rng.randf_range(0.27, 0.56), rng.randf(), rng.randf()])
+			z = rng.randf_range(Z_RIVE + 3.0, -9.5)  # le long du jardin, la palissade suffit
+		bouquet = Vector3(x, 0, z)
+		taille_bouquet = rng.randf_range(0.28, 0.72)
 	# 2) Pied des palissades et touffes éparses dans les prés.
 	for i in 500:
 		var p := Vector3(rng.randf_range(-24, 32), 0, rng.randf_range(Z_RIVE + 3.0, 20.0))
@@ -987,7 +1046,7 @@ func _touffes_herbe() -> void:
 			continue  # pas dans la cour ni le potager
 		touffes.append([p, Vector3.UP, rng.randf_range(0.25, 0.55), rng.randf(), rng.randf()])
 	# 3) Des fleurs parmi les herbes du bord du chemin.
-	for i in 170:
+	for i in 95:
 		var cote := -1.0 if i % 4 == 0 else 1.0
 		var x := X_CHEMIN + cote * (LARGEUR_CHEMIN * 0.5 + rng.randf_range(0.2, 3.5 if cote > 0 else 0.6))
 		var z := rng.randf_range(Z_RIVE + 3.0, 10.0)
@@ -999,7 +1058,7 @@ func _touffes_herbe() -> void:
 	var fleurs_rouges: Array = []
 	for i in 260:
 		var z := rng.randf_range(-25.0, 7.8)
-		if absf(z - Z_PORTILLON) < 1.0:
+		if z > Z_OUVERTURE_FOND - 0.2 and z < Z_OUVERTURE_PRES + 0.2:
 			continue
 		var x := x_palissade(z) - rng.randf_range(0.15, 1.2)
 		touffes.append([Vector3(x, 0, z), Vector3.UP, rng.randf_range(0.35, 0.8), rng.randf(), rng.randf()])
@@ -1039,8 +1098,8 @@ func _details_chemin() -> void:
 		var mi := _mesh(g, _sphere(r, 8, 4), caillou, Vector3(x, r * 0.25, z), Vector3(0, rng.randf_range(0, 360), 0),
 			Vector3(rng.randf_range(1.0, 1.5), 0.5, 1.0))
 		mi.name = "Caillou"
-	# Fissures : trois petits segments en zigzag.
-	for i in 16:
+	# Fissures : dessinées dans le sol depuis le 22/12/2026 (decor.gdshader) ; anciennes baguettes, gardées à 0.
+	for i in 0:
 		var p := Vector3(X_CHEMIN + rng.randf_range(-LARGEUR_CHEMIN * 0.45, LARGEUR_CHEMIN * 0.45), 0.024,
 			rng.randf_range(Z_RIVE + 5.0, 10.0))
 		var ang := rng.randf_range(0.0, PI)
@@ -1062,7 +1121,7 @@ func _rive_en_face(parent: Node3D) -> void:
 		couleur_reflet = C_REFLET_FEUILLE, force_reflet = 0.4, taille_pinceau = 3.0, ombre_irreguliere = 0.6,
 		force_brume = 0.35, brume_debut = 40.0, brume_fin = 300.0, teinte_ombre = Color(0.70, 0.80, 0.74)})
 	# Deux langues de terre : une à droite derrière le bateau, une plus loin à gauche.
-	for rive in [[Vector3(52, 0.0, -104), Vector3(36, 1.0, 14)], [Vector3(-70, 0.0, -150), Vector3(60, 1.0, 16)]]:
+	for rive in [[Vector3(84, 0.0, -128), Vector3(40, 1.0, 14)], [Vector3(-70, 0.0, -150), Vector3(60, 1.0, 16)]]:
 		var c: Vector3 = rive[0]
 		var r: Vector3 = rive[1]
 		_mesh(parent, _sphere(1.0, 20, 6), terre, c + Vector3(0, -0.2, 0), Vector3.ZERO, Vector3(r.x, 1.1, r.z))
@@ -1094,7 +1153,7 @@ func _fleuve() -> void:
 	if not Engine.is_editor_hint():
 		var bateau := BateauVapeur.new()
 		bateau.name = "Bateau"
-		bateau.position = Vector3(25.0, 0, Z_RIVE - 58.0)
+		bateau.position = Vector3(31.5, 0, Z_RIVE - 74.0)
 		bateau.vitesse = 0.3
 		add_child(bateau)
 

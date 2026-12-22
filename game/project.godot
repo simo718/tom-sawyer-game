@@ -32,6 +32,10 @@ environment/defaults/default_clear_color=Color(0.55, 0.76, 0.93, 1)
 
 [shader_globals]
 
+bruit_image={
+"type": "sampler2D",
+"value": "res://textures/bruit.png"
+}
 proj_image={
 "type": "sampler2D",
 "value": ""

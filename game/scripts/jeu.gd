@@ -8,7 +8,7 @@ extends Node3D
 ##   E : parler / repeindre la palissade        Clic droit : utiliser l'outil
 ##   1 / 2 : lance-pierre / canne à pêche
 ##   Clic dans la fenêtre puis souris : tourner la caméra     Molette : zoom
-##   Échap : libérer la souris        F3 : images par seconde    F4 : filtre pellicule
+##   Échap : menu de pause        F3 : images par seconde    F4 : filtre pellicule
 ## Manette : stick gauche = marcher, stick droit = caméra, ✕ = parler, ○ = sauter,
 ##   L1 = courir, R2 = utiliser l'outil, croix gauche / droite = changer d'outil.
 ##
@@ -30,10 +30,13 @@ var _cible := {}
 ## Dialogue en cours : le personnage et la réplique affichée.
 var _parle_avec: Pnj
 var _replique := 0
+var _lignes: Array[String] = []
 var _peint := 0
 var _sons: Sons
-
-const QUETE_HUCK := "Explorer la forêt avec Huck"
+var _quete: QueteHuck
+var _menu: MenuPause
+## Faux tant que la partie n'est pas chargée (et pendant les tests) : on ne sauvegarde pas.
+var _partie_prete := false
 
 
 func _enter_tree() -> void:
@@ -54,6 +57,7 @@ func _ready() -> void:
 	_ajouter_personnages()
 	_ajouter_interface()
 	_options_de_test()
+	_charger_partie()
 
 
 ## La peinture projetée n'est juste que depuis la vue de départ : elle s'éteint quand la caméra s'en éloigne
@@ -107,7 +111,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _ajouter_personnages() -> void:
 	_huck = Pnj.creer("Huck", {
-		ia = "res://modeles/huck_ia.glb", hauteur = 1.6, hauteur_ia = 1.17,
+		ia = "res://modeles/huck_h3d.glb", hauteur = 1.6, hauteur_ia = 1.16, enfant = true,  # Hyper3D (22/12/2026) ; ancien : huck_ia.glb
 		glb = "res://modeles/huck.glb",
 		peau = Color(0.93, 0.72, 0.58), cheveux = Color(0.13, 0.10, 0.10), style_cheveux = "meches",
 		haut = Color(0.72, 0.20, 0.20), manches = "retroussees",
@@ -130,19 +134,20 @@ func _ajouter_personnages() -> void:
 	chien.position = _tom.position + Vector3(0.9, 0, -0.2)
 	chien.guide = _tom
 	chien.place = Vector3(0.9, 0, -0.2)
+	chien.face_camera = true  # à l'arrêt il nous regarde, comme sur l'image de gameplay
 	add_child(chien)
 
 	var x: float = _cour.X_CHEMIN
 	var habitants := [
-		["Le voisin", {ia = "res://modeles/voisin_ia.glb", hauteur = 2.1, hauteur_ia = 1.093,  # squelette par rig_auto.py
+		["Le voisin", {ia = "res://modeles/voisin_ia.glb", hauteur = 2.1, hauteur_ia = 1.093, marche = 0.561,  # squelette par rig_auto.py
 			peau = Color(0.95, 0.76, 0.62), cheveux = Color(0.30, 0.20, 0.15), style_cheveux = "court",
 			haut = Color(0.86, 0.83, 0.74), bas = Color(0.36, 0.31, 0.30), pantalon_long = true, bretelles = "une",
 			chaussures = Color(0.22, 0.15, 0.12), chapeau = "feutre", couleur_chapeau = Color(0.40, 0.30, 0.24),
 			echelle = 1.28, tete = 0.82, barbe = Color(0.33, 0.22, 0.16)},
-			Vector3(x - 2.9, 0, -2.4), -90.0, [
+			Vector3(x - 4.6, 0, -3.8), -90.0, [
 			"Bonjour, jeune Sawyer. Ta tante te cherchait tout à l'heure...",
 			"Il paraît que sa palissade a bien besoin d'un coup de blanc !"]],
-		["Une promeneuse", {ia = "res://modeles/promeneuse_ia.glb", hauteur = 1.95, hauteur_ia = 1.108,  # rig_auto.py
+		["Une promeneuse", {ia = "res://modeles/promeneuse_ia.glb", hauteur = 1.95, hauteur_ia = 1.108, marche = 0.451,  # rig_auto.py
 			peau = Color(0.97, 0.80, 0.68), cheveux = Color(0.42, 0.24, 0.15), style_cheveux = "chignon",
 			haut = Color(0.92, 0.88, 0.80), bas = Color(0.46, 0.27, 0.22), type_bas = "jupe",
 			chaussures = Color(0.22, 0.15, 0.12), echelle = 1.25, tete = 0.82},
@@ -169,7 +174,7 @@ func _ajouter_personnages() -> void:
 	]
 	# Tante Polly (modèle IA Hunyuan3D + Mixamo, 07/12/2026) : au pied de sa véranda, elle surveille Tom.
 	habitants.append(["Tante Polly", {
-		ia = "res://modeles/polly_ia.glb", hauteur = 1.95, hauteur_ia = 1.157,
+		ia = "res://modeles/polly_ia.glb", hauteur = 1.95, hauteur_ia = 1.157, marche = 0.388,
 		peau = Color(0.96, 0.80, 0.68), cheveux = Color(0.55, 0.50, 0.47), style_cheveux = "chignon",
 		haut = Color(0.16, 0.36, 0.62), bas = Color(0.16, 0.36, 0.62), type_bas = "jupe",
 		tablier = Color(0.84, 0.76, 0.62), chaussures = Color(0.15, 0.12, 0.12), echelle = 1.25, tete = 0.82},
@@ -214,12 +219,35 @@ func _ajouter_interface() -> void:
 	_hud.pnjs = _pnjs
 	_hud.manette = not Input.get_connected_joypads().is_empty()
 	calque.add_child(_hud)
+
+
+	_quete = QueteHuck.new()
+	_quete.name = "QueteHuck"
+	_quete.tom = _tom
+	_quete.huck = _huck
+	_quete.ouvrir_dialogue = _ouvrir_dialogue
+	_quete.add_to_group("touchables")
+	_quete.avancee.connect(_quete_avance)
+	add_child(_quete)
 	_maj_quetes()
+	_menu = MenuPause.new()
+	_menu.name = "MenuPause"
+	_menu.police = _hud._police_titre
+	_menu.nouvelle_partie.connect(_nouvelle_partie)
+	_menu.quitter.connect(_quitter)
+	add_child(_menu)
+
+
+func _quete_avance(message: String) -> void:
+	_hud.annoncer(message, 3.0)
+	_maj_quetes()
+	_sauver_partie()
 
 
 func _maj_quetes() -> void:
+	_hud.objectif = _quete.objectif()
 	_hud.quetes = [
-		{texte = QUETE_HUCK},
+		{texte = _quete.texte(), fini = _quete.etape == QueteHuck.FINIE},
 		{texte = "Repeindre la\nclôture de Tante Polly (%d/10)" % _peint, optionnel = true, fini = _peint >= 10},
 	]
 
@@ -273,11 +301,11 @@ func _note_cible(pos: Vector3, portee: float) -> float:
 func _interagir() -> void:
 	if _parle_avec:
 		_replique += 1
-		if _replique >= _parle_avec.repliques.size():
+		if _replique >= _lignes.size():
 			_fermer_dialogue()
 		else:
-			_hud.dialogue = {nom = _parle_avec.nom, texte = _parle_avec.repliques[_replique]}
-			_parler(_parle_avec.repliques[_replique])
+			_hud.dialogue = {nom = _parle_avec.nom, texte = _lignes[_replique]}
+			_parler(_lignes[_replique])
 		return
 	if _cible.is_empty():
 		return
@@ -292,24 +320,30 @@ func _interagir() -> void:
 			_hud.annoncer("Bravo ! La clôture de Tante Polly est toute blanche !", 4.0)
 		else:
 			_hud.annoncer("Un coup de pinceau... (%d/10)" % _peint, 1.6)
+		_sauver_partie()
 
 
-func _ouvrir_dialogue(p: Pnj) -> void:
+## « lignes » : ce qu'il dit cette fois-ci (sinon ses répliques habituelles).
+func _ouvrir_dialogue(p: Pnj, lignes: Array[String] = []) -> void:
+	_lignes = lignes if not lignes.is_empty() else p.repliques.duplicate()
 	_parle_avec = p
 	_replique = 0
 	_tom.peut_bouger = false
 	p.regarder(_tom.global_position)
 	p.en_dialogue = true
-	_hud.dialogue = {nom = p.nom, texte = p.repliques[0]}
-	_parler(p.repliques[0])
+	_hud.dialogue = {nom = p.nom, texte = _lignes[0]}
+	_parler(_lignes[0])
 
 
 func _fermer_dialogue() -> void:
-	if _parle_avec:
-		_parle_avec.en_dialogue = false
+	var qui := _parle_avec
+	if qui:
+		qui.en_dialogue = false
 	_parle_avec = null
 	_hud.dialogue = {}
 	_tom.peut_bouger = true
+	if qui:
+		_quete.dialogue_fini(qui)
 
 
 func _utiliser_outil() -> void:
@@ -329,7 +363,8 @@ func _utiliser_outil() -> void:
 func _tirer_caillou() -> void:
 	var cam := get_viewport().get_camera_3d()
 	# Tom se tourne vers où vise la caméra, arme son bras, et le caillou part quand il lâche.
-	_tom.jouer_action("tirer", 1.2, _tom.global_position - cam.global_basis.z * Vector3(1, 0, 1))
+	var cible := _cible_du_tir(cam)
+	_tom.jouer_action("tirer", 1.2, cible.global_position if cible else _tom.global_position - cam.global_basis.z * Vector3(1, 0, 1))
 	await get_tree().create_timer(0.5).timeout
 	_son("elastique", null, -3.0)
 	var dir := -cam.global_basis.z
@@ -337,6 +372,88 @@ func _tirer_caillou() -> void:
 	add_child(caillou)
 	caillou.global_position = _tom.global_position + Vector3.UP * 1.1 + _tom.direction_regard() * 0.3
 	caillou.vitesse = (dir + Vector3.UP * 0.12).normalized() * 16.0
+	if is_instance_valid(cible):
+		# Droit sur la cible, en visant un peu plus haut pour compenser la chute du caillou.
+		var vers := cible.global_position - caillou.global_position
+		var duree := vers.length() / 16.0
+		caillou.vitesse = vers / duree + Vector3.UP * 4.9 * duree
+
+
+## Aide à la visée : la cible (groupe « cibles ») la plus proche du centre de l'écran, à moins de 14 m et de 28 degrés
+## de l'endroit où regarde la caméra. null = tir libre.
+func _cible_du_tir(cam: Camera3D) -> Node3D:
+	var meilleure: Node3D = null
+	var meilleur := cos(deg_to_rad(28.0))
+	for c: Node3D in get_tree().get_nodes_in_group("cibles"):
+		if c.global_position.distance_to(_tom.global_position) > 14.0:
+			continue
+		var plat := (c.global_position - _tom.global_position).slide(Vector3.UP).normalized()
+		var accord := plat.dot((-cam.global_basis.z).slide(Vector3.UP).normalized())
+		if accord > meilleur:
+			meilleur = accord
+			meilleure = c
+	return meilleure
+
+
+# --------------------------------------------------------------------------
+# Partie du joueur : sauvegarde automatique (sauvegarde.gd)
+# --------------------------------------------------------------------------
+
+func _sauver_partie() -> void:
+	if not _partie_prete:
+		return
+	var peintes: Array[int] = []
+	for i in _cour.sections_a_peindre.size():
+		if _cour.sections_a_peindre[i].peinte:
+			peintes.append(i)
+	var p := _tom.global_position
+	Sauvegarde.ecrire({position = [p.x, p.y, p.z], lacet = _camera.lacet, tangage = _camera.tangage, outil = _hud.outil,
+		palissade = peintes, quete_huck = _quete.etape, boites = _quete.tombees})
+
+
+func _charger_partie() -> void:
+	var d := Sauvegarde.lire()
+	if not d.is_empty():
+		for i in d.get("palissade", []):
+			if int(i) >= 0 and int(i) < _cour.sections_a_peindre.size() and _cour.peindre_section(int(i)):
+				_peint += 1
+		var boites: Array[int] = []
+		for i in d.get("boites", []):
+			boites.append(int(i))
+		_quete.reprendre(int(d.get("quete_huck", 0)), boites)
+		_hud.outil = clampi(int(d.get("outil", 0)), 0, 1)
+		var p: Array = d.get("position", [])
+		if p.size() == 3:
+			_tom.global_position = Vector3(p[0], maxf(p[1], Relief.hauteur(p[0], p[2])) + 0.1, p[2])
+			_huck.global_position = _tom.global_position + Vector3(-0.7, 0, 0.6)
+			$Chien.global_position = _tom.global_position + Vector3(0.9, 0, 0.6)
+		_camera.lacet = float(d.get("lacet", 0.0))
+		_camera.tangage = float(d.get("tangage", _camera.tangage))
+		_camera.placer_immediatement()
+		_maj_quetes()
+	_partie_prete = Sauvegarde.chemin() != ""
+	if _partie_prete:
+		var horloge := Timer.new()
+		horloge.wait_time = 20.0
+		horloge.autostart = true
+		horloge.timeout.connect(_sauver_partie)
+		add_child(horloge)
+
+
+func _nouvelle_partie() -> void:
+	_partie_prete = false
+	Sauvegarde.effacer()
+	get_tree().reload_current_scene()
+
+
+func _quitter() -> void:
+	_sauver_partie()
+	get_tree().quit()
+
+
+func _notification(quoi: int) -> void:
+	if quoi == NOTIFICATION_WM_CLOSE_REQUEST:
+		_sauver_partie()
 
 
 ## Les sons (sons.gd). Sans effet si --sans-son.
@@ -411,6 +528,7 @@ func _configurer_commandes() -> void:
 	_action("sauter", [KEY_SPACE], [JOY_BUTTON_B])
 	_action("interagir", [KEY_E], [JOY_BUTTON_A])
 	_action("utiliser", [], [JOY_BUTTON_RIGHT_SHOULDER], JOY_AXIS_TRIGGER_RIGHT, 1.0, [MOUSE_BUTTON_RIGHT])
+	_action("pause", [KEY_ESCAPE], [JOY_BUTTON_START])
 	_action("outil_1", [KEY_1, KEY_KP_1], [JOY_BUTTON_DPAD_LEFT])
 	_action("outil_2", [KEY_2, KEY_KP_2], [JOY_BUTTON_DPAD_RIGHT])
 	_action("camera_gauche", [], [], JOY_AXIS_RIGHT_X, -1.0)
@@ -595,6 +713,13 @@ func _options_de_test() -> void:
 		var ba: Node = load("res://scripts/bande_annonce.gd").new()
 		ba.jeu = self
 		add_child(ba)
+	if args.has("essai"):
+		# Essais automatiques (quête, sauvegarde, menu) : voir outils/essais_jeu.gd.
+		var essai: Node = load("res://outils/essais_jeu.gd").new()
+		essai.jeu = self
+		essai.photos = args.get("photos", "")
+		add_child(essai)
+		essai.lancer(args["essai"])
 	if args.has("rafale"):
 		# --rafale=dossier : 16 images, une toutes les 3, pour regarder une animation (ex. avec --marcher).
 		_rafale(args["rafale"])
@@ -717,13 +842,19 @@ func _sauver_carte(chemin: String) -> void:
 # --------------------------------------------------------------------------
 # Projection peinte : depuis la caméra de départ, le décor montre exactement la peinture
 # (image de gameplay sans personnages ni interface, refaite par Gemini).
-# Voir shaders/projection_peinte.gdshaderinc. --sans-peinture pour la couper.
+# Voir shaders/projection_peinte.gdshaderinc. Coupée par défaut, --avec-peinture pour la remettre.
 # --------------------------------------------------------------------------
 
 const PEINTURE_DECOR := "res://textures/peinture_decor.jpg"
 
 func _activer_projection(args: Dictionary) -> void:
-	if args.has("sans-peinture") or not ResourceLoader.exists(PEINTURE_DECOR):
+	# Forward+ : le lissage des bords est fait par Godot (FXAA) ; le filtre pellicule, qui coûtait ~2,5 ms, est coupé (F4 le remet).
+	if RenderingServer.get_current_rendering_method() != "gl_compatibility":
+		$Pellicule.visible = false
+		get_viewport().screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
+	# Depuis le 22/12/2026 la peinture projetée est COUPÉE par défaut : elle délavait le ciel, le bateau et les arbres
+	# du fond, et n'était juste que depuis un seul point de vue. --avec-peinture la remet.
+	if not args.has("avec-peinture") or not ResourceLoader.exists(PEINTURE_DECOR):
 		return
 	var tex: Texture2D = load(PEINTURE_DECOR)
 	# Même calcul que la caméra (camera_joueur.gd) avec ses réglages de départ :
@@ -743,18 +874,12 @@ func _activer_projection(args: Dictionary) -> void:
 	_proj_avant = -base.z
 	_proj_force = 1.0
 	# La peinture a déjà son grain et ses couleurs : le filtre pellicule devient neutre.
-	# Il ne servait alors plus qu'au lissage des bords ; le lissage FXAA de Godot (fait dans
-	# une étape qui a lieu de toute façon) coûte ~2,5 ms de moins en 1080p (07/12/2026).
-	# F4 remet le filtre (neutre).
 	var filtre: ShaderMaterial = ($Pellicule.get_child(0) as ColorRect).material
 	filtre.set_shader_parameter("saturation", 1.0)
 	filtre.set_shader_parameter("teinte", Vector3.ONE)
 	filtre.set_shader_parameter("noirs_delaves", 0.0)
 	filtre.set_shader_parameter("grain", 0.0)
 	filtre.set_shader_parameter("vignette", 0.0)
-	if RenderingServer.get_current_rendering_method() != "gl_compatibility":
-		$Pellicule.visible = false
-		get_viewport().screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
 	if args.has("verifier-projection"):
 		await get_tree().create_timer(0.5).timeout
 		print("Projection : origine calculée ", origine, " / caméra réelle ", cam.global_position,

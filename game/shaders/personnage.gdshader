@@ -75,8 +75,12 @@ void fragment() {
 		vec3 c = base * mix(teinte_ombre.rgb, vec3(1.0), eclaire);
 		// Dans l'ombre d'un arbre : assombri plus doucement (sinon taches sales, image cible : couleurs franches).
 		c *= mix(mix(teinte_ombre.rgb, vec3(1.0), 0.45), vec3(1.0), 1.0 - max(ombre_peinte, float(k)));
-		c = mix(c, couleur_liseret.rgb, liseret * e);
+		// Le liseré éclaircit la couleur au lieu de la remplacer : sinon il virait au gris sur un chapeau ou des cheveux sombres.
+		c = mix(c, min(base * 1.35, vec3(1.0)) * couleur_liseret.rgb, liseret * e);
 		GARDER_COULEUR(k, c * couleur_soleil.rgb)
 	}
 	ALBEDO = vec3(1.0);
+	// L'ombre du soleil est cherchée 60 cm devant le corps, côté soleil : le personnage reçoit l'ombre des arbres et
+	// des maisons, mais plus la sienne (elle faisait une trame sale sur la chemise et le visage, et rosissait le chien).
+	LIGHT_VERTEX += normalize((VIEW_MATRIX * vec4(direction_soleil, 0.0)).xyz) * 0.6;
 }

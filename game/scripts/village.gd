@@ -26,7 +26,7 @@ const LIEUX := [
 	{id = "maison_jaune", nom = "Maison jaune", x = -60.0, cote = "S", L = 7.0, P = 7.0, etages = 2, icone = ""},
 	# Lieux hors de la rue (cote "C" : x, z = centre ; construits par leur propre fichier).
 	{id = "ecole", nom = "École", x = -4.0, z = 70.0, cote = "C", L = 12.0, P = 7.0, etages = 2, icone = "livre"},
-	{id = "cabane", nom = "Cabane de Huck", x = 60.0, z = -19.0, cote = "C", L = 4.0, P = 4.0, etages = 1, icone = "arbre"},
+	{id = "cabane", nom = "Cabane de Huck", x = 73.0, z = -19.0, cote = "C", L = 4.0, P = 4.0, etages = 1, icone = "arbre"},
 	{id = "debarcadere", nom = "Débarcadère", x = 40.0, z = -33.0, cote = "C", L = 2.6, P = 15.0, etages = 0, icone = "ancre"},
 	{id = "ile", nom = "Île Jackson", x = -58.0, z = -74.0, cote = "C", L = 0.0, P = 0.0, etages = 0, icone = "arbre", sans_plan = true},
 ]

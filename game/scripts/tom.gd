@@ -14,13 +14,13 @@ extends CharacterBody3D
 		chapeau = v
 		if is_inside_tree():
 			_construire()
-@export var vitesse_marche := 2.4
-@export var vitesse_course := 5.2
+@export var vitesse_marche := 2.0
+@export var vitesse_course := 4.8
 @export var force_saut := 4.6
 @export var gravite := 12.0
 
 const MODELE_BLENDER := "res://modeles/tom.glb"
-const MODELE_IA := "res://modeles/tom_ia.glb"
+const MODELE_IA := "res://modeles/tom_h3d.glb"   # Tom d'Hyper3D (18/12/2026) ; l'ancien tom_ia.glb (Hunyuan) reste dans le dépôt
 ## Taille de Tom chapeau compris (comme l'ancien modèle), et celle du fichier exporté de Blender.
 ## 1,77 m : mesuré sur l'image de gameplay (Tom y paraît 10 % plus grand que Huck), 02/12/2026.
 const HAUTEUR := 1.77
@@ -127,15 +127,19 @@ func _physics_process(delta: float) -> void:
 ## Fondu entre deux animations (secondes).
 const FONDU := 0.2
 ## Vitesse de Tom quand l'animation « marcher » / « courir » est jouée à vitesse normale.
-const VITESSE_ANIM_MARCHE := 1.5
-const VITESSE_ANIM_COURSE := 4.2
-## Dans « sauter », moment où les pieds quittent le sol (on saute la préparation).
-const DEBUT_SAUT := 0.75
+## (affichées par outils/blender/animer_enfant.py, en mètres du modèle : le pied au sol ne patine pas).
+const VITESSE_ANIM_MARCHE := 1.149 * HAUTEUR / HAUTEUR_MODELE_IA
+const VITESSE_ANIM_COURSE := 2.807 * HAUTEUR / HAUTEUR_MODELE_IA
+## Vitesse en dessous de laquelle Tom amortit son saut en pliant les genoux (sinon il repart en marchant ou en courant).
+const VITESSE_AMORTI := 0.8
+var _en_l_air := false
 ## Durée de l'animation enchaînée après une action (ex. attendre que ça morde).
 const DUREE_SUITE := 4.0
 
 
 func _choisir_animation(delta: float, vitesse: float) -> void:
+	if _action == "atterrir" and vitesse > VITESSE_AMORTI:
+		_action_restante = 0.0   # il repart : on n'attend pas la fin de l'amorti
 	if _action_restante > 0.0:
 		_action_restante -= delta
 		if _action_restante <= 0.0 and _action_suite != "":
@@ -147,8 +151,17 @@ func _choisir_animation(delta: float, vitesse: float) -> void:
 	_action = ""
 	var nom := "attendre"
 	var allure := 1.0
+	if is_on_floor() and _en_l_air:
+		_en_l_air = false
+		if vitesse < VITESSE_AMORTI and _anim.has_animation("atterrir"):
+			_action = "atterrir"
+			_action_restante = _anim.get_animation("atterrir").length - 0.1
+			_anim.speed_scale = 1.0
+			_anim.play("atterrir", 0.06)
+			return
 	if not is_on_floor():
 		nom = "sauter"
+		_en_l_air = true
 	elif vitesse > (vitesse_marche + vitesse_course) * 0.5:
 		nom = "courir"
 		allure = vitesse / VITESSE_ANIM_COURSE
@@ -156,16 +169,14 @@ func _choisir_animation(delta: float, vitesse: float) -> void:
 		nom = "marcher"
 		allure = vitesse / VITESSE_ANIM_MARCHE
 	elif not peut_bouger:
-		nom = "parler"   # pendant un dialogue
+		nom = "attendre"   # pendant un dialogue, Tom écoute (à deux, les gestes faisaient fouillis)
 	_anim.speed_scale = clampf(allure, 0.5, 1.8)
 	if _anim.current_animation != nom:
 		_lancer(nom)
 
 
 func _lancer(nom: String) -> void:
-	_anim.play(nom, FONDU)
-	if nom == "sauter":
-		_anim.seek(DEBUT_SAUT, true)
+	_anim.play(nom, 0.08 if nom == "sauter" else FONDU)
 
 
 ## Joue une action (peindre, tirer, pecher, parler) pendant « duree » secondes ;

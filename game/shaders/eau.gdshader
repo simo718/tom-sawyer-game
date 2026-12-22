@@ -8,7 +8,7 @@ render_mode unshaded;
 
 global uniform vec4 couleur_lointain;
 
-uniform vec4 couleur_profonde : source_color = vec4(0.30, 0.58, 0.86, 1.0);
+uniform vec4 couleur_profonde : source_color = vec4(0.42, 0.68, 0.85, 1.0);
 uniform vec4 couleur_rive : source_color = vec4(0.55, 0.80, 0.92, 1.0);
 uniform vec4 couleur_reflet : source_color = vec4(0.78, 0.90, 0.97, 1.0);
 // Ligne de la rive proche (z, en mètres) et largeur du dégradé.
@@ -33,7 +33,7 @@ void fragment() {
 	// Étincelles de soleil : petites touches blanches qui clignotent.
 	float e = bruit2(vec2(p.x * 1.6 - t * 0.6, p.y * 5.0 + t * 0.3));
 	float e2 = bruit2(vec2(p.x * 2.3 + t * 0.4, p.y * 7.0));
-	float etincelle = step(0.80, e * e2 * 1.7);
+	float etincelle = step(0.98, e * e2 * 1.7);
 	col = mix(col, vec3(1.0), etincelle * 0.85);
 	// Le lointain se fond dans le bleu pâle de l'horizon.
 	float dist = length(pos_monde - CAMERA_POSITION_WORLD);

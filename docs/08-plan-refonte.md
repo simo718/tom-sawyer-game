@@ -124,7 +124,63 @@ Je recommande une réponse pour chacune, mais **tu tranches**.
    retirer de la scène principale pendant la tranche.
 10. **Langue** : français seulement pour la tranche, anglais ensuite ?
 
+## 6 bis. Décisions validées (18/12/2026)
+- **n°1 Style : hybride** (dessin des personnages, couleurs et ambiance de l'anime A, lisibilité et lumière de l'image B).
+- **n°4 Personnages : essai gratuit sur Tom d'abord** (corps de base Blender, visage dessiné, 2 tours max, stop et question si < 8/10). Aucun outil payant sans nouvel accord.
+- **n°5 Tranche 1 : cour de Polly + palissade** (Tom, Huck, Polly, Ben, chien, quête de la palissade).
+- **Restent ouvertes** : n°2 (bugs), n°3 (vitesse), n°6 (rendu de secours), n°7 (périmètre), n°8 (sauvegarde GitHub), n°9 (contenu en pause), n°10 (langue).
+- **P1 faite (18/12/2026), à valider** : `docs/bible-da/bible-da.md` (palette de 29 couleurs, proportions, trait, ombrage, scène témoin `game/scenes/temoin_da.tscn`). Manquent : planche de visages (P2) et critique à l'aveugle.
+- **Prochaine étape : valider P1, puis P2 (essai Tom).**
+
 ## 7. Ce que j'ai fait / pas fait dans cette session
 - Fait : branche `refonte-audit` (depuis `test-godot-4.8`), lancements du jeu à 5 endroits, relecture du code et des docs,
   ces deux documents, une planche de comparaison locale.
 - Pas fait : aucune modification du jeu, aucun commit, aucun envoi en ligne, aucun achat de crédit.
+
+## P2 — essai gratuit sur Tom : résultat (18/12/2026)
+- Chaîne 100 % script, sans outil payant : `game/outils/blender/tom_da.py` (corps, ~18 300 triangles, couleur par zones) →
+  `dessiner_visage.py` (planche de 6 expressions) → `rig_auto.py --poids=parties` → `assembler_mixamo.py` (animations de Tom) →
+  `game/modeles/tom_da.glb`, vu dans `scenes/temoin_da.tscn` (shaders `personnage_da`, `visage_da`, `trait_da`).
+  Reconstruction : `game/outils/construire_tom_da.ps1` (Windows peut bloquer le script : lancer les étapes à la main).
+- Coût : ~85 i/s en 1600x900 dans la scène témoin (Tom + Huck + Polly en formes simples), triangles : 18 292.
+- Critique à l'aveugle : **tour 1 = 5/10, tour 2 = 5,5/10** (critère 8/10 non atteint). Défauts restants : cheveux (3,5), jonction
+  chemise/pantalon déchiquetée, bretelles, bourrelets d'épaule, peau en dégradés tachés, bouton sur le chapeau, bras raides sans mains visibles.
+- Décision n°4 (moyens de fabrication) à reposer à l'auteur.
+
+### P2 bis — Tom par Hyper3D (18/12/2026, accord de l'auteur, 1 génération payante)
+- 3 vues `references/concept/personnages/tom-{face,profil,dos}.png` → Rodin Gen-2.5-Medium (~1 min 30) → `normaliser_hyper3d.py` → `alleger_voxel.py` →
+  `preparer_ia.py --serre` → repères (`game/modeles/ia/tom-hyper3d/reperes.json`) → `rig_auto.py` → `assembler_mixamo.py --texture=tom_couleur_aplats2.png`
+  (aplats_texture.py 28 familles, détail 0,6 ; 16 familles détail 0,2 effaçait les yeux) → `game/modeles/tom_h3d.glb` (24 000 triangles).
+  Visible dans la scène témoin : `--h3d` (matériau `Materiaux.personnage_texture` du jeu).
+- Critique à l'aveugle : **5,5/10** (visage 4, chapeau 7, vêtements 7, cheveux 6,5). Reproches : yeux petits et ternes, bouche neutre, joues en taches brunes,
+  ombres cuites dans la texture, tête ~15 % trop grosse, chapeau petit, ruban absent de face. Animations (marche, course, saut, parole) propres.
+- Tour suivant (visage d'origine recopié sur la texture en aplats, jambes +6 cm, bleu plus franc) : critique **5,5/10** encore. La critique se contredit d'un tour
+  à l'autre (tête « 15 % trop grosse » puis « 25 % trop petite »), et reproche surtout le rendu « peinture » et les yeux petits. Comparaison : `docs/captures/tom-p2-comparaison.png`.
+  Reste réel : yeux petits à distance de jeu, ligne d'ombre dure qui traverse le visage en trois-quarts, texture peinte plutôt qu'en aplats, ruban du chapeau.
+- **18/12/2026 : l'auteur valide le Tom Hyper3D et le fait brancher** (`tom.gd` → `tom_h3d.glb`). P2 terminée : Tom = Hyper3D + texture en aplats, visage d'origine gardé.
+  Prochaine étape du plan : Huck, Polly, Ben, le chien (même chaîne), puis quête de la palissade.
+
+## 22/12/2026 — avancée de P4 (décor) et P5 (jeu), sans rien de payant
+- P4 : peinture projetée coupée, feuillage et écorce refaits, côté droit recomposé, ombres des personnages propres.
+- P5 : quête de Huck complète, sauvegarde automatique, menu de pause, essais automatiques (`game/outils/essais_jeu.gd`).
+- Reste en P3 : Huck, Polly, Ben et le chien par Hyper3D (vues face / profil / dos prêtes, accord de l'auteur nécessaire pour chaque génération).
+- Vu dans la rue : taches noires sur les tabliers du boulanger et de l'épicier, plus visibles que les autres défauts.
+
+Dernier tour du 22/12 : critique indépendante à 5,5/10, puis maison tournée pour montrer le pignon, fleuve dégagé au bout du chemin et piquets élargis (pas de nouvelle note). Essais quête et sauvegarde rejoués : réussis. Départ à 34,7 images/s.
+
+- **22/12/2026 : Huck refait par Hyper3D et branché** (accord de l'auteur, 1 génération). Restent en P3 : Polly, Ben, le chien (accord à demander à chaque fois).
+
+## Fait le 22/12/2026 (suite) : animations et direction artistique
+
+- Tom et Huck : squelette redressé et dix animations refaites par le calcul ; les pieds ne patinent plus (7 % mesurés).
+- Caméra, couleurs, ombres, sous-bois, ciel et bateau recalés sur l'image (`docs/captures/da-2212-comparaison.png`).
+- Vitesse au départ : 31,5 i/s, peu de marge. À gagner avant d'ajouter du décor.
+
+## Fait le 22/12/2026 (décor, second passage)
+
+- Chemin, herbe, entrée du jardin, ombres, bateau et bretelles de Tom rapprochés de l'image (`docs/captures/decor-2212-v2-comparaison.png`).
+- Vitesse au départ : 37 i/s (31 avant).
+
+## Fait le 22/12/2026 (habitants)
+
+- Tous les habitants ont des animations propres à eux (`animer_adulte.py`, `animer_habitant()`), voir CLAUDE.md.

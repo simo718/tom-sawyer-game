@@ -19,6 +19,14 @@ import bpy, sys, json, math
 from mathutils import Vector, Matrix
 
 args = sys.argv[sys.argv.index("--") + 1:]
+# --poids=parties : poids calculés par le script d'après les groupes « P_<partie> » du maillage (voir tom_da.py),
+# au lieu des poids automatiques de Blender (qui échouent sur un maillage fait de pièces séparées).
+poids_parties = "--poids=parties" in args
+# --naturel : colonne droite, épaules au centre du bras, et pose de repos = pose du modèle (bras le long du corps).
+# À utiliser avec animer_enfant.py. Sans lui, la colonne suivait le volume des cheveux et du ventre (zigzag de 44°)
+# et les bras étaient repliés à l'angle d'un autre squelette : gestes tordus (Tom et Huck, 22/12/2026).
+naturel = "--naturel" in args
+args = [a for a in args if not a.startswith("--")]
 src_modele, src_perso, src_reperes, dst = args[0], args[1], args[2], args[3]
 apercu = args[4] if len(args) > 4 else None
 reperes = json.load(open(src_reperes, encoding="utf-8"))
@@ -35,7 +43,15 @@ for pb in arm.pose.bones:
 for o in [o for o in bpy.context.scene.objects if o.type == 'MESH']:
     bpy.data.objects.remove(o, do_unlink=True)
 avant = set(bpy.context.scene.objects)
-bpy.ops.import_scene.fbx(filepath=src_perso)
+if src_perso.lower().endswith(".blend"):
+    # Maillage fabriqué dans Blender (tom_da.py) : on prend le premier objet maillage du fichier.
+    with bpy.data.libraries.load(src_perso) as (de, vers):
+        vers.objects = list(de.objects)
+    for o in vers.objects:
+        if o is not None:
+            bpy.context.scene.collection.objects.link(o)
+else:
+    bpy.ops.import_scene.fbx(filepath=src_perso)
 corps = next(o for o in bpy.context.scene.objects if o not in avant and o.type == 'MESH')
 bpy.ops.object.select_all(action='DESELECT')
 corps.select_set(True)
@@ -121,6 +137,10 @@ def axe(z, rx=0.08):
 
 for nom in ("Hips", "Spine", "Spine1", "Spine2", "Neck", "Head"):
     cible[nom] = axe(hauteur(ref(nom).z))
+if naturel:
+    y_axe = (cible["LeftFoot"].y + cible["RightFoot"].y) * 0.5 - 0.012   # bassin et tête à l'aplomb des chevilles
+    for nom in ("Hips", "Spine", "Spine1", "Spine2", "Neck", "Head"):
+        cible[nom].y = y_axe
 z_haut = max(p.z for p in pts)
 cible["HeadTop_End"] = Vector((0.0, cible["Head"].y, min(hauteur(ref("HeadTop_End").z), z_haut - 0.01)))
 for cote, s in (("Left", s_g), ("Right", -s_g)):
@@ -132,6 +152,9 @@ for cote, s in (("Left", s_g), ("Right", -s_g)):
     for nom in ("Shoulder", "Arm"):
         r = ref("Left" + nom)
         cible[cote + nom] = Vector((s * abs(r.x) * lg, cible["Spine2"].y, hauteur(r.z)))
+    if naturel:
+        b = cible[cote + "Arm"]
+        b.y = centre(b.x + s * 0.02, b.z - 0.05, rx=0.03, rz=0.03, cote=s).y
     # Coude : le repère posé à la main tombe souvent trop haut (bras « court ») ; on le met à mi-chemin
     # de l'épaule au poignet (bras et avant-bras de même longueur), recentré dans le membre.
     a, w = cible[cote + "Arm"], cible[cote + "Hand"]
@@ -227,7 +250,63 @@ bpy.ops.object.select_all(action='DESELECT')
 corps.select_set(True)
 arm.select_set(True)
 bpy.context.view_layer.objects.active = arm
-bpy.ops.object.parent_set(type='ARMATURE_AUTO')
+if poids_parties:
+    bpy.ops.object.parent_set(type='ARMATURE_NAME')
+    cote_pos = "Left" if s_g > 0 else "Right"
+    cote_neg = "Right" if s_g > 0 else "Left"
+    def os_de(*noms):
+        return [P + n for n in noms]
+    def cotes(cote, *bases):
+        return [P + cote + b for b in bases]
+    CARTE = {
+        "tete": os_de("Head", "Neck"), "cheveux": os_de("Head"), "chapeau": os_de("Head"),
+        "cou": os_de("Neck", "Head", "Spine2"),
+        "torse": os_de("Hips", "Spine", "Spine1", "Spine2", "Neck"),
+        "bassin": os_de("Hips", "Spine") + cotes("Left", "UpLeg") + cotes("Right", "UpLeg"),
+    }
+    for suf, cote in (("g", cote_pos), ("d", cote_neg)):
+        CARTE["jambe_h" + suf] = os_de("Hips") + cotes(cote, "UpLeg", "Leg")
+        CARTE["jambe_b" + suf] = cotes(cote, "UpLeg", "Leg", "Foot")
+        CARTE["pied_" + suf] = cotes(cote, "Leg", "Foot", "ToeBase")
+        CARTE["bras_" + suf] = os_de("Spine2") + cotes(cote, "Shoulder", "Arm", "ForeArm")
+        CARTE["avantbras_" + suf] = cotes(cote, "Arm", "ForeArm", "Hand")
+        CARTE["main_" + suf] = cotes(cote, "ForeArm", "Hand")
+    segs = {}
+    for b in arm.data.bones:
+        segs[b.name] = (mw @ b.head_local, mw @ b.tail_local)
+    def dist_seg(p, a, bb):
+        ab = bb - a
+        t = max(0.0, min(1.0, (p - a).dot(ab) / max(ab.dot(ab), 1e-9)))
+        return (p - (a + ab * t)).length
+    gro = {g.name: g.index for g in corps.vertex_groups}
+    for n in segs:
+        if n not in gro:
+            corps.vertex_groups.new(name=n)
+    mwc = corps.matrix_world
+    manque = 0
+    for v in corps.data.vertices:
+        parts = [g for g in v.groups if corps.vertex_groups[g.group].name.startswith("P_")]
+        if not parts:
+            manque += 1
+            continue
+        part = corps.vertex_groups[parts[0].group].name[2:]
+        os_ok = [n for n in CARTE.get(part, []) if n in segs]
+        if not os_ok:
+            manque += 1
+            continue
+        pw = mwc @ v.co
+        ws = {n: 1.0 / (dist_seg(pw, *segs[n]) + 0.04) ** 1.5 for n in os_ok}
+        # garder les 3 plus forts, enlever les poids insignifiants
+        top = sorted(ws.items(), key=lambda kv: -kv[1])[:3]
+        tot = sum(w for _, w in top)
+        for n, w in top:
+            if w / tot > 0.04:
+                corps.vertex_groups[n].add([v.index], w / tot, 'REPLACE')
+    for g in [g for g in corps.vertex_groups if g.name.startswith("P_")]:
+        corps.vertex_groups.remove(g)
+    print("POIDS (parties) : sommets sans partie reconnue", manque)
+else:
+    bpy.ops.object.parent_set(type='ARMATURE_AUTO')
 sans = sum(1 for v in corps.data.vertices if not any(g.weight > 0.01 for g in v.groups))
 print("POIDS : sommets sans os", sans, "sur", len(corps.data.vertices))
 
@@ -238,7 +317,7 @@ bpy.context.view_layer.objects.active = arm
 bpy.ops.object.mode_set(mode='POSE')
 membres = [n for n in ordre if any(k in nom_court(n) for k in ("Arm", "Hand", "UpLeg", "Leg", "Foot", "Toe"))
            and "Shoulder" not in n]
-for n in membres:
+for n in ([] if naturel else membres):
     pb = arm.pose.bones[n]
     m = pb.matrix.copy()
     rot_ref = os_ref[n]["mat"].to_3x3().normalized()

@@ -438,6 +438,94 @@ static func animer(p: Dictionary, delta: float, vitesse: float, au_sol: bool,
 		p.tete.rotation.z = lerpf(p.tete.rotation.z, tete_z, lisse)
 
 
+## Les habitants sculptés sans squelette (Collins, Muff, Joe, Ben, Amy) : la marche commune, plus une façon d'être à eux.
+## allure : "fier" (shérif, mains sur les hanches), "ivre" (Muff titube), "boude", "timide", "vif". Au repos, ils regardent
+## autour d'eux et changent de pose ; en dialogue, ils parlent avec les mains.
+static func animer_habitant(p: Dictionary, delta: float, vitesse: float, au_sol: bool, parle: bool, allure: String) -> void:
+	animer(p, delta, vitesse, au_sol)
+	var t: float = p.temps
+	if p.has("d_un_bloc"):
+		# Les enfants du chemin (un seul bloc, pour la vitesse) : ils se dandinent et sautillent par moments.
+		var saut := maxf(0.0, sin(t * 0.7) - 0.75) * 4.0
+		p.modele.rotation.z = sin(t * 1.7) * 0.035
+		p.modele.position.y = absf(sin(t * 6.0)) * 0.10 * saut
+		return
+	if not p.has("avant_bras_g") or not au_sol:
+		return
+	var lisse := 1.0 - exp(-5.0 * delta)
+	var arret := vitesse <= 0.15
+	# Tout le corps : léger balancement au repos (d'une jambe sur l'autre), franc pour Muff.
+	var penche := sin(t * 0.55) * 0.012
+	var avance := 0.0
+	if allure == "ivre":
+		penche = sin(t * 1.3) * 0.055 + sin(t * 2.1) * 0.025
+		avance = 0.05 + sin(t * 0.9) * 0.045
+	elif allure == "vif" and arret:
+		penche = sin(t * 2.4) * 0.02
+	p.modele.rotation.z = lerpf(p.modele.rotation.z, penche, lisse)
+	p.modele.rotation.x = lerpf(p.modele.rotation.x, -avance, lisse)
+	if not arret:
+		p.tete.rotation.y = lerpf(p.tete.rotation.y, 0.0, lisse)
+		p.avant_bras_g.rotation.z = lerpf(p.avant_bras_g.rotation.z, 0.0, lisse)
+		p.avant_bras_d.rotation.z = lerpf(p.avant_bras_d.rotation.z, 0.0, lisse)
+		return
+	# Regard : quelques secondes d'un côté, puis de l'autre (arrondi par une tangente hyperbolique, pas un métronome).
+	var regard := tanh(sin(t * 0.42) * 2.5) * 0.34 + sin(t * 1.1) * 0.03
+	var hoche := sin(t * 1.5) * 0.015
+	# Bras : x = vers l'avant, z = écart ; coude = pli ; rentre = avant-bras vers le ventre.
+	var bg := Vector2(0.0, 0.17)
+	var bd := Vector2(0.0, 0.17)
+	var cg := 0.35 + sin(t * 1.3) * 0.03
+	var cd := 0.35 + sin(t * 1.3 + 0.6) * 0.03
+	var rg := 0.0
+	var rd := 0.0
+	match allure:
+		"fier":
+			bg = Vector2(-0.25, 0.62)
+			cg = 1.25
+			rg = 0.95
+			if not parle:
+				bd = bg
+				cd = cg
+				rd = rg
+		"boude", "timide":
+			bg = Vector2(0.28, 0.16)
+			bd = bg
+			cg = 1.05
+			cd = 1.05
+			rg = 0.45
+			rd = 0.45
+			regard *= 0.6
+			hoche -= 0.06
+	if parle:
+		regard = sin(t * 0.9) * 0.10
+		hoche = sin(t * 4.2) * 0.05 - 0.02
+		var g1 := smoothstep(-0.2, 0.5, sin(t * 1.15))    # main droite, puis main gauche
+		var g2 := smoothstep(-0.2, 0.5, -sin(t * 1.15)) * (0.0 if allure == "fier" else 1.0)
+		var bat := sin(t * 5.5) * 0.12
+		bd = bd.lerp(Vector2(0.50, 0.30), g1)
+		cd = lerpf(cd, 1.30 + bat, g1)
+		rd = lerpf(rd, -0.15, g1)
+		bg = bg.lerp(Vector2(0.45, 0.28), g2)
+		cg = lerpf(cg, 1.20 + bat, g2)
+		rg = lerpf(rg, -0.15, g2)
+	p.tete.rotation.y = lerpf(p.tete.rotation.y, regard, lisse)
+	p.tete.rotation.x = lerpf(p.tete.rotation.x, hoche, lisse)
+	# animer() ramène déjà les bras vers le repos à chaque image : on repart de notre propre valeur, gardée à part.
+	var but := [bg.x, bg.y, cg, rg, bd.x, bd.y, cd, rd]
+	var pose: Array = p.get_or_add("pose_bras", but.duplicate())
+	for i in 8:
+		pose[i] = lerpf(pose[i], but[i], lisse)
+	p.bras_g.rotation.x = pose[0]
+	p.bras_g.rotation.z = -pose[1]
+	p.avant_bras_g.rotation.x = pose[2]
+	p.avant_bras_g.rotation.z = pose[3]
+	p.bras_d.rotation.x = pose[4]
+	p.bras_d.rotation.z = pose[5]
+	p.avant_bras_d.rotation.x = pose[6]
+	p.avant_bras_d.rotation.z = -pose[7]
+
+
 # --------------------------------------------------------------------------
 # Ombre en tache sous les pieds
 # --------------------------------------------------------------------------

@@ -39,7 +39,7 @@ static func personnage_texture(tex: Texture2D, ligne := 0.016, couleur_ligne := 
 	m.set_shader_parameter("lumiere_personnage", true)
 	if m.next_pass:
 		# « ligne » en mètres d'avant -> pixels à l'écran (0.024 -> ~2,6 px en 1080p).
-		m.next_pass.set_shader_parameter("trait_ecran", ligne * 110.0)
+		m.next_pass.set_shader_parameter("trait_ecran", ligne * 80.0)
 	return m
 
 

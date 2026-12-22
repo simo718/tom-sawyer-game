@@ -45,7 +45,7 @@ static func _quai(c) -> void:
 	for seg in [Vector2(QUAI_X0, o.x), Vector2(o.y, QUAI_X1)]:
 		var l: float = seg.y - seg.x
 		c._boite(g, Vector3(l, 0.8, 0.9), Vector3((seg.x + seg.y) * 0.5, 0.3, zr + 0.2), pierre)
-		c._boite(g, Vector3(l, 0.12, 1.1), Vector3((seg.x + seg.y) * 0.5, 0.72, zr + 0.2), sombre)  # dalle de couronnement
+		c._boite(g, Vector3(l, 0.12, 1.1), Vector3((seg.x + seg.y) * 0.5, 0.72, zr + 0.2), c.m.sable)  # dalle de couronnement
 		# Joints : lignes verticales sombres espacées irrégulièrement.
 		var x: float = seg.x + 0.6
 		var rng := RandomNumberGenerator.new()

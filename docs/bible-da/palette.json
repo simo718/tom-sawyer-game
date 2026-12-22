@@ -1,0 +1,219 @@
+[
+ {
+  "famille": "Personnages",
+  "nom": "peau",
+  "clair": "#F9CFAE",
+  "ombre": "#E0A68E",
+  "origine": "cho : doc DA #FAC9A1, ombre mes. #CC8E7B | retouché au tour 2 de P2 (critique)"
+ },
+ {
+  "famille": "Personnages",
+  "nom": "joues",
+  "clair": "#EE7D72",
+  "ombre": "#C9605A",
+  "origine": "cho : anime #F08075, mes. #B0594C (scène sombre)"
+ },
+ {
+  "famille": "Personnages",
+  "nom": "cheveux Tom (roux)",
+  "clair": "#A65A2E",
+  "ombre": "#5E3224",
+  "origine": "ombre mes. #472826 ; clair entre anime #78361F et image | retouché au tour 2 de P2 (critique)"
+ },
+ {
+  "famille": "Personnages",
+  "nom": "cheveux Huck",
+  "clair": "#4A3226",
+  "ombre": "#2A1D1F",
+  "origine": "cho"
+ },
+ {
+  "famille": "Personnages",
+  "nom": "chemise Tom",
+  "clair": "#F2E0A2",
+  "ombre": "#C8AE78",
+  "origine": "ombre mes. #AF7E57 ; clair entre couverture #E0D4AD et image | retouché au tour 2 de P2 (critique)"
+ },
+ {
+  "famille": "Personnages",
+  "nom": "pantalon Tom",
+  "clair": "#2F4A8A",
+  "ombre": "#1B2A55",
+  "origine": "ombre mes. #17275A ; clair doc #263DA3 / couverture #45418C | retouché au tour 2 de P2 (critique)"
+ },
+ {
+  "famille": "Personnages",
+  "nom": "chapeau de paille",
+  "clair": "#E2AE38",
+  "ombre": "#B98528",
+  "origine": "cho : jaune de l'image cible | retouché au tour 2 de P2 (critique)"
+ },
+ {
+  "famille": "Personnages",
+  "nom": "ruban du chapeau",
+  "clair": "#8B5230",
+  "ombre": "#4A2E22",
+  "origine": "cho : ruban brun de l'image cible"
+ },
+ {
+  "famille": "Personnages",
+  "nom": "ongles et dents",
+  "clair": "#FBF3E6",
+  "ombre": "#D9CBD0",
+  "origine": "cho"
+ },
+ {
+  "famille": "Personnages",
+  "nom": "chemise Huck",
+  "clair": "#A63A48",
+  "ombre": "#702541",
+  "origine": "ombre mes. #702541"
+ },
+ {
+  "famille": "Personnages",
+  "nom": "salopette Huck",
+  "clair": "#7A6232",
+  "ombre": "#4A4030",
+  "origine": "ombre mes. #4A4030"
+ },
+ {
+  "famille": "Personnages",
+  "nom": "chapeau Huck",
+  "clair": "#7B5C57",
+  "ombre": "#504053",
+  "origine": "ombre mes. #504053"
+ },
+ {
+  "famille": "Personnages",
+  "nom": "robe Polly",
+  "clair": "#2F5F93",
+  "ombre": "#1E3D5D",
+  "origine": "ombre mes. #1E3D5D"
+ },
+ {
+  "famille": "Personnages",
+  "nom": "tablier Polly",
+  "clair": "#B99A7C",
+  "ombre": "#8F755F",
+  "origine": "ombre mes. #8F755F"
+ },
+ {
+  "famille": "Personnages",
+  "nom": "pelage du chien",
+  "clair": "#F1E9DA",
+  "ombre": "#C9C3D6",
+  "origine": "cho : image cible"
+ },
+ {
+  "famille": "Nature",
+  "nom": "herbe",
+  "clair": "#6FB058",
+  "ombre": "#49704F",
+  "origine": "mes. #61A65A / #7AA656 ; ombre mes. #49704F"
+ },
+ {
+  "famille": "Nature",
+  "nom": "feuillage",
+  "clair": "#77A858",
+  "ombre": "#466851",
+  "origine": "mes. #77A858 / #466851 ; reflets #BDD670"
+ },
+ {
+  "famille": "Nature",
+  "nom": "tronc",
+  "clair": "#6F6A70",
+  "ombre": "#393C47",
+  "origine": "mes. #677762 / #393C47 ; violacé (doc DA)"
+ },
+ {
+  "famille": "Nature",
+  "nom": "chemin de terre",
+  "clair": "#D9B87E",
+  "ombre": "#A98F86",
+  "origine": "cho : sable de l'image ; ombre taupe du doc DA"
+ },
+ {
+  "famille": "Nature",
+  "nom": "eau du fleuve",
+  "clair": "#6FA8D6",
+  "ombre": "#4F79A8",
+  "origine": "cho"
+ },
+ {
+  "famille": "Ciel",
+  "nom": "ciel haut",
+  "clair": "#4188EC",
+  "ombre": "#4188EC",
+  "origine": "mes. #4188EC (anime)"
+ },
+ {
+  "famille": "Ciel",
+  "nom": "ciel horizon",
+  "clair": "#CDE3E7",
+  "ombre": "#CDE3E7",
+  "origine": "mes. #CDE3E7"
+ },
+ {
+  "famille": "Ciel",
+  "nom": "nuage",
+  "clair": "#F4F6FA",
+  "ombre": "#C9D4EC",
+  "origine": "cho"
+ },
+ {
+  "famille": "Bâtiments",
+  "nom": "planches de la maison",
+  "clair": "#A19E7D",
+  "ombre": "#6F6585",
+  "origine": "clair mesuré sur l'image cible ; ombre entre mes. #5C4C64 et le clair"
+ },
+ {
+  "famille": "Bâtiments",
+  "nom": "toit",
+  "clair": "#7E6258",
+  "ombre": "#4E3D4A",
+  "origine": "cho : couverture #846B7F + image #80614F"
+ },
+ {
+  "famille": "Bâtiments",
+  "nom": "volets olive",
+  "clair": "#918A4D",
+  "ombre": "#5A5A3A",
+  "origine": "image cible"
+ },
+ {
+  "famille": "Bâtiments",
+  "nom": "boiseries / palissade blanche",
+  "clair": "#F2F0E2",
+  "ombre": "#B9B8D2",
+  "origine": "mes. couverture #D2CEE4 (lumière) ; ombre lavande"
+ },
+ {
+  "famille": "Bâtiments",
+  "nom": "planches de clôture (bois)",
+  "clair": "#C9B49C",
+  "ombre": "#8E7B8C",
+  "origine": "mes. #C1AC9D"
+ },
+ {
+  "famille": "Bâtiments",
+  "nom": "brique",
+  "clair": "#A85742",
+  "ombre": "#6F3A3A",
+  "origine": "doc DA"
+ },
+ {
+  "famille": "Traits",
+  "nom": "trait extérieur",
+  "clair": "#2A1A18",
+  "ombre": "#2A1A18",
+  "origine": "cho : brun très foncé (jamais noir pur)"
+ },
+ {
+  "famille": "Traits",
+  "nom": "trait intérieur",
+  "clair": "#4A302A",
+  "ombre": "#4A302A",
+  "origine": "cho : plus clair et plus fin"
+ }
+]

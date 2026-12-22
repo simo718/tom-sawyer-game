@@ -1,7 +1,7 @@
 // Végétation dessinée comme sur l'image de gameplay.
 // Chaque « carte » est un petit carré plat toujours tourné vers la caméra,
 // sur lequel on dessine (sans image, par calcul) :
-//   forme 0 : un paquet de feuilles (bord dentelé, trait foncé, dessous dans l'ombre) ;
+//   forme 0 : un paquet de feuilles (petites feuilles pointues lues dans une image, dessous dans l'ombre) ;
 //   forme 1 : une touffe d'herbe haute (brins pointus, reste debout) ;
 //   forme 2 : une petite fleur à cinq pétales ;
 //   forme 3 : un gros nuage (cumulus) peint dans le ciel.
@@ -10,6 +10,7 @@
 //   UV2 = coin (-1 ou 1), COLOR.r = graine (hasard), COLOR.g = nuance, COLOR.b = taille / 4.
 shader_type spatial;
 render_mode cull_disabled;
+// PAS de stencil_mode ici : Godot ne trie plus la profondeur d'avance pour ces matériaux (29 -> 62 ms par image, 22/12/2026).
 
 #include "res://shaders/bruit.gdshaderinc"
 #include "res://shaders/ombre_portee.gdshaderinc"
@@ -37,6 +38,12 @@ uniform float brume_debut = 25.0;
 uniform float brume_fin = 160.0;
 // Le trait s'efface au loin (sinon les arbres lointains deviennent tout noirs).
 uniform float trait_fin_distance = 45.0;
+
+// Paquets de feuilles (forme 0) dessinés d'avance par outils/dessiner_feuilles.py.
+// rangee_feuilles : 0 = petites feuilles (arbres), 1 = moyennes (buissons), 2 = grandes (plantes basses).
+uniform sampler2D feuilles_forme : filter_linear_mipmap, repeat_disable;
+uniform sampler2D feuilles_encre : filter_linear_mipmap, repeat_disable;
+uniform int rangee_feuilles = 0;
 
 varying vec3 pos_monde;
 varying vec3 normale_monde;
@@ -80,21 +87,58 @@ float effacer_trait(float d) {
 void fragment() {
 	vec3 col;
 	float dist = length(pos_monde - CAMERA_POSITION_WORLD);
+	// Un buisson collé à la caméra devient transparent (pointillé) : il ne cache plus Tom.
+	if (dist < 2.4 && hash2(floor(FRAGCOORD.xy * 0.5)) > smoothstep(1.3, 2.4, dist)) {
+		discard;
+	}
 	vec3 soleil = normalize(direction_soleil);
 	vec4 pp = recevoir_projection ? projection_peinte(pos_monde) : vec4(0.0);
+
+	// --- Paquet de feuilles (forme 0) : de vraies petites feuilles pointues, qui se recouvrent.
+	// Calculé une seule fois ; la boucle plus bas n'en tire que les deux couleurs (soleil / ombre portée).
+	float f_ndl = 0.0;      // lumière reçue par la feuille
+	float f_encre = 0.0;    // trait d'encre
+	float f_fond = 0.0;     // creux sombre entre les feuilles
+	float f_nerf = 0.0;     // bord et nervure des feuilles
+	float f_hasard = 0.5;   // nuance propre à la feuille
+	if (forme == 0) {
+		// Le dessin est déjà fait (outils/dessiner_feuilles.py) : 4 paquets différents, retournés une fois sur deux.
+		float tirage = floor(graine * 7.999);
+		float miroir = tirage >= 4.0 ? -1.0 : 1.0;
+		vec2 uv = vec2(mod(tirage, 4.0) + coin.x * miroir * 0.5 + 0.5, float(rangee_feuilles) + 0.5 - coin.y * 0.5) / vec2(4.0, 3.0);
+		vec4 forme_f = texture(feuilles_forme, uv);
+		if (forme_f.a < 0.5) {
+			discard;
+		}
+		vec3 traits = texture(feuilles_encre, uv).rgb;
+		vec2 centre_f = (forme_f.rg * 2.0 - 1.0) * vec2(miroir, 1.0);
+		float hasard = forme_f.b;
+		// Le détail des feuilles s'efface quand elles deviennent plus petites que quelques pixels.
+		float px = fwidth(coin.x) * (4.5 - float(rangee_feuilles));
+		float detail = 1.0 - smoothstep(0.12, 0.40, px);
+		f_fond = traits.b * detail;
+		f_hasard = mix(0.5, hasard, detail);
+		vec3 n = normalize(normale_monde + (INV_VIEW_MATRIX[0].xyz * centre_f.x + INV_VIEW_MATRIX[1].xyz * centre_f.y) * 0.8);
+		f_ndl = dot(n, soleil) + (nuance - 0.5) * 0.3 + (hasard - 0.5) * 0.55 * detail
+			- 0.45 * smoothstep(0.05, -0.75, centre_f.y);
+		f_nerf = traits.g * detail;
+		// Trait d'encre : franc sur la silhouette de l'arbre, léger à l'intérieur (sinon « choux-fleurs »).
+		vec3 regard = normalize(CAMERA_POSITION_WORLD - pos_monde);
+		float silhouette = 1.0 - smoothstep(0.05, 0.6, dot(normalize(normale_monde), regard));
+		f_encre = traits.r * mix(0.22, 0.9, silhouette) * effacer_trait(dist);
+	}
+
 	for (int k = 0; k < 2; k++) {
 		float ombre_k = float(k);
 		if (forme == 1) {
-			// --- Touffe d'herbe : 6 à 7 brins pointus de hauteurs différentes ---
+			// --- Touffe d'herbe : une dizaine de brins fins de hauteurs différentes ---
 			float v = coin.y * 0.5 + 0.5;  // 0 = pied, 1 = haut
-			float x = coin.x * 3.2 + graine * 17.0;
-			// Les brins penchent un peu, chacun de son côté.
-			float id0 = floor(x);
-			x += (hash2(vec2(id0, 3.0)) - 0.5) * v * 0.8;
+			// La touffe s'ouvre en éventail : les brins partent du pied et se courbent vers l'extérieur.
+			float x = coin.x / (0.55 + 0.45 * v * v) * 5.0 + graine * 17.0;
 			float id = floor(x);
 			float f = fract(x);
-			float haut = mix(0.45, 1.0, hash2(vec2(id, 7.0))) * (1.0 - smoothstep(0.75, 1.0, abs(coin.x)));
-			float bord = haut * (1.0 - pow(abs(f * 2.0 - 1.0), 1.4));
+			float haut = mix(0.35, 1.0, hash2(vec2(id, 7.0))) * (1.0 - 0.75 * coin.x * coin.x) * step(abs(coin.x), 0.55 + 0.45 * v * v);
+			float bord = haut * (1.0 - pow(abs(f * 2.0 - 1.0), 1.8));
 			float dedans = bord - v;
 			if (dedans < 0.0) {
 				discard;
@@ -151,36 +195,16 @@ void fragment() {
 			float w = fwidth(r) * 1.2;
 			col = mix(col, couleur_trait.rgb, (1.0 - smoothstep(w * 0.5, w, rayon - r)) * 0.7 * effacer_trait(dist));
 		} else {
-			// --- Paquet de feuilles : bord dentelé ---
-			vec2 p = coin;
-			float r = length(p);
-			float a = atan(p.y, p.x);
-			float s = graine * 40.0;
-			float rayon = 0.72 + 0.09 * sin(a * 3.0 + s) + 0.06 * sin(a * 7.0 + s * 1.7)
-				+ 0.07 * abs(sin(a * 13.0 + s * 0.3));
-			if (r > rayon) {
-				discard;
-			}
-			// Le paquet est bombé : on penche la normale selon la position sur la carte.
-			vec3 droite = INV_VIEW_MATRIX[0].xyz;
-			vec3 haut = INV_VIEW_MATRIX[1].xyz;
-			vec3 n = normalize(normale_monde + (droite * p.x + haut * p.y) * 0.8);
-			float ndl = dot(n, soleil) + (nuance - 0.5) * 0.35;
-			float l = smoothstep(-0.08, 0.08, ndl);
-			// Ombre portée par le reste de l'arbre (et les autres arbres).
+			// --- Paquet de feuilles (préparé avant la boucle) ---
+			float l = smoothstep(-0.06, 0.06, f_ndl);
 			l *= 1.0 - max(ombre_portee(pos_monde + normale_monde * 0.35, 0.35), ombre_k);
-			// Le dessous de chaque paquet est dans l'ombre (croissant sombre).
-			float creux = smoothstep(rayon * 0.78, rayon * 0.9, length(p - vec2(0.0, 0.32))) * step(p.y, 0.15);
-			l *= 1.0 - creux * 0.75;
 			col = mix(couleur_ombre.rgb, couleur_lumiere.rgb, l);
 			col *= 1.0 + (nuance - 0.5) * 0.16;
-			col = mix(col, couleur_reflet.rgb, smoothstep(0.45, 0.85, ndl) * l * 0.75);
-			float w = fwidth(r) * 2.4;
-			float trait = 1.0 - smoothstep(w * 0.5, w, rayon - r);
-			// Quelques coups de plume à l'intérieur du paquet (nervures de feuilles), surtout vers le bas.
-			float plume = smoothstep(0.93, 1.0, sin(a * 11.0 + s) * 0.5 + 0.5) * smoothstep(rayon * 0.35, rayon * 0.8, r)
-				* smoothstep(rayon * 0.97, rayon * 0.82, r) * mix(0.35, 0.8, 1.0 - l);
-			col = mix(col, couleur_trait.rgb, max(trait * 0.92, plume * 0.55) * effacer_trait(dist));
+			// Dans l'ombre aussi, deux verts : les feuilles du dessus restent un peu plus claires.
+			col *= 1.0 + (1.0 - l) * (0.28 * smoothstep(0.1, 0.5, f_ndl) + (f_hasard - 0.5) * 0.55);
+			col = mix(col, couleur_reflet.rgb, smoothstep(0.55, 0.75, f_ndl) * l * 0.7);
+			col = mix(col, couleur_ombre.rgb * 0.72, f_fond);
+			col = mix(col, couleur_trait.rgb, max(f_encre, f_nerf * 0.30));
 		}
 		col = brume(col, dist) * couleur_soleil.rgb;
 		GARDER_COULEUR(k, mix(col, pp.rgb, pp.a))

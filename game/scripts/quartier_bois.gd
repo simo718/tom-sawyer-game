@@ -14,17 +14,29 @@ const RAYON := Vector2(30.0, 22.0)
 const CLAIRIERE := Vector2(52.0, -7.0)
 const R_CLAIRIERE := 8.0
 ## L'arbre de la cabane (au bord du fleuve).
-const ARBRE_CABANE := Vector2(60.0, -19.0)
+## (22/12/2026 : déplacé de x = 60 à x = 73, il poussait À TRAVERS l'entrepôt du débarcadère.)
+const ARBRE_CABANE := Vector2(73.0, -19.0)
 ## Le sentier qui part du chemin du fleuve.
 const SENTIER := [Vector2(17.0, -15.5), Vector2(28.0, -15.0), Vector2(38.0, -12.5), Vector2(47.0, -9.0)]
+## De la clairière à la cabane.
+const SENTIER_CABANE := [Vector2(58.0, -9.0), Vector2(65.0, -11.5), Vector2(71.5, -15.5)]
 
 
 static func construire(c) -> void:
 	var g: StaticBody3D = c._groupe("Bois", Vector3.ZERO, 0.0)
 	Relief.route(c, g, SENTIER, 1.8)
+	Relief.route(c, g, SENTIER_CABANE, 1.3)
 	_arbres(c, g)
 	_clairiere(c, g)
 	_cabane(c, g)
+
+
+static func _sur_sentier(p: Vector2, marge: float) -> bool:
+	for sentier in [SENTIER, SENTIER_CABANE]:
+		for k in sentier.size() - 1:
+			if Geometry2D.get_closest_point_to_segment(p, sentier[k], sentier[k + 1]).distance_to(p) < marge:
+				return true
+	return false
 
 
 static func _arbres(c, g: StaticBody3D) -> void:
@@ -42,13 +54,7 @@ static func _arbres(c, g: StaticBody3D) -> void:
 		if p.x < 31.0 or p.y < -22.0:
 			continue
 		# Pas sur le sentier.
-		var sur_sentier := false
-		for k in SENTIER.size() - 1:
-			var a: Vector2 = SENTIER[k]
-			var b: Vector2 = SENTIER[k + 1]
-			if Geometry2D.get_closest_point_to_segment(p, a, b).distance_to(p) < 2.2:
-				sur_sentier = true
-		if sur_sentier:
+		if _sur_sentier(p, 2.2):
 			continue
 		var trop_pres := false
 		for q in pris:
@@ -67,7 +73,7 @@ static func _arbres(c, g: StaticBody3D) -> void:
 		var ang := rng.randf() * TAU
 		var r := sqrt(rng.randf())
 		var p := CENTRE + Vector2(cos(ang) * RAYON.x, sin(ang) * RAYON.y) * r
-		if p.distance_to(CLAIRIERE) < R_CLAIRIERE - 1.0 or p.x < 31.0 or p.y < -23.0:
+		if p.distance_to(CLAIRIERE) < R_CLAIRIERE - 1.0 or p.x < 31.0 or p.y < -23.0 or _sur_sentier(p, 1.6):
 			continue
 		c._buisson(g, Vector3(p.x, 0, p.y), rng.randf_range(0.6, 1.1))
 

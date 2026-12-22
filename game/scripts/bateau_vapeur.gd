@@ -17,13 +17,13 @@ var _fumee_sombre: Material
 var _fumee_claire: Material
 
 const BLANC := Color(0.96, 0.95, 0.91)
-const ROUGE := Color(0.70, 0.22, 0.16)
+const ROUGE := Color(0.52, 0.20, 0.18)
 const NOIR := Color(0.16, 0.13, 0.14)
 const TOIT := Color(0.55, 0.40, 0.36)
 const FUMEE := Color(0.27, 0.26, 0.29)
 const COQUE := Color(0.21, 0.17, 0.17)   # coque sombre, ponts blancs (image de gameplay)
 ## Peu de brume : on doit bien reconnaître le bateau, même loin.
-const BRUME := 0.1
+const BRUME := 0.2
 
 
 func _ready() -> void:
@@ -39,13 +39,13 @@ func _ready() -> void:
 	add_child(corps)
 	# Le bateau avance vers +X (sa proue est du côté +X).
 	# Coque basse avec une proue en pointe.
-	_boite(corps, Vector3(16, 1.2, 4.2), Vector3(0, 0.4, 0), coque)
+	_boite(corps, Vector3(16, 1.8, 4.4), Vector3(0, 0.85, 0), coque)
 	var proue := PrismMesh.new()
 	proue.size = Vector3(4.2, 3.0, 1.2)
 	_mesh(corps, proue, coque, Vector3(9.5, 0.4, 0))
 	# Triangle couché à plat, pointe vers l'avant (+X), largeur le long de Z.
 	corps.get_child(-1).basis = Basis(Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(0, 1, 0))
-	_boite(corps, Vector3(16.2, 0.18, 4.3), Vector3(0, 1.05, 0), rouge)
+	_boite(corps, Vector3(16.2, 0.18, 4.5), Vector3(0, 1.8, 0), rouge)
 	# Premier pont (salle des machines) et ses fenêtres.
 	_boite(corps, Vector3(13, 2.0, 3.6), Vector3(-0.5, 2.1, 0), blanc)
 	for i in 9:
@@ -68,8 +68,8 @@ func _ready() -> void:
 		_boite(corps, Vector3(1.2, 0.5, 0.05), Vector3(1.5, 5.8, s * 1.01), vitre)
 	# Deux hautes cheminées noires, côte à côte, avec leur couronne.
 	for s in [-1.0, 1.0]:
-		_cylindre(corps, 0.35, 0.35, 6.5, Vector3(4.6, 7.6, s * 0.9), noir)
-		_cylindre(corps, 0.55, 0.38, 0.5, Vector3(4.6, 11.0, s * 0.9), noir)
+		_cylindre(corps, 0.35, 0.35, 4.0, Vector3(4.6, 6.6, s * 0.9), noir)
+		_cylindre(corps, 0.55, 0.38, 0.5, Vector3(4.6, 8.7, s * 0.9), noir)
 	# Grande roue à aubes à l'arrière.
 	_roue = Node3D.new()
 	_roue.position = Vector3(-9.2, 1.6, 0)
@@ -110,7 +110,7 @@ func _process(delta: float) -> void:
 		var f := _fumees[i]
 		var k := fmod(_temps * 0.09 + i / float(_fumees.size()), 1.0)
 		var cote := -0.9 if i % 2 == 0 else 0.9
-		f.position = Vector3(4.6 - k * k * 15.0, 11.7 + sqrt(k) * 6.5 + sin(k * 9.0 + i) * 0.25, cote * (1.0 - k) + sin(i * 1.7) * k * 0.8)
+		f.position = Vector3(4.6 - k * k * 15.0, 9.3 + sqrt(k) * 6.5 + sin(k * 9.0 + i) * 0.25, cote * (1.0 - k) + sin(i * 1.7) * k * 0.8)
 		f.scale = Vector3.ONE * (0.45 + k * 1.6) * (1.0 - smoothstep(0.85, 1.0, k))
 		f.material_override = _fumee_sombre if k < 0.45 else _fumee_claire
 

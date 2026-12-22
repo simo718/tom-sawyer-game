@@ -28,6 +28,8 @@ var tom: Node3D
 var monde: Node3D  # la cour (pour les arbres, constantes du chemin...)
 var niveau := 6
 var quetes: Array = []  # [{texte, optionnel, fini}]
+## Lieu de l'étape en cours (x, z du monde), montré par une étoile sur la carte ; null = aucun.
+var objectif = null
 var outil := 0
 ## Invite au-dessus d'un personnage ou d'un objet : {texte, position (Vector3)} ou vide.
 var invite := {}
@@ -74,11 +76,17 @@ func _ready() -> void:
 
 func _systeme(graisse: int) -> Font:
 	var f := SystemFont.new()
-	# Polices étroites et grasses, comme sur l'image (présentes sur macOS).
-	f.font_names = PackedStringArray(["Avenir Next Condensed", "Arial Narrow", "Helvetica Neue", "Arial"])
+	# Polices étroites et grasses, comme sur l'image : Bahnschrift est fournie avec Windows 10 et 11, Avenir avec macOS.
+	f.font_names = PackedStringArray(["Bahnschrift", "Avenir Next Condensed", "Arial Narrow", "Helvetica Neue", "Arial"])
 	f.font_weight = graisse
 	f.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
-	return f
+	if not "Bahnschrift" in OS.get_system_fonts():
+		return f
+	# Bahnschrift contient toutes les largeurs et graisses : on demande la version étroite et grasse.
+	var v := FontVariation.new()
+	v.base_font = f
+	v.variation_opentype = {"wght": mini(graisse, 700), "wdth": 80}
+	return v
 
 
 ## Petit message temporaire en haut au centre (« Palissade repeinte ! »...).
@@ -102,6 +110,7 @@ func _process(delta: float) -> void:
 	for n in pnjs:
 		if is_instance_valid(n):
 			sig_carte.append((n.global_position * Vector3(1, 0, 1)).snapped(Vector3.ONE * 0.3))
+	sig_carte.append(objectif)
 	_maj("carte", sig_carte)
 	_maj("outils", [ecran, outil, manette])
 	# L'invite suit le personnage à l'écran : redessinée tant qu'elle est affichée.
@@ -218,7 +227,7 @@ const ECHELLE_CARTE := 1.15  # pixels par mètre (vue large, comme la carte de l
 ## Le fond de la carte (herbe, fleuve, rues, maisons, arbres) ne bouge pas : on le dessine
 ## UNE SEULE FOIS dans une image, puis on montre seulement le morceau autour de Tom.
 ## (Le redessiner à chaque pas coûtait ~23 ms par image sur le PC : 30 images/s au lieu de 100.)
-const CARTE_MONDE := Rect2(-135, -100, 225, 200)  # zone du monde couverte (x, z), en mètres
+const CARTE_MONDE := Rect2(-135, -100, 275, 200)  # zone du monde couverte (x, z), en mètres
 const CARTE_FINESSE := 2.5  # pixels de l'image par pixel affiché
 var _fond_carte: SubViewport
 
@@ -494,6 +503,16 @@ func _dessiner_carte(ecran: Vector2) -> void:
 			if p.distance_to(c) < r - 4:
 				_ci.draw_circle(p, 3.0, Color(0.98, 0.85, 0.35))
 				_ci.draw_arc(p, 3.0, 0, TAU, 10, ENCRE, 1.0)
+	# L'objectif : une étoile dorée, retenue au bord du cercle quand le lieu est plus loin que la carte.
+	if objectif is Vector2:
+		var po := _monde_vers_ecran(objectif - t) * ECHELLE_CARTE
+		po = c + po.limit_length(r - 9.0)
+		var etoile := PackedVector2Array()
+		for k in 10:
+			etoile.append(po + Vector2.from_angle(TAU * k / 10.0 - PI * 0.5) * (10.0 if k % 2 == 0 else 4.4))
+		_ci.draw_colored_polygon(etoile, Color(1.0, 0.80, 0.22))
+		etoile.append(etoile[0])
+		_ci.draw_polyline(etoile, Color(0.45, 0.20, 0.05), 1.6, true)
 	# Tom : flèche orange au centre, tournée dans sa direction.
 	var d: Vector3 = tom.direction_regard()
 	var avant := _monde_vers_ecran(Vector2(d.x, d.z)).normalized()

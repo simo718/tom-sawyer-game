@@ -308,3 +308,17 @@ Trois générations (Gen-2.5-Medium, 3 vues chacune), ~2 min. Même chaîne que 
 
 Restes : « parler » déchire le tablier du boulanger et de l'épicier (d'où `sans_parler`), taches noires de cuisson sur les côtés
 des tabliers (présentes aussi sans `--serre`), Pat pas encore en aplats.
+
+## Huck par Hyper3D (22/12/2026)
+
+`rodin_generate` par défaut avec `huck-{face,profil,dos}.png` (~2 min 30), fichier `base_basic_shaded.glb` → `game/modeles/ia/huck-hyper3d.glb`, puis dans
+`game/modeles/ia/huck-hyper3d/` : `normaliser_hyper3d.py` → `alleger_voxel.py` → `preparer_ia.py --serre` → `allonger_jambes.py` (0.41 0.06) →
+`rig_auto.py` (`tom-squelette.fbx`, `reperes-long.json`) ; texture : `aplats_texture.py` (20 0.25) + `uv_tete.py` → `finir_texture_huck.py` ;
+enfin `assembler_mixamo.py huck-long-squelette.blend tom-anims huck_h3d.glb --texture=huck_couleur_final.png` et `godot --headless --path . --import`.
+
+## Animer un enfant par le calcul (22/12/2026)
+
+Les captures de mouvement d'adultes (Mixamo) allaient mal à Tom et Huck : genoux pliés, bras tordus, saut de grenouille.
+`rig_auto.py --naturel` pose maintenant un squelette droit, puis `animer_enfant.py` fabrique toutes les animations par le calcul.
+Pour changer un geste, on change des angles dans ce script (par exemple `parler`), on relance, puis on réimporte dans Godot.
+Contrôle obligatoire en mouvement, dans le jeu : `--essai=film` et `--essai=pieds`.
