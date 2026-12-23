@@ -112,6 +112,9 @@ func _process(delta: float) -> void:
 			sig_carte.append((n.global_position * Vector3(1, 0, 1)).snapped(Vector3.ONE * 0.3))
 	sig_carte.append(objectif)
 	_maj("carte", sig_carte)
+	# Pendant un dialogue, la carte et les outils laissent la place aux personnages.
+	for nom in ["carte", "outils"]:
+		_couches[nom].visible = dialogue.is_empty()
 	_maj("outils", [ecran, outil, manette])
 	# L'invite suit le personnage à l'écran : redessinée tant qu'elle est affichée.
 	_maj("invite", [ecran, invite, Time.get_ticks_msec()] if not invite.is_empty() else [ecran, dialogue.is_empty()])
@@ -161,7 +164,14 @@ func _couche_message(ci: CanvasItem) -> void:
 	if _message_temps > 0.0:
 		var ecran := get_viewport_rect().size
 		var a := clampf(_message_temps / 0.4, 0.0, 1.0)
-		_texte(_message, Vector2(ecran.x * 0.5, 150), 26, Color(CREME, a), HORIZONTAL_ALIGNMENT_CENTER, _police_titre, 7)
+		var lignes := _message.split("\n")
+		# Bande sombre derrière : lisible sur les nuages comme sur les feuilles.
+		var large := 0.0
+		for i in lignes.size():
+			large = maxf(large, _police_titre.get_string_size(lignes[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 26 if i == 0 else 22).x)
+		_rect_arrondi(Rect2(ecran.x * 0.5 - large * 0.5 - 24, 116, large + 48, 14 + 34 * lignes.size()), Color(BOIS_FONCE, 0.62 * a), 16)
+		for i in lignes.size():
+			_texte(lignes[i], Vector2(ecran.x * 0.5, 150 + 34 * i), 26 if i == 0 else 22, Color(CREME if i == 0 else OR, a), HORIZONTAL_ALIGNMENT_CENTER, _police_titre, 7)
 
 
 # --------------------------------------------------------------------------
@@ -200,6 +210,11 @@ func _barre(r: Rect2, valeur: float, clair: Color, fonce: Color) -> void:
 func _dessiner_quetes(ecran: Vector2) -> void:
 	var x := ecran.x - 290
 	var y := 52.0
+	# Voile sombre léger : le texte blanc reste lisible sur les nuages.
+	var nb := 0
+	for q in quetes:
+		nb += q.texte.split("\n").size()
+	_rect_arrondi(Rect2(x - 18, y - 30, 296, 52 + nb * 25 + quetes.size() * 2), Color(BOIS_FONCE, 0.34), 14)
 	_texte("QUÊTES ACTIVES :", Vector2(x, y), 25, OR, HORIZONTAL_ALIGNMENT_LEFT, _police_titre, 6)
 	_ci.draw_line(Vector2(x - 6, y + 9), Vector2(ecran.x - 18, y + 9), Color(OR, 0.7), 1.5)
 	y += 33
@@ -637,7 +652,9 @@ func _dessiner_dialogue(ecran: Vector2) -> void:
 		return
 	var l := minf(760.0, ecran.x - 620)
 	l = maxf(l, 520.0)
-	var r := Rect2((ecran.x - l) * 0.5, ecran.y - 168, l, 128)
+	var reponses: Array = dialogue.get("reponses", [])
+	var h := 128.0 if reponses.is_empty() else 74.0 + 38.0 * reponses.size()
+	var r := Rect2((ecran.x - l) * 0.5, ecran.y - 40 - h, l, h)
 	_rect_arrondi(r.grow(4), BOIS_FONCE, 18)
 	_rect_arrondi(r, Color(0.95, 0.90, 0.76), 15)
 	_rect_arrondi(r.grow(-6), Color(0.98, 0.95, 0.85), 12)
@@ -650,6 +667,18 @@ func _dessiner_dialogue(ecran: Vector2) -> void:
 	_texte(nom, cartouche.position + Vector2(14, 25), 22, CREME, HORIZONTAL_ALIGNMENT_LEFT, _police_titre, 4)
 	_ci.draw_multiline_string(_police, r.position + Vector2(26, 50), dialogue.texte, HORIZONTAL_ALIGNMENT_LEFT,
 		r.size.x - 52, 21, 3, Color(0.22, 0.14, 0.09))
+	# Une question : les réponses en dessous, celle qu'on va choisir surlignée.
+	for i in reponses.size():
+		var ligne := Rect2(r.position + Vector2(22, 64 + 38 * i), Vector2(r.size.x - 44, 33))
+		var choisie: bool = i == int(dialogue.get("choisie", 0))
+		if choisie:
+			_rect_arrondi(ligne, BOIS_CLAIR, 9)
+		_texte(reponses[i], ligne.position + Vector2(18, 23), 20, CREME if choisie else Color(0.36, 0.24, 0.15),
+			HORIZONTAL_ALIGNMENT_LEFT, _police, 4 if choisie else 0)
+		if choisie:
+			_badge_bouton(ligne.position + Vector2(ligne.size.x - 20, 16.5))
+	if not reponses.is_empty():
+		return
 	_badge_bouton(r.end - Vector2(26, 24))
 
 

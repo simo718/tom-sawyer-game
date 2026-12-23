@@ -39,6 +39,7 @@ const C_FEUILLAGE := Color(0.35, 0.57, 0.30)
 const C_REFLET_FEUILLE := Color(0.74, 0.84, 0.44)
 const C_PLANCHES := Color(0.74, 0.68, 0.60)      # haute palissade en planches
 
+const SHADER_PEINTURE_FRAICHE := preload("res://shaders/peinture_fraiche.gdshader")
 const SHADER_EAU := preload("res://shaders/eau.gdshader")
 
 ## Le chemin qui longe le jardin de Polly et descend jusqu'au fleuve (image de gameplay).
@@ -202,6 +203,9 @@ func _preparer_materiaux() -> void:
 	m.planches = Materiaux.decor(C_PLANCHES, {motif = 2, pas_motif = 0.3, force_motif = 0.4})
 	# Palissade pas encore repeinte : bois gris délavé.
 	m.bois_brut = Materiaux.decor(Color(0.66, 0.60, 0.54), {motif = 2, pas_motif = 0.09, force_motif = 0.35, force_pinceau = 0.14})
+	# La clôture à repeindre est toujours à l'ombre, côté rue : vieux bois gris-beige (série), pas lavande.
+	m.bois_cloture = Materiaux.decor(Color(0.76, 0.73, 0.64), {motif = 2, pas_motif = 0.055, force_motif = 0.6, force_pinceau = 0.30, taille_pinceau = 0.5,
+		teinte_ombre = Color(0.86, 0.84, 0.82)})
 	m.terre_potager = Materiaux.decor(Color(0.47, 0.34, 0.27), {ligne = 0.0, force_pinceau = 0.14, taille_pinceau = 0.4, force_taches = 0.2})
 	m.plant = Materiaux.decor(Color(0.36, 0.60, 0.28), {relief = 0.4, frequence_relief = 4.0, couleur_reflet = C_REFLET_FEUILLE,
 		force_reflet = 0.5, ombre_irreguliere = 0.5, ligne = 0.01})
@@ -586,10 +590,10 @@ func _palissades() -> void:
 	var a_peindre := _groupe("ClotureAPeindre", Vector3.ZERO)
 	for i in 10:
 		var x0 := X_COIN_PALISSADE - 10.0 + i
-		var n := _palissade(a_peindre, Vector3(x0, 0, 8.2), Vector3(x0 + 1.0, 0, 8.2), 1.2, m.bois_brut)
+		var n := _palissade(a_peindre, Vector3(x0, 0, 8.2), Vector3(x0 + 1.0, 0, 8.2), 1.2, m.bois_cloture)
 		for c in n.get_children():
 			if c is MeshInstance3D:
-				c.material_override = m.bois_brut  # traverses : même matériau que les piquets
+				c.material_override = m.bois_cloture  # traverses : même matériau que les piquets
 		Fusion.fusionner(n)
 		var noeuds: Array = []
 		for c in n.get_children():
@@ -602,14 +606,70 @@ func _palissades() -> void:
 
 
 ## Repeint un morceau de palissade en blanc. Renvoie vrai s'il ne l'était pas déjà.
-func peindre_section(i: int) -> bool:
+## duree > 0 : les piquets blanchissent l'un après l'autre, puis les traverses.
+func peindre_section(i: int, duree := 0.0) -> bool:
 	var s := sections_a_peindre[i]
 	if s.peinte:
 		return false
 	s.peinte = true
 	for n in s.noeuds:
-		n.material_override = m.boiserie
+		if duree <= 0.0:
+			n.material_override = m.boiserie
+		else:
+			_peindre_peu_a_peu(n, duree)
 	return true
+
+
+const _BANDES := 4
+
+## Découpe la forme fusionnée du morceau en bandes (un piquet par bande, plus les traverses) et les repeint une à une.
+## À la fin la forme d'origine revient, en blanc : rien de plus à dessiner qu'avant.
+func _peindre_peu_a_peu(n: MeshInstance3D, duree: float) -> void:
+	var tableaux: Array = n.mesh.surface_get_arrays(0)
+	var pts: PackedVector3Array = tableaux[Mesh.ARRAY_VERTEX]
+	var idx: PackedInt32Array = tableaux[Mesh.ARRAY_INDEX] if tableaux[Mesh.ARRAY_INDEX] else PackedInt32Array(range(pts.size()))
+	var paquets: Array[PackedInt32Array] = []
+	paquets.resize(_BANDES + 1)
+	var boite := n.mesh.get_aabb()
+	for k in range(0, idx.size(), 3):
+		var xs := [pts[idx[k]].x, pts[idx[k + 1]].x, pts[idx[k + 2]].x]
+		var milieu: float = (xs.min() + xs.max()) * 0.5
+		var b := _BANDES  # les longues traverses
+		if xs.max() - xs.min() < 0.4:
+			b = clampi(int((milieu - boite.position.x) / boite.size.x * _BANDES), 0, _BANDES - 1)
+		for j in 3:
+			paquets[b].append(idx[k + j])
+	n.visible = false
+	var bandes: Array[MeshInstance3D] = []
+	for p in paquets:
+		if p.is_empty():
+			continue
+		var t := tableaux.duplicate()
+		t[Mesh.ARRAY_INDEX] = p
+		var forme := ArrayMesh.new()
+		forme.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, t)
+		var mi := MeshInstance3D.new()
+		mi.mesh = forme
+		mi.material_override = m.bois_cloture
+		n.get_parent().add_child(mi)
+		mi.transform = n.transform
+		bandes.append(mi)
+	for b in bandes:
+		# Le blanc descend du haut du piquet jusqu'en bas (peinture_fraiche.gdshader), puis le vrai matériau prend le relais.
+		var calque := ShaderMaterial.new()
+		calque.shader = SHADER_PEINTURE_FRAICHE
+		b.material_overlay = calque
+		var t := create_tween()
+		t.tween_method(func(y: float): calque.set_shader_parameter("limite", y), 1.35, -0.1, duree / bandes.size())
+		await t.finished
+		if not is_instance_valid(b):
+			return
+		b.material_overlay = null
+		b.material_override = m.boiserie
+	n.material_override = m.boiserie
+	n.visible = true
+	for b in bandes:
+		b.queue_free()
 
 
 ## Palissade blanche à piquets pointus (piquets dessinés en une seule fois : MultiMesh).

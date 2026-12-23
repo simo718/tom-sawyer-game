@@ -24,5 +24,7 @@ Pour prendre une tâche : commentez le ticket correspondant ou dites-le sur [Dis
 ## Plus tard / Later
 - [ ] Rue du village, école, île Jackson, grotte de McDougal
 - [ ] Personnages : Becky, Sid, Muff Potter, Injun Joe
-- [ ] Sauvegarde, routines des villageois
+- [x] Sauvegarde automatique, menu de pause, carnet de Tom
+- [x] Vraie pêche ; scène de la palissade avec Ben (épisode 1)
+- [ ] Routines des villageois
 - [ ] Export macOS téléchargeable

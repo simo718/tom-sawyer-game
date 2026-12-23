@@ -13,6 +13,12 @@ extends Node3D
 @export var sensibilite_souris := 0.0035
 @export var vitesse_manette := 2.5
 
+## Celui à qui Tom parle : la caméra se centre entre eux deux, un peu plus bas, pour laisser la place à la boîte de dialogue.
+var interlocuteur: Node3D
+
+## Angle minimal entre le regard de la caméra et la ligne Tom - interlocuteur.
+const ANGLE_DIALOGUE := 0.95
+
 ## Rotation horizontale (lacet) et verticale (tangage), en radians.
 var lacet := 0.0
 var tangage := -0.08  # horizon mesuré sur l'image : juste au-dessus du chapeau de Tom (-0,115 : 25 px trop haut) ; -0.03 jusqu'au 22/12/2026 : l'horizon passait derrière les têtes ; sur l'image il est au-dessus
@@ -51,8 +57,17 @@ func _process(delta: float) -> void:
 	lacet -= stick.x * vitesse_manette * delta
 	tangage -= stick.y * vitesse_manette * delta
 	tangage = clampf(tangage, -1.1, 0.35)
+	if interlocuteur:
+		# Vu dans l'axe, Tom cache celui qui lui parle : la caméra glisse sur le côté jusqu'à les voir tous les deux.
+		var vers := interlocuteur.global_position - _cible.global_position
+		var ecart := wrapf(atan2(-vers.x, -vers.z) - lacet, -PI, PI)
+		if absf(ecart) < ANGLE_DIALOGUE:
+			var voulu := ANGLE_DIALOGUE * (1.0 if ecart >= 0.0 else -1.0)
+			lacet += (ecart - voulu) * (1.0 - exp(-3.0 * delta))
 	rotation = Vector3(tangage, lacet, 0.0)
 
 	var but := _cible.global_position + Vector3.UP * hauteur_visee
-	global_position = global_position.lerp(but, 1.0 - exp(-10.0 * delta))
+	if interlocuteur and interlocuteur.global_position.distance_to(_cible.global_position) < 6.0:
+		but = _cible.global_position.lerp(interlocuteur.global_position, 0.5) + Vector3.UP * (hauteur_visee - 0.45)
+	global_position = global_position.lerp(but, 1.0 - exp((-4.0 if interlocuteur else -10.0) * delta))
 	_bras.spring_length = lerpf(_bras.spring_length, distance, 1.0 - exp(-8.0 * delta))

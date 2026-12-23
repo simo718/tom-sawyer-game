@@ -5,7 +5,8 @@ extends Node3D
 ##
 ## Commandes (clavier français) :
 ##   Z Q S D ou flèches : marcher     Maj : courir     Espace : sauter
-##   E : parler / repeindre la palissade        Clic droit : utiliser l'outil
+##   E : parler / repeindre la palissade / ferrer un poisson        Clic droit : utiliser l'outil
+##   Haut / bas puis E : choisir une réponse
 ##   1 / 2 : lance-pierre / canne à pêche
 ##   Clic dans la fenêtre puis souris : tourner la caméra     Molette : zoom
 ##   Échap : menu de pause        F3 : images par seconde    F4 : filtre pellicule
@@ -32,8 +33,14 @@ var _parle_avec: Pnj
 var _replique := 0
 var _lignes: Array[String] = []
 var _peint := 0
+## Question en cours : {reponses, fonction} (vide = simple dialogue), et la réponse surlignée.
+var _question := {}
+var _choisie := 0
+var _pousse := 0
 var _sons: Sons
 var _quete: QueteHuck
+var _palissade: QuetePalissade
+var _peche: Peche
 var _menu: MenuPause
 ## Faux tant que la partie n'est pas chargée (et pendant les tests) : on ne sauvegarde pas.
 var _partie_prete := false
@@ -77,12 +84,29 @@ func _maj_projection() -> void:
 		RenderingServer.global_shader_parameter_set("proj_active", f)
 
 
+## Près de la clôture grise ou à la pêche, Huck reste en retrait au lieu de se coller à Tom.
+func _placer_huck() -> void:
+	var p := _tom.global_position
+	var travail: bool = _peche.active() or (_palissade.etape < QuetePalissade.A_MONTRER and absf(p.z - QuetePalissade.Z_CLOTURE) < 1.8 \
+			and p.x > _cour.X_COIN_PALISSADE - 11.0 and p.x < _cour.X_COIN_PALISSADE + 1.0)
+	# (Quand Ben est là, il se met de l'autre côté.)
+	var cote := 1.0 if _palissade.etape in [QuetePalissade.BEN_VIENT, QuetePalissade.PERSUADER] else -1.0
+	_huck.place = Vector3(2.3 * cote, 0, 1.9) if travail else Vector3(-0.7, 0, -0.55)
+	$Chien.place = Vector3(1.0, 0, 2.0) if travail else Vector3(0.9, 0, -0.2)
+	# Tom parle à quelqu'un d'autre : Huck et le chien reculent derrière lui, hors du cadre.
+	if _camera.interlocuteur and _camera.interlocuteur != _huck:
+		_huck.place = Vector3(-0.5, 0, 3.6)
+		$Chien.place = Vector3(0.7, 0, 3.8)
+
+
 func _process(_delta: float) -> void:
+	_placer_huck()
 	if _proj_force >= 0.0:
 		_maj_projection()
 	if _etiquette_fps.visible:
 		_etiquette_fps.text = "%d images/s" % Engine.get_frames_per_second()
 	_chercher_cible()
+	_choisir_reponse()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -100,7 +124,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interagir"):
 		_interagir()
 	elif event.is_action_pressed("utiliser") and _parle_avec == null:
-		_utiliser_outil()
+		if _peche.active():
+			_peche.ferrer()
+		elif not _tom.occupe():
+			_utiliser_outil()
+	elif _peche.active():
+		pass  # on ne change pas d'outil la ligne à l'eau
 	elif event.is_action_pressed("outil_1"):
 		_hud.outil = 0
 	elif event.is_action_pressed("outil_2"):
@@ -183,9 +212,7 @@ func _ajouter_personnages() -> void:
 		haut = Color(0.16, 0.36, 0.62), bas = Color(0.16, 0.36, 0.62), type_bas = "jupe",
 		tablier = Color(0.84, 0.76, 0.62), chaussures = Color(0.15, 0.12, 0.12), echelle = 1.25, tete = 0.82},
 		_cour.pied_perron() + Vector3(0.5, 0, 1.5), 0.0, [
-		"Tom ! Te voilà enfin. Cette palissade ne va pas se peindre toute seule !",
-		"Et ne crois pas que je n'ai pas vu la confiture qui manque dans le placard...",
-		"Allez, file ! Et sois rentré avant le souper."]])
+		"Tom ! Te voilà enfin."]])  # la suite : quete_palissade.gd
 	for h in habitants:
 		var lignes: Array[String] = []
 		lignes.assign(h[4])
@@ -241,26 +268,65 @@ func _ajouter_interface() -> void:
 	_quete.add_to_group("touchables")
 	_quete.avancee.connect(_quete_avance)
 	add_child(_quete)
+	_palissade = QuetePalissade.new()
+	_palissade.name = "QuetePalissade"
+	_palissade.tom = _tom
+	_palissade.cour = _cour
+	for p in _pnjs:
+		if p.nom == "Ben Rogers":
+			_palissade.ben = p
+		elif p.nom == "Tante Polly":
+			_palissade.polly = p
+	_palissade.ouvrir_dialogue = _ouvrir_dialogue
+	_palissade.demander = _demander
+	_palissade.son = _son
+	_palissade.avancee.connect(_quete_avance)
+	_palissade.ben_a_peint.connect(func(_i: int):
+		_maj_quetes()
+		_sauver_partie())
+	add_child(_palissade)
+	_peche = Peche.new()
+	_peche.name = "Peche"
+	_peche.tom = _tom
+	_peche.cour = _cour
+	_peche.son = _son
+	_peche.message.connect(func(t: String): _hud.annoncer(t, 2.5))
+	_peche.prise.connect(_poisson_pris)
+	add_child(_peche)
 	_maj_quetes()
 	_menu = MenuPause.new()
 	_menu.name = "MenuPause"
 	_menu.police = _hud._police_titre
+	_menu.carnet = func() -> Array: return [_peche.texte_carnet(), _palissade.texte_tresors()]
 	_menu.nouvelle_partie.connect(_nouvelle_partie)
 	_menu.quitter.connect(_quitter)
 	add_child(_menu)
 
 
 func _quete_avance(message: String) -> void:
-	_hud.annoncer(message, 3.0)
+	if message != "":
+		_hud.annoncer(message, 3.0)
 	_maj_quetes()
 	_sauver_partie()
 
 
+func _poisson_pris(id: String, cm: int, record: bool) -> void:
+	var p: Dictionary = Peche.POISSONS[id]
+	var taille := "" if id == "botte" else " de %d cm" % cm
+	_hud.annoncer("%s%s !\n%s%s" % [p.nom, taille, "Première prise ! " if int(_peche.carnet[id].n) == 1 else ("Nouveau record ! " if record else ""), p.mot], 3.6)
+	_sauver_partie()
+
+
 func _maj_quetes() -> void:
-	_hud.objectif = _quete.objectif()
+	_peint = _palissade.compter()
+	# L'étoile de la carte : la quête de Huck d'abord, puis la clôture (dès qu'on l'a commencée ou que Huck a fini).
+	var but = _quete.objectif()
+	if but == null and (_quete.etape == QueteHuck.FINIE or _peint > 0):
+		but = _palissade.objectif()
+	_hud.objectif = but
 	_hud.quetes = [
 		{texte = _quete.texte(), fini = _quete.etape == QueteHuck.FINIE},
-		{texte = "Repeindre la\nclôture de Tante Polly (%d/10)" % _peint, optionnel = true, fini = _peint >= 10},
+		{texte = _palissade.texte(), optionnel = true, fini = _palissade.etape == QuetePalissade.FINIE},
 	]
 
 
@@ -274,6 +340,13 @@ func _chercher_cible() -> void:
 	if _parle_avec:
 		_hud.invite = {}
 		return
+	if _peche.active():
+		_cible = {type = "peche"}
+		_hud.invite = {texte = "Ferrer !", position = _peche._but + Vector3(0, 0.55, 0)} if _peche.etat == Peche.MORD else {}
+		return
+	if _tom.occupe():
+		_hud.invite = {}
+		return
 	# On choisit ce qui est proche ET devant Tom : pour parler à Huck, il faut le regarder.
 	var meilleur := INF
 	for p in _pnjs:
@@ -282,11 +355,13 @@ func _chercher_cible() -> void:
 			if note < meilleur:
 				meilleur = note
 				_cible = {type = "pnj", cible = p}
+	var note_huck := meilleur if _cible.get("cible") == _huck else -1.0
 	for i in _cour.sections_a_peindre.size():
 		var s: Dictionary = _cour.sections_a_peindre[i]
 		if not s.peinte:
 			var note := _note_cible(s.centre, 1.6)
-			if note < meilleur:
+			# Huck suit Tom partout : quand Tom regarde la clôture, elle passe avant lui.
+			if note < meilleur or (meilleur == note_huck and note < 1.7):
 				meilleur = note
 				_cible = {type = "palissade", cible = i}
 	if _cible.is_empty():
@@ -311,6 +386,17 @@ func _note_cible(pos: Vector3, portee: float) -> float:
 
 
 func _interagir() -> void:
+	if _parle_avec and not _question.is_empty():
+		var suite: Callable = _question.fonction
+		var qui := _parle_avec
+		_question = {}
+		_parle_avec = null
+		_hud.dialogue = {}
+		_tom.peut_bouger = true
+		_camera.interlocuteur = null
+		qui.en_dialogue = false
+		suite.call(_choisie)
+		return
 	if _parle_avec:
 		_replique += 1
 		if _replique >= _lignes.size():
@@ -323,31 +409,64 @@ func _interagir() -> void:
 		return
 	if _cible.type == "pnj":
 		_ouvrir_dialogue(_cible.cible)
-	elif _cour.peindre_section(_cible.cible):
-		_tom.jouer_action("peindre", 2.0, _cour.sections_a_peindre[_cible.cible].centre)
+	elif _cible.type == "peche":
+		_peche.ferrer()
+	elif _cour.peindre_section(_cible.cible, 1.9):
+		# Il se place juste devant, du côté où il se trouve, puis donne deux coups de brosse.
+		var c: Vector3 = _cour.sections_a_peindre[_cible.cible].centre
+		_tom.se_placer(Vector3(c.x - 0.15, 0, c.z + 0.78 * (1.0 if _tom.global_position.z > c.z else -1.0)))
+		_tom.jouer_action("peindre", 2.2, Vector3(_tom.global_position.x, 0, c.z))
 		_son("pinceau", null, -4.0)
-		_peint += 1
+		_son_apres(1.0, "pinceau", null, -6.0)
+		_palissade.tom_a_peint(_cible.cible)
 		_maj_quetes()
 		if _peint >= 10:
-			_hud.annoncer("Bravo ! La clôture de Tante Polly est toute blanche !", 4.0)
+			_hud.annoncer("La clôture est toute blanche ! Va le dire à Tante Polly.", 4.0)
 		else:
 			_hud.annoncer("Un coup de pinceau... (%d/10)" % _peint, 1.6)
 		_sauver_partie()
 
 
+## Une question à choix : haut / bas pour surligner, E pour répondre. « fonction » reçoit le numéro de la réponse.
+func _demander(p: Pnj, texte: String, reponses: Array[String], fonction: Callable) -> void:
+	_ouvrir_dialogue(p, [texte])
+	_question = {reponses = reponses, fonction = fonction}
+	_pousse = int(Input.is_action_pressed("reculer")) - int(Input.is_action_pressed("avancer"))
+	_choisie = 0
+	_hud.dialogue = {nom = p.nom, texte = texte, reponses = reponses, choisie = 0}
+
+
+func _choisir_reponse() -> void:
+	if _question.is_empty() or _parle_avec == null:
+		return
+	var pousse := int(Input.is_action_pressed("reculer")) - int(Input.is_action_pressed("avancer"))
+	var sens := pousse if pousse != _pousse else 0  # un cran par appui (touche ou stick)
+	_pousse = pousse
+	if sens != 0:
+		_choisie = posmod(_choisie + sens, _question.reponses.size())
+		_hud.dialogue = {nom = _parle_avec.nom, texte = _hud.dialogue.texte, reponses = _question.reponses, choisie = _choisie}
+		_son("blip", null, -12.0)
+
+
 ## « lignes » : ce qu'il dit cette fois-ci (sinon ses répliques habituelles).
 func _ouvrir_dialogue(p: Pnj, lignes: Array[String] = []) -> void:
+	_peche.annuler()
+	_hud._message_temps = 0.0  # le message d'avant ne contredit pas ce qui va se dire
+	_camera.interlocuteur = p
+	_question = {}
 	_lignes = lignes if not lignes.is_empty() else p.repliques.duplicate()
 	_parle_avec = p
 	_replique = 0
 	_tom.peut_bouger = false
 	p.regarder(_tom.global_position)
+	_tom.se_tourner(p.global_position)
 	p.en_dialogue = true
 	_hud.dialogue = {nom = p.nom, texte = _lignes[0]}
 	_parler(_lignes[0])
 
 
 func _fermer_dialogue() -> void:
+	_camera.interlocuteur = null
 	var qui := _parle_avec
 	if qui:
 		qui.en_dialogue = false
@@ -356,17 +475,15 @@ func _fermer_dialogue() -> void:
 	_tom.peut_bouger = true
 	if qui:
 		_quete.dialogue_fini(qui)
+		_palissade.dialogue_fini(qui)
 
 
 func _utiliser_outil() -> void:
 	if _hud.outil == 0:
 		_tirer_caillou()
 	else:
-		var z_rive: float = _cour.rive(_tom.global_position.x)
-		if _tom.global_position.z < z_rive + 4.0:
-			_tom.jouer_action("pecher_lancer", 2.5, null, "pecher_attendre")
-			_son_apres(0.9, "plouf", _tom.global_position + _tom.direction_regard() * 2.5)
-			_hud.annoncer("Tom lance sa ligne... ça ne mord pas encore !", 2.5)
+		if _peche.lancer():
+			_hud.annoncer("Attends que le bouchon plonge !", 3.0)
 		else:
 			_hud.annoncer("Il faut être au bord du fleuve pour pêcher.", 2.5)
 
@@ -377,12 +494,12 @@ func _tirer_caillou() -> void:
 	# Tom se tourne vers où vise la caméra, arme son bras, et le caillou part quand il lâche.
 	var cible := _cible_du_tir(cam)
 	_tom.jouer_action("tirer", 1.2, cible.global_position if cible else _tom.global_position - cam.global_basis.z * Vector3(1, 0, 1))
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.72).timeout  # le moment où la main lâche l'élastique (animation « tirer »)
 	_son("elastique", null, -3.0)
 	var dir := -cam.global_basis.z
 	var caillou := Caillou.new()
 	add_child(caillou)
-	caillou.global_position = _tom.global_position + Vector3.UP * 1.1 + _tom.direction_regard() * 0.3
+	caillou.global_position = _tom.global_position + Vector3.UP * 1.25 + _tom.direction_regard() * 0.55
 	caillou.vitesse = (dir + Vector3.UP * 0.12).normalized() * 16.0
 	if is_instance_valid(cible):
 		# Droit sur la cible, en visant un peu plus haut pour compenser la chute du caillou.
@@ -420,19 +537,24 @@ func _sauver_partie() -> void:
 			peintes.append(i)
 	var p := _tom.global_position
 	Sauvegarde.ecrire({position = [p.x, p.y, p.z], lacet = _camera.lacet, tangage = _camera.tangage, outil = _hud.outil,
-		palissade = peintes, quete_huck = _quete.etape, boites = _quete.tombees})
+		palissade = peintes, quete_huck = _quete.etape, boites = _quete.tombees,
+		quete_palissade = _palissade.etape, tresors = _palissade.tresors, poissons = _peche.carnet})
 
 
 func _charger_partie() -> void:
 	var d := Sauvegarde.lire()
 	if not d.is_empty():
 		for i in d.get("palissade", []):
-			if int(i) >= 0 and int(i) < _cour.sections_a_peindre.size() and _cour.peindre_section(int(i)):
-				_peint += 1
+			if int(i) >= 0 and int(i) < _cour.sections_a_peindre.size() and not _cour.sections_a_peindre[int(i)].peinte:
+				_cour.peindre_section(int(i))
 		var boites: Array[int] = []
 		for i in d.get("boites", []):
 			boites.append(int(i))
 		_quete.reprendre(int(d.get("quete_huck", 0)), boites)
+		_palissade.reprendre(int(d.get("quete_palissade", 0)), d.get("tresors", []))
+		var poissons = d.get("poissons", {})
+		if poissons is Dictionary:
+			_peche.carnet = poissons
 		_hud.outil = clampi(int(d.get("outil", 0)), 0, 1)
 		var p: Array = d.get("position", [])
 		if p.size() == 3:
@@ -485,9 +607,9 @@ func _son(nom: String, position = null, volume := 0.0) -> void:
 		_sons.jouer(nom, position, volume)
 
 
-func _son_apres(secondes: float, nom: String, position = null) -> void:
+func _son_apres(secondes: float, nom: String, position = null, volume := 0.0) -> void:
 	await get_tree().create_timer(secondes).timeout
-	_son(nom, position)
+	_son(nom, position, volume)
 
 
 func _parler(texte: String) -> void:
@@ -788,7 +910,7 @@ func _tester_actions() -> void:
 	print("Palissade peinte : %d/10 — quête : %s" % [_peint, _hud.quetes[1].texte.replace("\n", " ")])
 	_hud.outil = 0
 	_utiliser_outil()
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(0.9).timeout
 	var cailloux := get_children().filter(func(n): return n is Caillou)
 	print("Cailloux en vol : ", cailloux.size())
 	_hud.outil = 1

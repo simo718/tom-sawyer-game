@@ -35,6 +35,10 @@ var _gravite := 12.0
 var ronde: Array[Vector3] = []
 var vitesse_ronde := 1.0
 var _etape := 0
+## Endroit où il doit aller une fois (NAN = nulle part), à la vitesse « vitesse_ronde » : voir aller_a().
+var destination := Vector3(NAN, 0, 0)
+## Vrai quand il peint la palissade (Ben).
+var peint := false
 var _attente := 0.0
 ## Secondes passées loin de son guide.
 var _perdu := 0.0
@@ -47,7 +51,8 @@ static func creer(nom_pnj: String, tenue: Dictionary, pos: Vector3, regard_deg: 
 	p.nom = nom_pnj
 	p.repliques = lignes
 	p.position = pos
-	p.hauteur_tete = 1.55 * float(tenue.get("echelle", 1.0))
+	# Modèle IA : « hauteur » est sa vraie taille, chapeau compris. L'invite « Parler » se place au-dessus.
+	p.hauteur_tete = float(tenue.hauteur) if tenue.has("ia") and tenue.has("hauteur") else 1.55 * float(tenue.get("echelle", 1.0))
 	p._tenue = tenue
 	p._regard_depart = deg_to_rad(regard_deg)
 	var forme := CapsuleShape3D.new()
@@ -91,6 +96,20 @@ func _ready() -> void:
 	_ombre = ModelePersonnage.creer_ombre(self, 0.75 * _pieces.modele.scale.x)
 
 
+## Marche jusqu'à un point du monde puis y reste ; il oublie sa ronde.
+func aller_a(point: Vector3) -> void:
+	ronde.clear()
+	destination = point
+
+
+func en_route() -> bool:
+	return not is_nan(destination.x)
+
+
+func arreter() -> void:
+	destination.x = NAN
+
+
 ## Se tourner vers un point (par exemple quand Tom lui parle).
 func regarder(point: Vector3) -> void:
 	var d := point - global_position
@@ -117,6 +136,13 @@ func _physics_process(delta: float) -> void:
 			else:
 				vise = vers.normalized() * vitesse_ronde
 				_regard_cible = NAN
+	if en_route() and not en_dialogue:
+		var reste := (destination - global_position).slide(Vector3.UP)
+		if reste.length() < 0.12:
+			arreter()
+		else:
+			vise = reste.normalized() * minf(vitesse_ronde, reste.length() * 4.0 + 0.25)
+			_regard_cible = NAN
 	if guide:
 		var avant: Vector3 = guide.direction_regard()
 		var droite := avant.cross(Vector3.UP)
@@ -145,11 +171,17 @@ func _physics_process(delta: float) -> void:
 	if horiz.length() > 0.2:
 		modele.rotation.y = lerp_angle(modele.rotation.y, atan2(-horiz.x, -horiz.z), 1.0 - exp(-10.0 * delta))
 	elif not is_nan(_regard_cible):
-		modele.rotation.y = lerp_angle(modele.rotation.y, _regard_cible, 1.0 - exp(-6.0 * delta))
+		var angle := _regard_cible
+		var cam := get_viewport().get_camera_3d()
+		if en_dialogue and cam:
+			# Comme au théâtre : il s'ouvre un peu vers la caméra, pour qu'on voie son visage.
+			var c := cam.global_position - global_position
+			angle += clampf(wrapf(atan2(-c.x, -c.z) - angle, -PI, PI), -0.6, 0.6)
+		modele.rotation.y = lerp_angle(modele.rotation.y, angle, 1.0 - exp(-6.0 * delta))
 	if _anim:
 		_choisir_animation(horiz.length())
 	else:
-		ModelePersonnage.animer_habitant(_pieces, delta, horiz.length(), is_on_floor(), en_dialogue, _tenue.get("allure", ""))
+		ModelePersonnage.animer_habitant(_pieces, delta, horiz.length(), is_on_floor(), en_dialogue, "peintre" if peint else _tenue.get("allure", ""))
 	ModelePersonnage.placer_ombre(self, _ombre)
 
 

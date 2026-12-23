@@ -39,6 +39,7 @@ var _anim: AnimationPlayer
 var _action := ""
 var _action_restante := 0.0
 var _action_suite := ""
+var _suite_sans_fin := false
 var _ombre: MeshInstance3D
 
 ## Vie (barre verte) et endurance (barre bleue, se vide quand Tom court).
@@ -46,6 +47,8 @@ var vie := 0.85
 var endurance := 1.0
 ## Faux pendant un dialogue : Tom ne bouge plus.
 var peut_bouger := true
+## Le pinceau, le lance-pierre ou la canne dans sa main (outils_main.gd).
+var outils: OutilsMain
 var _essouffle := false
 
 
@@ -115,6 +118,7 @@ func _physics_process(delta: float) -> void:
 
 	if _anim:
 		_choisir_animation(delta, horiz.length())
+		_montrer_outil()
 	else:
 		ModelePersonnage.animer(_pieces, delta, horiz.length(), is_on_floor(), vitesse_marche, vitesse_course)
 	ModelePersonnage.placer_ombre(self, _ombre)
@@ -146,7 +150,7 @@ func _choisir_animation(delta: float, vitesse: float) -> void:
 			_lancer(_action_suite)
 			_action = _action_suite
 			_action_suite = ""
-			_action_restante = DUREE_SUITE
+			_action_restante = INF if _suite_sans_fin else DUREE_SUITE
 		return
 	_action = ""
 	var nom := "attendre"
@@ -181,8 +185,9 @@ func _lancer(nom: String) -> void:
 
 ## Joue une action (peindre, tirer, pecher, parler) pendant « duree » secondes ;
 ## Tom ne bouge pas pendant ce temps. « regarder » : point vers lequel il se tourne.
-## « suite » : animation enchaînée à la fin (ex. attendre que ça morde après le lancer).
-func jouer_action(nom: String, duree := -1.0, regarder = null, suite := "") -> void:
+## « suite » : animation enchaînée à la fin (ex. attendre que ça morde après le lancer),
+## pendant DUREE_SUITE, ou jusqu'à finir_action() si « sans_fin ».
+func jouer_action(nom: String, duree := -1.0, regarder = null, suite := "", sans_fin := false) -> void:
 	if _anim == null or not _anim.has_animation(nom):
 		return
 	if regarder is Vector3:
@@ -192,9 +197,46 @@ func jouer_action(nom: String, duree := -1.0, regarder = null, suite := "") -> v
 	_action = nom
 	_action_restante = duree if duree > 0.0 else _anim.get_animation(nom).length
 	_action_suite = suite
+	_suite_sans_fin = sans_fin
 	_anim.speed_scale = 1.0
 	_anim.play(nom, FONDU)
 	_anim.seek(0.0, true)
+	_montrer_outil()
+
+
+## Arrête l'action en cours (ex. la pêche, qui dure tant qu'on ne bouge pas).
+func finir_action() -> void:
+	_action_restante = 0.0
+	_action_suite = ""
+	_action = ""
+	_montrer_outil()
+
+
+## Vrai pendant une action (peindre, tirer, pêcher) : on n'en commence pas une autre.
+func occupe() -> bool:
+	return _action_restante > 0.0 and _action != "atterrir"
+
+
+## Se tourne doucement vers un point (celui à qui il parle, sa prise à montrer).
+func se_tourner(point: Vector3, duree := 0.35) -> void:
+	var d := (point - global_position).slide(Vector3.UP)
+	if d.length() > 0.05:
+		var angle := _modele.rotation.y + wrapf(atan2(-d.x, -d.z) - _modele.rotation.y, -PI, PI)
+		create_tween().tween_property(_modele, "rotation:y", angle, duree).set_trans(Tween.TRANS_SINE)
+
+
+## Glisse d'un pas vers un point (se placer devant la palissade), sans jouer la marche.
+func se_placer(point: Vector3) -> void:
+	var t := create_tween()
+	t.tween_property(self, "global_position", Vector3(point.x, global_position.y, point.z), 0.25).set_trans(Tween.TRANS_SINE)
+
+
+const OUTIL_DE := {peindre = "pinceau", tirer = "lance_pierre", pecher_lancer = "canne", pecher_attendre = "canne"}
+
+
+func _montrer_outil() -> void:
+	if outils:
+		outils.montrer(OUTIL_DE.get(_action, "") if _action_restante > 0.0 else "")
 
 
 # --------------------------------------------------------------------------
@@ -214,6 +256,14 @@ func _construire() -> void:
 		_anim = p.anim
 		_pieces = {}
 		_ombre = ModelePersonnage.creer_ombre(self)
+		if not Engine.is_editor_hint():
+			if outils:
+				outils.queue_free()
+			outils = OutilsMain.new()
+			outils.squelette = _modele.find_children("*", "Skeleton3D", true, false)[0]
+			outils.anim = _anim
+			outils.modele = _modele
+			add_child(outils)
 		return
 	_anim = null
 	# Le modèle sculpté avec Blender (outils/blender/tom.py), s'il existe.

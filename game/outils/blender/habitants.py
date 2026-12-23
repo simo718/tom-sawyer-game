@@ -68,7 +68,7 @@ HABITANTS = {
         gilet=(0.12, 0.12, 0.14), bas=(0.62, 0.14, 0.14), jambes="culotte", chapeau="casquette",
         couleur_chapeau=(0.20, 0.30, 0.55), humeur="boude", sourcil_epais=1.8, paupieres=0.45),
     "ben": dict(
-        nom="Ben Rogers", adulte=False, corpulence=1.28, visage_large=1.22, double_menton=True, peau=(0.99, 0.82, 0.70),
+        nom="Ben Rogers", adulte=False, corpulence=1.28, ventre=1.32, bretelles=2, bretelles_couleur=(0.27, 0.22, 0.22), visage_large=1.22, double_menton=True, peau=(0.99, 0.82, 0.70),
         iris=(0.30, 0.22, 0.14), cheveux=(0.58, 0.28, 0.16), coiffure="court", haut=(0.70, 0.80, 0.68),
         manches="retroussees", bas=(0.42, 0.32, 0.24), jambes="culotte", humeur="ouvert", rousseurs=False),
     "amy": dict(
@@ -127,8 +127,23 @@ def construire(id_, s):
     ombre_haut = tuple(max(0.0, c - 0.12) for c in haut)
 
     # ------------------------------------------------------------ torse
+    # « ventre » > 1 : gros ventre qui dépasse (Ben) ; les bretelles suivent.
+    v = s.get("ventre", 1.0)
+    ronds = [((1.0, 0.005), (0.15 * w, 0.13, 0.1 * w)), ((0.87, -0.030), (0.140 * w * v, 0.135, 0.105 * w * v))]
+
+    def devant(x, y, sens):
+        """Surface du torse (z) à la hauteur y : sens -1 = devant, 1 = derrière."""
+        zs = [0.06 * sens]
+        for (cy, cz), (rx, ry, rz) in ronds:
+            d = 1 - (x / rx) ** 2 - ((y - cy) / ry) ** 2
+            if d > 0:
+                zs.append(cz + sens * rz * d ** 0.5)
+        return (max if sens > 0 else min)(zs)
+
     def chemise(bm):
         ellipsoide(bm, (0, 1.0, 0.005), (0.15 * w, 0.13, 0.1 * w))
+        if v > 1:
+            ellipsoide(bm, (0, 0.87, -0.030), ronds[1][1])
         ellipsoide(bm, (0, 0.9, 0.0), (0.138 * w, 0.085, 0.096 * w))
         if w > 1.1:  # ventre rond
             ellipsoide(bm, (0, 0.85, -0.035), (0.13 * w, 0.1, 0.095 * w))
@@ -185,6 +200,13 @@ def construire(id_, s):
     # ------------------------------------------------------------ bretelles (Muff, John Rogers)
     if s.get("bretelles"):
         def bretelles(bm):
+            if v > 1:
+                for sg in (-1, 1):
+                    ys = (0.79, 0.84, 0.89, 0.94, 0.99, 1.04)
+                    avant = [(sg * 0.085, y, devant(0.085, y, -1) - 0.004) for y in ys]
+                    dos = [(sg * 0.085, y, devant(0.085, y, 1) + 0.004) for y in reversed(ys)]
+                    chaine(bm, avant + [(sg * 0.09, 1.1, -0.072), (sg * 0.098, 1.152, 0.0), (sg * 0.09, 1.1, 0.072)] + dos, [0.016] * 15)
+                return
             for sg in ((1,) if s["bretelles"] == 1 else (-1, 1)):
                 chaine(bm, [(sg * 0.075 * w, 0.82, -0.1 * w), (sg * 0.08 * w, 0.96, -0.108 * w),
                             (sg * 0.09, 1.1, -0.065), (sg * 0.098, 1.14, 0.0), (sg * 0.09, 1.1, 0.065),

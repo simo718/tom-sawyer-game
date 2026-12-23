@@ -460,6 +460,8 @@ static func animer_habitant(p: Dictionary, delta: float, vitesse: float, au_sol:
 	if allure == "ivre":
 		penche = sin(t * 1.3) * 0.055 + sin(t * 2.1) * 0.025
 		avance = 0.05 + sin(t * 0.9) * 0.045
+	elif allure == "peintre" and arret:
+		avance = 0.13 + sin(t * 4.6) * -0.04
 	elif allure == "vif" and arret:
 		penche = sin(t * 2.4) * 0.02
 	p.modele.rotation.z = lerpf(p.modele.rotation.z, penche, lisse)
@@ -502,6 +504,15 @@ static func animer_habitant(p: Dictionary, delta: float, vitesse: float, au_sol:
 			rd = 0.45
 			regard *= 0.6
 			hoche -= 0.06
+		"peintre":  # de grands coups de brosse de haut en bas, l'autre main sur la hanche
+			bd = Vector2(0.86 + sin(t * 4.6) * 0.34, 0.06)
+			cd = 0.42 - sin(t * 4.6) * 0.30
+			bg = Vector2(-0.25, 0.55)
+			cg = 1.2
+			rg = 0.9
+			regard = 0.0
+			hoche = 0.04 + sin(t * 4.6 - 0.4) * 0.08
+			lisse = 1.0 - exp(-14.0 * delta)
 	if parle:
 		regard = sin(t * 0.9) * 0.10
 		hoche = sin(t * 4.2) * 0.05 - 0.02

@@ -435,8 +435,8 @@ CAMPE = dict(ga=0.07, da=-0.06, ge=0.01, de=0.015, do=26, go=4, hz=-0.0015)
 def peindre(t, x):
     """Coups de pinceau (2 s) : le bras monte et descend, le corps accompagne, l'autre main tient l'équilibre."""
     s, r = sin(2*pi*t), sin(2*pi*(t - 0.10))
-    c = {**CAMPE, "hp": 5, "hy": 0.01 + 0.006*s, "cp": 5 - 6*s, "cyaw": 14 + 3*s, "cr": 3*s, "tp": -6*s, "tyaw": -9,
-         "Ds": 68 + 30*s, "De": 14, "Dc": 42 - 20*s, "Di": 10, "Dw": -26*r, "Gs": -8, "Ge": 16, "Gc": 36, "Gi": 24}
+    c = {**CAMPE, "hp": 8, "hy": 0.01 + 0.006*s, "cp": 9 - 7*s, "cyaw": 14 + 3*s, "cr": 3*s, "tp": -6*s, "tyaw": -9,
+         "Ds": 44 + 21*s, "De": 14, "Dc": 40 - 14*s, "Di": 10, "Dw": -26*r, "Gs": -8, "Ge": 16, "Gc": 36, "Gi": 24}
     c["hz"] = -0.004 + 0.003*s
     return debout(c)
 

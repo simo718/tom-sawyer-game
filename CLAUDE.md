@@ -402,6 +402,18 @@ le chef de projet, explique simplement chaque étape et écrit le code.
   - `critique-visuelle` : 7/10 (5,5 avant), puis jupe, bonnet, manches et petits corrigés (pas renoté). Restent : bouches un peu de travers en gros plan, robes peu plissées,
     voisin visible jusqu'aux jambes (derrière la palissade sur l'image), étiquette « Parler » de Huck posée sur lui.
 
+- **Passe « jeu » : outils en main, pêche, scène de Ben** (23/12/2026, `docs/captures/jeu-2312-palissade-peche.png`) :
+  - `outils_main.gd` (`OutilsMain`) : pinceau, lance-pierre et canne visibles dans la main de Tom. `peche.gd` (`Peche`) : lancer, attendre, ferrer (E), 5 poissons + une botte, records.
+    `quete_palissade.gd` (`QuetePalissade`) : au 3e morceau peint, Ben arrive ; réponses à choix (`_demander()` dans `jeu.gd`) ; il paie en trésors et peint ; fin chez Polly.
+    Prises et trésors : page « Carnet de Tom » du menu de pause, et sauvegarde (`VERSION` inchangée, les anciennes parties se chargent).
+  - La peinture descend sur le piquet (`peinture_fraiche.gdshader`, calque `material_overlay`). `Pnj.aller_a()` : envoyer un PNJ quelque part. Allure `peintre`.
+  - Dialogues : la caméra vise entre les deux et tourne sur le côté si l'un cache l'autre (`interlocuteur`, `camera_joueur.gd`) ; carte et outils cachés ; le PNJ s'ouvre vers la caméra.
+  - Pièges : garder l'ordre de `_hud.quetes` ([0] Huck, [1] clôture) ; Huck collé à Tom prenait la touche E à la place de la clôture (`_placer_huck()`) ; si Tom ou Ben change de pose,
+    `--essai=outils` affiche la distance entre les poils du pinceau et le bois.
+  - Nouveaux essais : `--essai=palissade|peche|outils`. Tous réussis, 38 i/s au départ et devant la clôture (1600×900).
+  - `critique-visuelle` 6 puis 7/10, puis Huck et le chien reculés pendant les dialogues (pas renoté). Restent : tête de Ben (cheveux en calotte, peau pâle, sans ombre), pinceau un peu petit,
+    Tom vu de dos face à Polly, étiquettes « Clic D » qui mordent sur les icônes, pointe de chemin triangulaire devant la véranda.
+
 ## PC Windows (depuis le 01/12/2026)
 - Xeon E3-1245 v5, 8 Go, GPU intégré **Intel HD P530** (pas une vraie carte graphique).
 - Godot 4.7.2 (winget) : `%LOCALAPPDATA%\Microsoft\WinGet\Packages\GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe\Godot_v4.7.2-stable_win64_console.exe`

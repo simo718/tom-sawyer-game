@@ -7,10 +7,10 @@
 | Élément de l'image | Dans le jeu |
 |---|---|
 | Portrait de Tom dans un cadre de bois, barre verte, barre bleue, « Niveau 6 » | Oui. Portrait découpé dans l'image. Vert = vie ; bleu = **endurance** (se vide quand Tom court, Maj) |
-| « QUÊTES ACTIVES » en haut à droite | Oui. « Repeindre la clôture » **marche vraiment** : 10 morceaux de palissade grise, touche E devant → blanc, compteur (x/10) |
+| « QUÊTES ACTIVES » en haut à droite | Oui. « Repeindre la clôture » **marche vraiment** : 10 morceaux de palissade grise, touche E devant → le blanc descend sur les piquets, compteur (x/10). Après trois morceaux, Ben Rogers arrive : bien répondre pour qu'il paie et peigne à ta place, puis aller voir Tante Polly |
 | Carte « St. Petersburg » sur parchemin | Oui. Parchemin découpé dans l'image ; la carte dedans est la **vraie carte du jeu** (fleuve, chemins, maisons, arbres), centrée sur Tom, flèche orange |
 | « ✕ Parler » au-dessus de Huck | Oui. On parle à la personne **que Tom regarde** (E ou ✕). Huck, le voisin, la promeneuse, les fillettes ont leurs répliques |
-| Lance-pierre (R2) et canne à pêche | Oui. Clic droit / R2 : le lance-pierre tire un caillou ; la canne marche au bord du fleuve (message pour l'instant). 1 / 2 ou croix de la manette pour choisir |
+| Lance-pierre (R2) et canne à pêche | Oui. Clic droit / R2 : le lance-pierre tire un caillou ; la canne se lance au bord du fleuve : attendre que le bouchon plonge, puis E pour ferrer (cinq poissons et une vieille botte). Prises et trésors dans le « Carnet de Tom » (menu Échap). 1 / 2 ou croix de la manette pour choisir |
 | Tom (chapeau de paille, bretelles en X), Huck, le chien blanc | Oui. Huck et le chien **suivent Tom** |
 | Maison, potager, palissade blanche, chemin de terre | Oui. Potager (tomates, choux, haricots) entre la maison et le chemin |
 | Fleuve, bateau à vapeur qui fume, villageois, grands arbres | Oui. Le vapeur descend le fleuve en boucle, roue qui tourne |

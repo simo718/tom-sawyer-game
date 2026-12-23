@@ -1,6 +1,6 @@
 class_name MenuPause
 extends CanvasLayer
-## Le menu de pause (Échap, ou Start sur la manette) : Reprendre, Nouvelle partie, Quitter.
+## Le menu de pause (Échap, ou Start sur la manette) : Reprendre, Carnet de Tom, Nouvelle partie, Quitter.
 ## Souris, clavier (flèches + Entrée) et manette (croix + ✕).
 
 signal nouvelle_partie
@@ -15,6 +15,12 @@ var police: Font
 var _reprendre: Button
 var _nouvelle: Button
 var _confirmer := false
+## Fonction de jeu.gd : [texte du carnet de pêche, texte des trésors].
+var carnet: Callable
+var _pile: VBoxContainer
+var _page: VBoxContainer
+var _retour: Button
+var _textes: Array[Label] = []
 
 
 func _ready() -> void:
@@ -34,16 +40,44 @@ func _ready() -> void:
 	var pile := VBoxContainer.new()
 	pile.add_theme_constant_override("separation", 14)
 	cadre.add_child(pile)
-	var titre := Label.new()
-	titre.text = "Pause"
-	titre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	titre.add_theme_font_override("font", police)
-	titre.add_theme_font_size_override("font_size", 38)
-	titre.add_theme_color_override("font_color", BOIS_FONCE)
-	pile.add_child(titre)
+	_pile = pile
+	_ecrit(pile, "Pause", 38, true)
 	_reprendre = _bouton(pile, "Reprendre", fermer)
+	_bouton(pile, "Carnet de Tom", _montrer_page.bind(true))
 	_nouvelle = _bouton(pile, "Nouvelle partie", _demander_nouvelle)
 	_bouton(pile, "Quitter le jeu", func(): quitter.emit())
+	# La page du carnet : les poissons pêchés et les trésors.
+	_page = VBoxContainer.new()
+	_page.add_theme_constant_override("separation", 12)
+	_page.visible = false
+	cadre.add_child(_page)
+	_ecrit(_page, "Carnet de Tom", 34, true)
+	for t in ["Poissons du Mississippi", "Trésors"]:
+		_ecrit(_page, t, 24, true).add_theme_color_override("font_color", Color(0.62, 0.30, 0.14))
+		_textes.append(_ecrit(_page, "", 21, false))
+	_retour = _bouton(_page, "Retour", _montrer_page.bind(false))
+
+
+func _ecrit(parent: Node, texte: String, taille: int, centre: bool) -> Label:
+	var l := Label.new()
+	l.text = texte
+	if centre:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_override("font", police)
+	l.add_theme_font_size_override("font_size", taille)
+	l.add_theme_color_override("font_color", BOIS_FONCE)
+	parent.add_child(l)
+	return l
+
+
+func _montrer_page(oui: bool) -> void:
+	if oui and carnet.is_valid():
+		var textes: Array = carnet.call()
+		for i in _textes.size():
+			_textes[i].text = textes[i]
+	_pile.visible = not oui
+	_page.visible = oui
+	(_retour if oui else _reprendre).grab_focus()
 
 
 func _boite(fond: Color, bord: Color, epaisseur: int, rayon: int, marge: int) -> StyleBoxFlat:
@@ -78,6 +112,7 @@ func ouvrir() -> void:
 	_confirmer = false
 	_nouvelle.text = "Nouvelle partie"
 	visible = true
+	_montrer_page(false)
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_reprendre.grab_focus()
