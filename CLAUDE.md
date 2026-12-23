@@ -390,6 +390,18 @@ le chef de projet, explique simplement chaque étape et écrit le code.
   - `critique-visuelle` : 4 → 6,5/10 (voisin et promeneuse 7,5), puis retouches pas renotées (36,1 i/s) : bras le long de la robe (allure `calme`), yeux plus petits, petits en brun et
     gris-bleu côte à côte, voisin dégagé du poteau. Restent : jupe de la promeneuse trop longue (bottines cachées), contour d'encre des enfants trop fin, mains simples, cheveux de la grande soeur à relever.
 
+- **Finitions des personnages du chemin** (23/12/2026, `docs/captures/personnages-2312-v2-comparaison.png` : image / avant / après) :
+  - Contour : les personnages sculptés (`habitants.py`, couleurs sur les sommets) utilisent maintenant le « trait à l'écran » (`personnage_sommets()` dans `materiaux.gd`), comme les
+    modèles IA ; l'ancien trait gonflé ne se voyait presque pas. Trait moins aminci au loin (minimum 0,68 au lieu de 0,45 dans `contour.gdshader`, puis plus fin de 14 à 21 m). Touche aussi la rue.
+  - Mains à quatre doigts et pouce (`doigts()` dans `habitants.py`) : exportées pour les quatre enfants du chemin seulement ; Amy, Joe, Ben, Collins et Muff les auront à leur prochain export.
+  - Grande soeur : coiffure `releve` (bandeaux, chignon bas, oreilles visibles). Fillette : manches `ballon`, bandeaux fins, bord du bonnet plus épais. Petits côte à côte (`largeur` 0,86).
+    `PIEDS_FILLETTES` (`cour_polly.gd`) : pas d'herbe ni de fleur sous elles (une fleur traversait la robe) ; à changer si on les déplace dans `jeu.gd`.
+  - Promeneuse : jupe remontée de 8,5 cm et élargie de profil (`rhabiller.py`), bottines visibles, pieds rapprochés (`serre`), tournée vers le voisin. Piège : reconnaître le tissu par sa COULEUR
+    (avis des sommets voisins), pas par la distance à la jambe, sinon des coins de jupe restent en bas.
+  - Vitesse au départ, 1600×900 : 37 à 38 i/s. Essais habitants, quete, maison, rive, sauver, relire réussis.
+  - `critique-visuelle` : 7/10 (5,5 avant), puis jupe, bonnet, manches et petits corrigés (pas renoté). Restent : bouches un peu de travers en gros plan, robes peu plissées,
+    voisin visible jusqu'aux jambes (derrière la palissade sur l'image), étiquette « Parler » de Huck posée sur lui.
+
 ## PC Windows (depuis le 01/12/2026)
 - Xeon E3-1245 v5, 8 Go, GPU intégré **Intel HD P530** (pas une vraie carte graphique).
 - Godot 4.7.2 (winget) : `%LOCALAPPDATA%\Microsoft\WinGet\Packages\GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe\Godot_v4.7.2-stable_win64_console.exe`

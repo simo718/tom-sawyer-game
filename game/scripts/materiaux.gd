@@ -61,6 +61,7 @@ static func personnage_sommets(ligne: float) -> ShaderMaterial:
 		m.set_shader_parameter("couleur_sommets", true)
 		if ligne > 0.0:
 			m.next_pass = contour(ENCRE, ligne)
+			m.next_pass.set_shader_parameter("trait_ecran", ligne * 80.0)   # trait à l'écran, comme les personnages IA
 		_par_sommets[cle] = m
 	return _par_sommets[cle]
 

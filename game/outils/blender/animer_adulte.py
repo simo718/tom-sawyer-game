@@ -12,7 +12,7 @@ PROFILS = {
     "boulanger": dict(manches=True, noir=0.42, ourlet=0.228, T=1.10, D=0.62, bras=15, dos=-2, appui="d", mains="ventre"),
     "epicier": dict(manches=True, noir=0.24, ourlet=0.246, T=1.04, D=0.68, bras=16, dos=3, appui="g", mains="ventre"),
     "polly": dict(peau=0.028, ourlet=0.050, jupe=True, T=0.90, D=0.46, bras=12, dos=2, appui="d", mains="hanches"),
-    "promeneuse": dict(ecart=17, libre=True, ourlet=0.055, jupe=True, T=0.90, D=0.54, bras=12, dos=0, appui="g"),
+    "promeneuse": dict(ecart=17, serre=0.065, libre=True, ourlet=0.135, jupe=True, T=0.90, D=0.54, bras=12, dos=0, appui="g"),
 }
 F = PROFILS[QUI]
 JAMBE = (T0["LeftLeg"] - T0["LeftUpLeg"]).length + (T0["LeftFoot"] - T0["LeftLeg"]).length
@@ -120,7 +120,7 @@ def refaire_poids():
         # 2. tablier ou jupe : le tissu suit la cuisse la plus proche, avec un passage doux au milieu
         if ourlet and ourlet < p.z < zh + 0.04 and v.index not in main[cote]:
             s = 1 if p.x > 0 else -1
-            pied_ = F.get("jupe") and p.z < 0.14 and seg(p, T0[cote + "Foot"], T0[cote + "Leg"])[0] < 0.045
+            pied_ = F.get("jupe") and p.z < max(0.14, ourlet + 0.035) and seg(p, T0[cote + "Foot"], T0[cote + "Leg"])[0] < 0.045
             if not pied_:
                 bas = sum(w.get(n, 0) for n in w if n in tronc or any(m in n for m in ("Leg", "Foot", "Toe")))
                 for n in list(w):

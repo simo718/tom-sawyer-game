@@ -170,11 +170,11 @@ func _ajouter_personnages() -> void:
 			chaussures = Color(0.25, 0.17, 0.14), echelle = 0.95},
 			Vector3(x + 3.6, 0, -4.0), 135.0, [
 			"Bonjour Tom. Tu ne devrais pas être en train d'aider ta tante ?"]],
-		["", {glb = "res://modeles/habitants/petit.glb", allure = "vif", tete_glb = 1.15, cheveux = Color(0.55, 0.35, 0.2), haut = Color(0.85, 0.80, 0.70), bas = Color(0.35, 0.40, 0.55), echelle = 0.72},
+		["", {glb = "res://modeles/habitants/petit.glb", allure = "vif", tete_glb = 1.15, cheveux = Color(0.55, 0.35, 0.2), haut = Color(0.85, 0.80, 0.70), bas = Color(0.35, 0.40, 0.55), echelle = 0.72, largeur = 0.86},
 			Vector3(x + 1.1, 0, -11.2), 0.0, []],  # les deux petits au bout du chemin (image)
 		["", {glb = "res://modeles/habitants/petite.glb", allure = "vif", tete_glb = 1.15, cheveux = Color(0.75, 0.55, 0.3), style_cheveux = "tresses", haut = Color(0.9, 0.6, 0.5),
-			bas = Color(0.9, 0.6, 0.5), type_bas = "robe", echelle = 0.7},
-			Vector3(x + 1.55, 0, -11.35), 10.0, []],
+			bas = Color(0.9, 0.6, 0.5), type_bas = "robe", echelle = 0.7, largeur = 0.86},
+			Vector3(x + 1.43, 0, -11.3), 10.0, []],
 	]
 	# Tante Polly (modèle IA Hunyuan3D + Mixamo, 07/12/2026) : au pied de sa véranda, elle surveille Tom.
 	habitants.append(["Tante Polly", {
@@ -194,9 +194,10 @@ func _ajouter_personnages() -> void:
 		_pnjs.append(p)
 		if p.nom == "Tante Polly":
 			p.regarder(_tom.position)
-		elif p.nom in ["Le voisin", "Une promeneuse"]:
-			# Image de gameplay : ils regardent vers Tom et la caméra (pas de dos ni de profil).
+		elif p.nom == "Le voisin":   # image de gameplay : il regarde vers Tom et la caméra
 			p.regarder(_tom.position + Vector3(0, 0, 3))
+		elif p.nom == "Une promeneuse":   # image : tournée vers le voisin, de trois quarts
+			p.regarder(p.position + Vector3(-1.0, 0, 0.45))
 	# Les habitants de la rue principale (habitants_rue.gd) : certains restent devant leur boutique, d'autres se promènent.
 	if not OS.get_cmdline_user_args().has("--sans-habitants"):
 		for h in HabitantsRue.liste():

@@ -53,7 +53,7 @@ void vertex() {
 		vec2 o = (PROJECTION_MATRIX * vec4(nv, 0.0)).xy;
 		o = o / max(length(o), 0.00001);
 		// Un peu plus fin au loin (les petits personnages du fond ne deviennent pas des taches noires).
-		float px = trait_ecran * VIEWPORT_SIZE.y / 1080.0 * clamp(5.0 / distance_camera, 0.45, 1.0);
+		float px = trait_ecran * VIEWPORT_SIZE.y / 1080.0 * clamp(5.0 / distance_camera, mix(0.68, 0.40, smoothstep(14.0, 21.0, distance_camera)), 1.0);
 		p.xy += o * px * 2.0 / VIEWPORT_SIZE * p.w;
 		POSITION = p;
 		pos_monde = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;

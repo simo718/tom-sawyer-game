@@ -849,6 +849,8 @@ const DENSITE_OMBRE_FEUILLAGE := 5.5
 ## aucun buisson ni plante du décor 3D, sinon ils cacheraient les personnages (qui
 ## sembleraient alors disparaître dans la peinture). [centre, rayon] ; voir jeu.gd (fillettes).
 const ZONES_LIBRES := [[Vector3(19.7, 0, -10.0), 1.7]]
+## Là où se tiennent les deux fillettes (jeu.gd) : ni herbe ni fleur (une fleur traversait la robe de la grande soeur).
+const PIEDS_FILLETTES := [Vector2(X_CHEMIN + 2.85, -3.6), Vector2(X_CHEMIN + 3.6, -4.0)]
 
 func _libre(p: Vector3) -> bool:
 	if p.y > 3.0:
@@ -1195,6 +1197,9 @@ func _au_sec(plantes: Array, eclaircir := 0.0) -> Array:
 		var p: Vector3 = c[0]
 		if p.z < rive(p.x) + 2.0 or QuartierBois._sur_sentier(Vector2(p.x, p.z), 0.8):
 			return false
+		for q: Vector2 in PIEDS_FILLETTES:
+			if q.distance_to(Vector2(p.x, p.z)) < 0.55:
+				return false
 		return not (p.z < -5.0 and p.x > X_CHEMIN and p.x < 21.5 and c[3] < eclaircir))
 
 

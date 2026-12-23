@@ -117,6 +117,34 @@ else:
             f = 0.068 / q
             p.x, p.y = p.x * f, -0.036 + (p.y + 0.036) * f
         v.co = MI @ p
+    # Jupe plus courte (image : on voit les bottines) : le tissu remonte vers la taille, les mollets s'allongent d'autant.
+    HAUT_J, MONTE = 0.66, 0.085
+    lisse = lambda t: (lambda u: u * u * (3 - 2 * u))(max(0.0, min(1.0, t)))
+    tissu = np.zeros(len(me.vertices))              # part de la couleur de la jupe autour de chaque sommet
+    for l in me.loops:
+        q_ = uv[l.index].uv
+        tissu[l.vertex_index] += 1 if jupe[min(H - 1, max(0, int(q_[1] * H))), min(L - 1, max(0, int(q_[0] * L)))] else -1
+    autour = [[] for _ in tissu]
+    for e in me.edges:
+        i_, j_ = e.vertices
+        autour[i_].append(j_)
+        autour[j_].append(i_)
+    tissu = np.sign(tissu)
+    for _ in range(3):                              # points isolés : l'avis des voisins (sinon un coin de jupe reste en bas)
+        tissu = np.sign([tissu[i_] * 0.9 + sum(tissu[j_] for j_ in q_) for i_, q_ in enumerate(autour)])
+    for v in bm.verts:
+        p = M @ v.co
+        if p.z > HAUT_J or (p.z > 0.44 and abs(p.x) > 0.20):   # pas les mains
+            continue
+        jambe = p.z < 0.105 and (v.index >= len(tissu) or tissu[v.index] < 0) and min(math.hypot(p.x - s_ * 0.168, p.y + 0.030) for s_ in (-1, 1)) < 0.052
+        if jambe or p.z < 0.05:
+            p.z += MONTE * lisse((p.z - 0.050) / 0.050)
+        else:
+            u = (HAUT_J - p.z) / (HAUT_J - 0.09)
+            p.z += MONTE * u
+            p.x *= 1 - 0.06 * min(1.0, u)
+            p.y *= 1 + 0.60 * min(1.0, u)           # de profil, la jupe était plate : un vrai cône
+        v.co = MI @ p
     # Le chapeau : calotte ronde, bord relevé, ruban. Deux pastilles de couleur dans un coin vide de la texture.
     libre = np.argwhere(~vu[8:H - 8:8, 8:L - 8:8])
     coins = []
