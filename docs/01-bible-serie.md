@@ -218,7 +218,7 @@
 
 ### Questions résolues
 - **Caesar (« Cezar »)** est **le chien de Becky** : un gros chien gris et hirsute qui n'aime pas Tom.
-- **Ben Rogers** est le garçon **rond, en chemise verte et casquette rouge et bleue**. C'est bien lui sur la capture 1897 de l'épisode 1.
+- **Ben Rogers** est le garçon **rond, tête nue (cheveux roux), chemise vert pâle à manches retroussées, bretelles brunes, pantalon anthracite, pieds nus** (corrigé le 23/12/2026 d'après les photos de la palissade, de la bande et du magasin ; la casquette notée avant était une erreur). C'est bien lui sur la capture 1897 de l'épisode 1.
 - **Sid** porte des **lunettes rondes** (vignettes des ép. 28 et 49).
 - **L'épisode 33** : Jim et Tom aident **Maurice**, un esclave en fuite, à rejoindre **Cairo** sur un radeau.
 - **L'épisode 32** : une ruée vers l'or ratée, partie d'une pépite trouvée par Tom.

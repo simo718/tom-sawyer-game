@@ -322,3 +322,8 @@ Les captures de mouvement d'adultes (Mixamo) allaient mal à Tom et Huck : genou
 `rig_auto.py --naturel` pose maintenant un squelette droit, puis `animer_enfant.py` fabrique toutes les animations par le calcul.
 Pour changer un geste, on change des angles dans ce script (par exemple `parler`), on relance, puis on réimporte dans Godot.
 Contrôle obligatoire en mouvement, dans le jeu : `--essai=film` et `--essai=pieds`.
+
+## Ben par Hyper3D (23/12/2026)
+
+`rodin_generate` par défaut avec les nouvelles vues `ben-{face,profil,dos}.png`, fichier `base_basic_shaded.glb` → `game/modeles/ia/ben-hyper3d.glb`.
+Chaîne complète et pièges : voir CLAUDE.md, « Ben refait par Hyper3D ». Repères : `game/modeles/ia/ben-hyper3d/reperes.json`.

@@ -91,7 +91,8 @@ static func liste() -> Array:
 			lignes = ["Rogers General Store, à ton service ! Mon fils Ben dit que tu connais le fleuve mieux que personne.",
 				"Si tu trouves de l'or dans la rivière, c'est moi que tu viens voir en premier, hein ?"]},
 		{nom = "Ben Rogers", pos = Vector3(-52.0, 0, Z_S), regard = 0.0,
-			tenue = {glb = DOSSIER + "ben.glb", allure = "vif", tete_glb = 1.05,
+			tenue = {ia = "res://modeles/ben_h3d.glb", hauteur = 1.5, hauteur_ia = 1.1, marche = 0.892, course = 2.353,  # Hyper3D (23/12/2026) ; repli : glb
+				glb = DOSSIER + "ben.glb", allure = "vif", tete_glb = 1.05,
 				peau = Color(0.98, 0.80, 0.66), cheveux = Color(0.40, 0.25, 0.15), style_cheveux = "court",
 				haut = Color(0.40, 0.60, 0.36), manches = "retroussees", bas = Color(0.42, 0.32, 0.24),
 				chapeau = "casquette", couleur_chapeau = Color(0.72, 0.20, 0.18), ruban = Color(0.22, 0.36, 0.62),

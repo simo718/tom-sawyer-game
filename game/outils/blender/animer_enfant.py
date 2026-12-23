@@ -2,7 +2,7 @@
 # décrites en angles simples, et les jambes résolues par « cinématique inverse » (le pied au sol ne glisse pas).
 # Pourquoi : les captures Mixamo d'adultes donnaient genoux pliés, bras tordus et saut de grenouille (22/12/2026).
 # Commande :
-#   blender -b --factory-startup -P game/outils/blender/animer_enfant.py -- squelette.blend sortie.glb tom|huck|<adulte> --texture=couleur.png
+#   blender -b --factory-startup -P game/outils/blender/animer_enfant.py -- squelette.blend sortie.glb tom|huck|ben|<adulte> --texture=couleur.png
 # Vitesses naturelles (mètres du modèle par seconde), à reporter dans le jeu : marcher V_MARCHE, courir V_COURSE (affichées à la fin).
 import bpy, sys, os, math
 from math import sin, cos, pi, radians
@@ -12,6 +12,7 @@ args = sys.argv[sys.argv.index("--") + 1:]
 texture = next((a.split("=", 1)[1] for a in args if a.startswith("--texture=")), None)
 src, dst, QUI = [a for a in args if not a.startswith("--")][:3]
 HUCK = QUI == "huck"
+BEN = QUI == "ben"                                 # rond, jambes courtes : petits pas, bras écartés par le ventre, il se dandine
 bpy.ops.wm.open_mainfile(filepath=src)
 sc = bpy.context.scene
 arm = next(o for o in sc.objects if o.type == 'ARMATURE')
@@ -69,6 +70,9 @@ DEF = dict(hx=0, hy=0, hz=0, hp=0, hyaw=0, hr=0, cp=0, cyaw=0, cr=0, tp=0, tyaw=
 def pose(c):
     """Calcule pour chaque os son déplacement monde X (repos -> pose)."""
     c = {**DEF, **c}
+    if BEN:
+        for n, a in (("Ge", "Gs"), ("De", "Ds")):
+            c[n] += 13 * max(0.0, 1 - abs(c[a]) / 70)   # bras levé devant : plus besoin de contourner le ventre
     X = {}
 
     def place(nom, tete, r):
@@ -300,6 +304,8 @@ def pied(ph, D, appui, pointes, haut):
 
 T_M, D_M, AP_M = 0.60, 0.40, 0.58
 T_C, D_C, AP_C = 0.44, 0.42, 0.34
+if BEN:
+    T_M, D_M, T_C, D_C = 0.58, 0.30, 0.40, 0.32
 
 
 def marcher_(t, x):
@@ -319,6 +325,9 @@ def marcher_(t, x):
     c.update(Gs=4 - a*kb, Ds=4 + a*kb, Gc=24 - 14*kc, Dc=24 + 14*kc, Ge=9, De=9, Gi=16, Di=16, Gw=6 - 8*kc, Dw=6 + 8*kc)
     if HUCK:                                          # plus nonchalant : épaules qui roulent, tête un peu en avant
         c["cr"] += 2*s; c["cp"] += 3; c["tp"] -= 2; c["hx"] *= 1.3
+    if BEN:
+        c["cr"] += 3*s; c["hx"] *= 1.8; c["cp"] -= 5; c["tp"] += 3
+        c["ge"] = c["de"] = -0.006
     return c
 
 
@@ -333,6 +342,8 @@ def courir_(t, x):
     c.update(hx=0.008*s, hyaw=-10*k, hr=-3*s, hp=11,
              cyaw=24*k, cr=3*s, cp=6, tyaw=-13*k, tp=-13 + 2*cos(4*pi*(x - 0.2)))
     c.update(Gs=-4 - 44*k, Ds=-4 + 44*k, Gc=82 - 16*k, Dc=82 + 16*k, Ge=12, De=12, Gi=22, Di=22, Gw=8, Dw=8)
+    if BEN:
+        c["cp"] -= 5; c["cr"] += 3*s; c["ge"] = c["de"] = -0.008
     return c
 
 
@@ -438,6 +449,8 @@ def peindre(t, x):
     c = {**CAMPE, "hp": 8, "hy": 0.01 + 0.006*s, "cp": 9 - 7*s, "cyaw": 14 + 3*s, "cr": 3*s, "tp": -6*s, "tyaw": -9,
          "Ds": 44 + 21*s, "De": 14, "Dc": 40 - 14*s, "Di": 10, "Dw": -26*r, "Gs": -8, "Ge": 16, "Gc": 36, "Gi": 24}
     c["hz"] = -0.004 + 0.003*s
+    if BEN:                                           # bras courts et ventre rond : il peint le bras levé
+        c.update(Ds=66 + 19*s, Dc=22 - 6*s, De=6, Di=4, cp=6 - 4*s, tp=-4*s)
     return debout(c)
 
 
@@ -468,7 +481,7 @@ def pecher_lancer(t, x):
     return debout(suite([(0, TIENT), (0.55, arme), (0.85, arme), (1.05, jette), (1.45, jette), (2.1, TIENT), (2.5, TIENT)], t))
 
 
-if QUI in ("tom", "huck"):
+if QUI in ("tom", "huck", "ben"):
     animation("attendre", 9.0, attendre, 3)
     animation("marcher", T_M, marcher)
     animation("courir", T_C, courir)
@@ -492,6 +505,6 @@ for nom, a in ACTIONS:
     tr.mute = True
 bpy.ops.export_scene.gltf(filepath=dst, export_format='GLB', export_animation_mode='NLA_TRACKS',
                           export_force_sampling=True, export_optimize_animation_size=True)
-if QUI in ("tom", "huck"):
+if QUI in ("tom", "huck", "ben"):
     print("VITESSES marcher %.3f courir %.3f (m du modèle / s)" % (D_M / (AP_M * T_M), D_C / (AP_C * T_C)))
 print("EXPORT", dst)

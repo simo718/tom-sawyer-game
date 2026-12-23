@@ -325,7 +325,7 @@ func _essai_outils() -> void:
 	jeu.add_child(cam)
 	var ben: Pnj = jeu._palissade.ben
 	tom.global_position = Vector3(6.1, 0.1, 8.98)
-	ben.global_position = Vector3(3.0, 0.1, 9.06)
+	ben.global_position = Vector3(3.0, 0.1, 8.91)
 	ben.regarder(Vector3(3.0, 0, 8.0))
 	await _attendre(0.4)
 	for a in [["peindre", 1.6, tom], ["ben", 1.6, ben], ["tirer", 0.8, tom], ["pecher_lancer", 1.6, tom], ["pecher_attendre", 1.0, tom]]:
@@ -456,6 +456,11 @@ func _essai_habitants() -> void:
 			continue
 		if "--chemin" in OS.get_cmdline_user_args() and numero > 6:
 			continue  # seulement les six du chemin
+		if "--ben" in OS.get_cmdline_user_args():  # seulement Ben, à qui on donne une promenade
+			if h.nom != "Ben Rogers":
+				continue
+			h.ronde.assign([h.global_position + Vector3(9, 0, -2), h.global_position + Vector3(-9, 0, -2)])
+			h.vitesse_ronde = 1.6
 		var court: String = (h.nom if h.nom != "Enfant" else "Enfant%d" % numero).replace(" ", "").replace("'", "").replace(",", "")
 		for phase in (["marche"] if not h.ronde.is_empty() else []) + ([] if "--marcheurs" in OS.get_cmdline_user_args() else ["repos", "parle"]):
 			h.en_dialogue = phase == "parle"

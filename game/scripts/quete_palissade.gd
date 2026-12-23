@@ -62,6 +62,7 @@ var son: Callable
 var _peints := 0
 var _caisse: Node3D
 var _pinceau_ben: Node3D
+var _outils_ben: OutilsMain   # Ben à squelette : le pinceau suit sa main, comme pour Tom
 var _repliques_ben: Array[String] = []
 var _morceau := -1
 var _t := 0.0
@@ -82,6 +83,13 @@ func _ready() -> void:
 			_pinceau_ben.rotation_degrees = Vector3(-150, 0, 0)
 			_pinceau_ben.visible = false
 			bras.add_child(_pinceau_ben)
+		elif ben._anim:
+			_outils_ben = OutilsMain.new()
+			_outils_ben.squelette = ben._pieces.modele.find_children("*", "Skeleton3D", true, false)[0]
+			_outils_ben.anim = ben._anim
+			_outils_ben.modele = ben._pieces.modele
+			ben.add_child(_outils_ben)
+			_pinceau_ben = _outils_ben._objets.pinceau
 	_repliques()
 
 
@@ -244,7 +252,9 @@ var _dire_fini := false
 func _montrer_pinceau(oui: bool) -> void:
 	if ben:
 		ben.peint = oui
-	if _pinceau_ben:
+	if _outils_ben:
+		_outils_ben.montrer("pinceau" if oui else "")
+	elif _pinceau_ben:
 		_pinceau_ben.visible = oui
 
 
@@ -294,7 +304,7 @@ func _ben_travaille() -> void:
 		if _morceau < 0:
 			return
 		ben.vitesse_ronde = 1.3
-		ben.aller_a(Vector3(cour.sections_a_peindre[_morceau].centre.x - 0.12, 0, Z_CLOTURE + 0.86))
+		ben.aller_a(Vector3(cour.sections_a_peindre[_morceau].centre.x - 0.12, 0, Z_CLOTURE + 0.71))
 		_t = 0.0
 	if ben.en_route():
 		if _t > 12.0:
@@ -304,7 +314,7 @@ func _ben_travaille() -> void:
 		_montrer_pinceau(true)
 		# aller_a() s'arrête à une dizaine de centimètres près : un dernier petit pas, pour que les poils touchent le bois.
 		var pas := ben.create_tween().set_parallel()
-		pas.tween_property(ben, "global_position:z", Z_CLOTURE + 0.86, 0.35)
+		pas.tween_property(ben, "global_position:z", Z_CLOTURE + 0.71, 0.35)
 		pas.tween_property(ben, "global_position:x", cour.sections_a_peindre[_morceau].centre.x - 0.12, 0.35)
 		ben.regarder(ben.global_position + Vector3(0.12, 0, -0.86))  # face au bois, vu de sa place finale
 		_t = 0.0

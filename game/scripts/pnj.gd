@@ -207,13 +207,18 @@ func _choisir_animation(vitesse: float) -> void:
 		v_marche = 1.149 * taille
 		v_course = 2.807 * taille
 	elif _tenue.has("marche"):  # adultes faits par animer_adulte.py : chacun a sa vitesse de marche (mètres du modèle)
-		v_marche = float(_tenue.marche) * float(_tenue.get("hauteur", 1.55)) / float(_tenue.get("hauteur_ia", 1.0))
+		var taille := float(_tenue.get("hauteur", 1.55)) / float(_tenue.get("hauteur_ia", 1.0))
+		v_marche = float(_tenue.marche) * taille
+		if _tenue.has("course"):
+			v_course = float(_tenue.course) * taille
 	if _anim.has_animation("courir") and vitesse > (3.0 if _anim.current_animation == "courir" else 3.5):
 		nom = "courir"
 		allure = vitesse / v_course
 	elif vitesse > 0.15:
 		nom = "marcher"
 		allure = vitesse / v_marche
+	elif peint and _anim.has_animation("peindre"):
+		nom = "peindre"
 	elif en_dialogue and not _tenue.get("sans_parler", false):
 		# sans_parler : pour un modèle dont « parler » abîmerait les vêtements (plus aucun depuis animer_adulte.py).
 		nom = "parler"

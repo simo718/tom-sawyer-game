@@ -414,6 +414,17 @@ le chef de projet, explique simplement chaque étape et écrit le code.
   - `critique-visuelle` 6 puis 7/10, puis Huck et le chien reculés pendant les dialogues (pas renoté). Restent : tête de Ben (cheveux en calotte, peau pâle, sans ombre), pinceau un peu petit,
     Tom vu de dos face à Polly, étiquettes « Clic D » qui mordent sur les icônes, pointe de chemin triangulaire devant la véranda.
 
+- **Ben refait par Hyper3D** (23/12/2026, 1 génération payante, accord de l'auteur ; `docs/captures/ben-h3d-comparaison.png` : fiche / avant / après) :
+  `game/modeles/ben_h3d.glb` (26 000 triangles, 1,5 m dans le jeu), clés `ia`, `marche`, `course` dans `habitants_rue.gd`.
+  - **La fiche était fausse** (casquette, manches courtes) : refaite dans Gemini d'après les photos de l'animé (tête nue, bretelles, chemise vert pâle, pantalon anthracite).
+    Toujours comparer la fiche aux captures de `references/` AVANT une génération payante. Le téléchargement de Gemini ouvre une fenêtre « Enregistrer sous » : c'est l'auteur qui clique.
+  - Chaîne dans `game/modeles/ia/ben-hyper3d/` : `normaliser_hyper3d.py` → `alleger_voxel.py ... 26000 0.0014` (voxel fin : sinon les mèches disparaissent) → `preparer_ia.py --serre` →
+    `uv_zone_haute.py ben.fbx zones.json 0.83` → `finir_texture_ben.py` (chaque point rangé par matière, réutilisable) ; `rig_auto.py ... reperes.json ben-naturel.blend --naturel` →
+    `animer_enfant.py ... ben` (petits pas, bras écartés par le ventre, il peint le bras levé) → `--import`.
+  - Le pinceau suit la main de Ben avec `OutilsMain`, comme pour Tom ; il se tient à `Z_CLOTURE + 0.71`. Animation « peindre » jouée par `pnj.gd` quand `peint` est vrai.
+  - Nouvel essai : `--essai=habitants --ben`. Essais palissade, outils, quete, sauver, relire, peche réussis. 36,5 i/s au départ, 41 dans la rue.
+  - `critique-visuelle` 7,5/10, puis mèches, plis, front et bras corrigés (pas renoté). Restent : mèches encore courtes, contact du pinceau peu lisible de loin, chien et caisse devant Ben quand il peint.
+
 ## PC Windows (depuis le 01/12/2026)
 - Xeon E3-1245 v5, 8 Go, GPU intégré **Intel HD P530** (pas une vraie carte graphique).
 - Godot 4.7.2 (winget) : `%LOCALAPPDATA%\Microsoft\WinGet\Packages\GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe\Godot_v4.7.2-stable_win64_console.exe`
