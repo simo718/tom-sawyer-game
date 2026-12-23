@@ -17,14 +17,15 @@ const R_CLAIRIERE := 8.0
 ## (22/12/2026 : déplacé de x = 60 à x = 73, il poussait À TRAVERS l'entrepôt du débarcadère.)
 const ARBRE_CABANE := Vector2(73.0, -19.0)
 ## Le sentier qui part du chemin du fleuve.
-const SENTIER := [Vector2(17.0, -15.5), Vector2(28.0, -15.0), Vector2(38.0, -12.5), Vector2(47.0, -9.0)]
+## (Départ avancé le 22/12/2026 : l'anse du fleuve arrive maintenant à z = -14,5 au bout du chemin.)
+const SENTIER := [Vector2(16.2, -7.3), Vector2(25.0, -7.8), Vector2(31.0, -12.0), Vector2(38.0, -12.5), Vector2(47.0, -9.0)]
 ## De la clairière à la cabane.
 const SENTIER_CABANE := [Vector2(58.0, -9.0), Vector2(65.0, -11.5), Vector2(71.5, -15.5)]
 
 
 static func construire(c) -> void:
 	var g: StaticBody3D = c._groupe("Bois", Vector3.ZERO, 0.0)
-	Relief.route(c, g, SENTIER, 1.8)
+	Relief.route(c, g, SENTIER, 1.8, true)
 	Relief.route(c, g, SENTIER_CABANE, 1.3)
 	_arbres(c, g)
 	_clairiere(c, g)

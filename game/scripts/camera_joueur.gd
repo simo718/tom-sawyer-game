@@ -15,7 +15,7 @@ extends Node3D
 
 ## Rotation horizontale (lacet) et verticale (tangage), en radians.
 var lacet := 0.0
-var tangage := -0.115  # -0.03 jusqu'au 22/12/2026 : l'horizon passait derrière les têtes ; sur l'image il est au-dessus
+var tangage := -0.08  # horizon mesuré sur l'image : juste au-dessus du chapeau de Tom (-0,115 : 25 px trop haut) ; -0.03 jusqu'au 22/12/2026 : l'horizon passait derrière les têtes ; sur l'image il est au-dessus
 
 @onready var _bras: SpringArm3D = $Bras
 @onready var _cible: Node3D = get_node(cible)

@@ -90,7 +90,7 @@ static func terrain(c, g: StaticBody3D, id: String) -> void:
 
 
 ## Une bande de terre qui suit le relief le long de `points` (courbe adoucie).
-static func route(c, g: Node3D, points: Array, largeur := 3.4) -> void:
+static func route(c, g: Node3D, points: Array, largeur := 3.4, depart_enfoui := false) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var pts: Array[Vector2] = []
@@ -99,7 +99,7 @@ static func route(c, g: Node3D, points: Array, largeur := 3.4) -> void:
 		var p1: Vector2 = points[k]
 		var p2: Vector2 = points[k + 1]
 		var p3: Vector2 = points[mini(k + 2, points.size() - 1)]
-		var n := maxi(int(p1.distance_to(p2)), 1)
+		var n := maxi(int(p1.distance_to(p2) * 2.5), 1)
 		for s in n:
 			pts.append(p1.cubic_interpolate(p2, p0, p3, float(s) / n))
 	pts.append(points[points.size() - 1])
@@ -109,10 +109,14 @@ static func route(c, g: Node3D, points: Array, largeur := 3.4) -> void:
 		var av: Vector2 = pts[maxi(k - 1, 0)]
 		var ap: Vector2 = pts[mini(k + 1, pts.size() - 1)]
 		var nor := Vector2(-(ap - av).normalized().y, (ap - av).normalized().x) * largeur * 0.5
-		var pg := pts[k] + nor
-		var pd := pts[k] - nor
-		gauche.append(Vector3(pg.x, hauteur(pg.x, pg.y) + 0.07, pg.y))
-		droite.append(Vector3(pd.x, hauteur(pd.x, pd.y) + 0.07, pd.y))
+		# Bords irréguliers, chacun à sa façon (en ligne droite, le chemin avait l'air découpé aux ciseaux).
+		var q := pts[k].x + pts[k].y
+		var pg := pts[k] + nor * (1.0 + 0.13 * sin(q * 1.9) + 0.07 * sin(q * 4.3))
+		var pd := pts[k] - nor * (1.0 + 0.13 * sin(q * 1.6 + 2.0) + 0.07 * sin(q * 5.1))
+		# Départ enfoui : le bout du chemin sort peu à peu d'un autre chemin, sinon son coin carré se voit.
+		var y := 0.07 * (smoothstep(0.0, 5.0, float(k)) if depart_enfoui else 1.0)
+		gauche.append(Vector3(pg.x, hauteur(pg.x, pg.y) + y, pg.y))
+		droite.append(Vector3(pd.x, hauteur(pd.x, pd.y) + y, pd.y))
 	for k in pts.size() - 1:
 		for p in [gauche[k], droite[k], gauche[k + 1], droite[k], droite[k + 1], gauche[k + 1]]:
 			st.set_normal(normale(p.x, p.z))

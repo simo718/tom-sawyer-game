@@ -271,8 +271,9 @@ func _dessiner_fond_carte(ci: CanvasItem) -> void:
 	var x := CARTE_MONDE.position.x - 5.0
 	while x <= CARTE_MONDE.end.x + 5.0:
 		var onde := sin(x * 0.11) * 1.8 + sin(x * 0.037 + 1.0) * 3.0
-		rive.append(vers.call(x, zr - 1.0 + onde))
-		plage.append(vers.call(x, zr + 2.5 + onde))
+		var anse: float = monde.rive(x) - zr if monde else 0.0
+		rive.append(vers.call(x, zr - 1.0 + onde + anse))
+		plage.append(vers.call(x, zr + 2.5 + onde + anse))
 		x += 2.0
 	var eau := rive.duplicate()
 	eau.append(vers.call(CARTE_MONDE.end.x + 5.0, CARTE_MONDE.position.y - 5.0))

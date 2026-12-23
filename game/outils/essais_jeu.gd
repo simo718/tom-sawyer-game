@@ -6,6 +6,8 @@ extends Node
 ##   film    : marche, course, saut, arrêt et dialogue, photographiés 10 fois par seconde (lancer avec --fixed-fps 30) ;
 ##   pieds   : mesure le glissement du pied posé au sol, en marche et en course, avec des photos de côté (--fixed-fps 60) ;
 ##   habitants : chaque habitant au repos, en dialogue et en marche, de près ; glissement du pied des promeneurs (--fixed-fps 30) ;
+##   maison  : Tom traverse le jardin, monte les marches de la véranda, longe la façade et redescend, avec des photos ;
+##   rive    : Tom fonce vers l'eau en sept endroits de l'anse (il doit rester au sec) puis lance sa ligne ;
 ##   menu    : ouvre le menu de pause et le photographie.
 ## --photos=dossier : où ranger les images. Le jeu se ferme tout seul ; « ESSAI RÉUSSI » ou « ESSAI RATÉ » à la fin.
 
@@ -68,12 +70,52 @@ func _fin_dialogue() -> void:
 		await _attendre(0.1)
 
 
+func _essai_maison() -> void:
+	var tom: Node3D = jeu._tom
+	var cour: Node3D = jeu._cour
+	var pied: Vector3 = cour.pied_perron()
+	var base := Basis(Vector3.UP, deg_to_rad(cour.MAISON_ROT))
+	tom.global_position = Vector3(12.6, 0.1, cour.Z_PORTILLON)
+	await _attendre(0.3)
+	jeu._camera.lacet = deg_to_rad(50.0)
+	await _attendre(0.5)
+	await _photo("maison-1-jardin")
+	_verifier(await _aller(Vector2(pied.x + 1.2, pied.z), 0.4), "Tom arrive au pied des marches")
+	var local := func(x: float, z: float) -> Vector2:
+		var p: Vector3 = cour.MAISON_CENTRE + base * Vector3(x, 0, z)
+		return Vector2(p.x, p.z)
+	_verifier(await _aller(local.call(4.2, cour.Z_PERRON), 0.4) and tom.global_position.y > 0.4, "il monte sur la véranda (hauteur %.2f m)" % tom.global_position.y)
+	_verifier(await _aller(local.call(4.1, 3.9), 0.4) and tom.global_position.y > 0.4, "il longe la façade jusqu'au bout")
+	jeu._camera.lacet = deg_to_rad(0.0)
+	await _attendre(0.5)
+	await _photo("maison-2-veranda")
+	await _aller(local.call(4.2, cour.Z_PERRON), 0.4)
+	_verifier(await _aller(Vector2(pied.x + 1.2, pied.z), 0.4) and tom.global_position.y < 0.2, "il redescend")
+
+
+func _essai_rive() -> void:
+	var tom: Node3D = jeu._tom
+	var cour: Node3D = jeu._cour
+	# (À 13,3 m, entre la palissade et l'eau, la bande de sable est trop étroite pour descendre jusqu'au bout.)
+	for x: float in [13.3, 14.5, 16.0, 18.0, 21.0, 24.5, 27.5]:
+		tom.global_position = Vector3(x, 0.1, cour.rive(x) + 3.0)
+		jeu._camera.lacet = 0.0
+		Input.action_press("avancer")
+		await _attendre(1.8)
+		Input.action_release("avancer")
+		var p := tom.global_position
+		_verifier(p.z > cour.rive(p.x) - 0.1 and p.z < cour.rive(p.x) + (5.0 if x < 14.0 else 2.0), "x = %.1f : arrêté à %.2f m de l'eau" % [x, p.z - cour.rive(p.x)])
+	jeu._hud.outil = 1
+	jeu._utiliser_outil()
+	_verifier("lance sa ligne" in jeu._hud._message, "il peut pêcher au bord")
+
+
 func _essai_quete() -> void:
 	var q: QueteHuck = jeu._quete
 	jeu._ouvrir_dialogue(jeu._huck)
 	await _fin_dialogue()
 	_verifier(q.etape == QueteHuck.SENTIER, "parler à Huck lance la quête")
-	await _aller(Vector2(14.5, -14.5))
+	await _aller(Vector2(14.5, -7.0))
 	await _photo("quete-1-sentier")
 	for p in QuartierBois.SENTIER:
 		await _aller(p)
@@ -199,10 +241,12 @@ func _essai_habitants() -> void:
 		# --moitie=1 ou 2 : la cour et le côté nord de la rue, ou la suite (l'essai entier dure deux minutes).
 		if ("--moitie=1" in OS.get_cmdline_user_args() and numero > 10) or ("--moitie=2" in OS.get_cmdline_user_args() and numero <= 10):
 			continue
-		if h == jeu._huck or h.nom == "Enfant" or h._tenue.get("echelle", 1.0) < 0.9:
+		if h == jeu._huck or ("--marcheurs" in OS.get_cmdline_user_args() and h.ronde.is_empty()):
 			continue
-		var court: String = h.nom.replace(" ", "").replace("'", "").replace(",", "")
-		for phase in (["marche"] if not h.ronde.is_empty() else []) + ["repos", "parle"]:
+		if "--chemin" in OS.get_cmdline_user_args() and numero > 6:
+			continue  # seulement les six du chemin
+		var court: String = (h.nom if h.nom != "Enfant" else "Enfant%d" % numero).replace(" ", "").replace("'", "").replace(",", "")
+		for phase in (["marche"] if not h.ronde.is_empty() else []) + ([] if "--marcheurs" in OS.get_cmdline_user_args() else ["repos", "parle"]):
 			h.en_dialogue = phase == "parle"
 			if phase == "repos":
 				h.ronde.clear()
@@ -212,8 +256,11 @@ func _essai_habitants() -> void:
 			await _attendre(0.5)
 			var sq: Array = h.find_children("*", "Skeleton3D", true, false)
 			var avant := [Vector3.ZERO, Vector3.ZERO]
-			var glisse: Array[float] = []
-			for i in 4 if phase != "marche" else 44:
+			var glisse: Array[float] = []  # une valeur par appui : déplacement du pied entre son début et sa fin
+			var appui := -1
+			var images := 0
+			var somme := Vector3.ZERO
+			for i in 4 if phase != "marche" else 88:
 				if phase == "marche":
 					await get_tree().process_frame
 					if not sq.is_empty():
@@ -223,13 +270,19 @@ func _essai_habitants() -> void:
 								if sq[0].get_bone_name(b).ends_with(o):
 									pos.append(sq[0].global_transform * sq[0].get_bone_global_pose(b).origin)
 						var bas := 0 if pos[0].y < pos[1].y else 1
-						if i > 0 and h.velocity.length() > 0.5:  # pas pendant une pause de sa ronde
-							var d: Vector3 = pos[bas] - avant[bas]
-							glisse.append(Vector2(d.x, d.z).length() / get_process_delta_time())
+						if bas != appui or h.velocity.length() < 0.5:  # change de pied, ou pause de sa ronde
+							if images >= 5:
+								glisse.append(Vector2(somme.x, somme.z).length() / (images * get_process_delta_time()))
+							appui = bas
+							images = 0
+							somme = Vector3.ZERO
+						elif i % 11 != 1:  # pas juste après une photo : des images ont pu passer
+							somme += pos[bas] - avant[bas]
+							images += 1
 						avant = pos
 				else:
 					await _attendre(0.7)
-				if phase != "marche" or i % 11 == 0:
+				if phase != "marche" or (i % 11 == 0 and i < 44):
 					var face: float = h._pieces.modele.rotation.y + (1.15 if phase == "marche" else 0.45)
 					cam.global_position = h.global_position + Vector3(-sin(face) * 4.0, 1.4, -cos(face) * 4.0)
 					cam.look_at(h.global_position + Vector3.UP * 1.0)

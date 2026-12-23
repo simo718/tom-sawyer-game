@@ -76,12 +76,34 @@ HABITANTS = {
         cheveux=(0.08, 0.07, 0.09), coiffure="carre", haut=(0.93, 0.80, 0.30), manches="courtes",
         col=(0.98, 0.90, 0.60), bas=(0.93, 0.80, 0.30), jambes="robe", chaussures=(0.25, 0.17, 0.14),
         noeud=(0.25, 0.50, 0.78), humeur="doux", rousseurs=True, fille=True),
+    # ---------------------------------------------------------------- les enfants du chemin (22/12/2026)
+    # D'après l'image de gameplay (couleurs relevées dessus). « leger » : on les voit de loin, moitié moins de faces.
+    "fillette": dict(
+        nom="La fillette au bonnet", adulte=False, corpulence=0.90, leger=0.6, epaules=0.83, peau=(0.97, 0.78, 0.65), iris=(0.24, 0.15, 0.11),
+        cheveux=(0.42, 0.20, 0.13), coiffure="frange", haut=(0.89, 0.49, 0.39), manches="courtes", bas=(0.89, 0.49, 0.39),
+        jambes="robe", jupe=(0.27, 0.225), ourlet=(0.66, 0.22, 0.19), taille=(0.74, 0.33, 0.27), chaussures=(0.40, 0.23, 0.18),
+        chapeau="bonnet", couleur_chapeau=(0.66, 0.28, 0.23), humeur="gai", fille=True),
+    "grande_soeur": dict(
+        nom="La grande soeur", adulte=False, corpulence=0.92, leger=0.6, epaules=0.83, peau=(0.97, 0.79, 0.67), iris=(0.24, 0.17, 0.12),
+        cheveux=(0.47, 0.27, 0.19), coiffure="lisse", haut=(0.36, 0.60, 0.74), manches="ballon", bas=(0.31, 0.54, 0.70),
+        jambes="robe", jupe=(0.19, 0.265), tablier_robe=(0.96, 0.93, 0.84), bas_couleur=(0.36, 0.33, 0.31), chaussures=(0.30, 0.19, 0.16),
+        chapeau="capeline", couleur_chapeau=(0.90, 0.74, 0.43), ruban=(0.62, 0.42, 0.24), humeur="gai", fille=True),
+    "petit": dict(
+        nom="Le petit", adulte=False, corpulence=0.98, leger=0.5, epaules=0.83, peau=(0.97, 0.78, 0.65), iris=(0.26, 0.17, 0.12),
+        cheveux=(0.42, 0.25, 0.15), coiffure="boucles", haut=(0.66, 0.52, 0.43), manches="retroussees", bas=(0.38, 0.42, 0.52),
+        jambes="culotte", bretelles=2, bretelles_couleur=(0.42, 0.28, 0.18), humeur="gai"),
+    "petite": dict(
+        nom="La petite", adulte=False, corpulence=0.92, leger=0.5, epaules=0.83, peau=(0.98, 0.80, 0.68), iris=(0.28, 0.20, 0.14),
+        cheveux=(0.50, 0.33, 0.22), coiffure="lisse", haut=(0.50, 0.56, 0.66), manches="courtes", bas=(0.50, 0.56, 0.66),
+        jambes="robe", jupe=(0.30, 0.22), taille=(0.42, 0.46, 0.55), humeur="gai", fille=True),
 }
 
 
 def construire(id_, s):
     w = s.get("corpulence", 1.0)
     ax = 0.188 + 0.14 * (w - 1.0)      # écartement des épaules
+    fin = s.get("epaules", 1.0)        # < 1 : épaules étroites et bras fins (petits enfants)
+    ax *= fin
     lx = 0.092 + 0.04 * (w - 1.0)      # écartement des hanches
     adulte = s["adulte"]
     PIV = {
@@ -97,7 +119,7 @@ def construire(id_, s):
     random.seed(sum(ord(c) for c in id_))
     peau = s["peau"]
     haut = s["haut"]
-    F = lambda n: max(120, int(n * FACTEUR))  # noqa: E731
+    F = lambda n: max(120, int(n * FACTEUR * s.get("leger", 1.0)))  # noqa: E731
     longues = s.get("manches") == "longues"
     retrousse = s.get("manches") == "retroussees"
     jambes = s.get("jambes", "long")
@@ -110,8 +132,8 @@ def construire(id_, s):
         ellipsoide(bm, (0, 0.9, 0.0), (0.138 * w, 0.085, 0.096 * w))
         if w > 1.1:  # ventre rond
             ellipsoide(bm, (0, 0.85, -0.035), (0.13 * w, 0.1, 0.095 * w))
-        boudin(bm, (-ax + 0.03, 1.085, 0.0), (ax - 0.03, 1.085, 0.0), 0.066, 0.066)
-        for sg in (-1, 1):  # col ouvert
+        boudin(bm, (-ax + 0.03, 1.085, 0.0), (ax - 0.03, 1.085, 0.0), 0.066 * fin, 0.066 * fin)
+        for sg in (-1, 1) if "tablier_robe" not in s else ():  # col ouvert
             ellipsoide(bm, (sg * 0.04, 1.105, -0.065 * w), (0.045, 0.03, 0.02), rot_z(-sg * 30) @ rot_x(-25))
 
     def peau_cou(bm):
@@ -201,7 +223,8 @@ def construire(id_, s):
     # ------------------------------------------------------------ bassin et jambes
     if robe:
         def jupe(bm):
-            cylindre(bm, (0, 0.56, 0), 0.265, 0.43, r_haut=0.14, segments=36)
+            bas_, r_ = s.get("jupe", (0.345, 0.265))       # hauteur du bas de la jupe, rayon en bas
+            cylindre(bm, (0, (bas_ + 0.775) / 2, 0), r_, 0.775 - bas_, r_haut=0.14, segments=36)
             ellipsoide(bm, (0, 0.78, 0), (0.15, 0.08, 0.11))
         zone("jupe", "corps", s["bas"], jupe, faces=F(1100), voxel=0.006)
         ceinture = bpy.data.objects["jupe"]
@@ -209,6 +232,46 @@ def construire(id_, s):
             ((sx * 0.5, -0.1, -1), (0.0028, 0.07), sx * 6) for sx in (-1, 0, 1)] + [
             ((sx * 0.9, -0.1, 0.6), (0.0028, 0.07), sx * 4) for sx in (-1, 1)], 0.0015)
         del ceinture
+        bas_, r_ = s.get("jupe", (0.345, 0.265))
+        rayon = lambda y: 0.14 + (r_ - 0.14) * (0.775 - y) / (0.775 - bas_)  # noqa: E731
+        if "ourlet" in s:
+            zone("ourlet", "corps", s["ourlet"],
+                 lambda bm: cylindre(bm, (0, bas_ + 0.028, 0), rayon(bas_) + 0.006, 0.07, r_haut=rayon(bas_ + 0.063) + 0.006, segments=36),
+                 faces=F(300), voxel=0.006, trait="trait_fin")
+        if "taille" in s:
+            zone("taille", "corps", s["taille"], lambda bm: cylindre(bm, (0, 0.80, 0), 0.146, 0.03, r_haut=0.142, segments=36),
+                 faces=F(200), voxel=0.005, trait="trait_fin")
+        if "tablier_robe" in s:
+            # Tablier de robe : une coque qui suit le cône de la jupe (celui des adultes, plat, serait noyé dedans), et la bavette.
+            def tablier_robe(bm):
+                ys = [0.80 - (0.80 - bas_ - 0.075) * i / 10 for i in range(11)]
+                grille = {}
+                for i, y in enumerate(ys):
+                    for j in range(17):
+                        a = math.radians(-68 + 8.5 * j)
+                        for k, dr in enumerate((-0.004, 0.012)):
+                            q = rayon(min(y, 0.775)) + dr
+                            grille[i, j, k] = bm.verts.new(B((math.sin(a) * q, y, -math.cos(a) * q)))
+                g_ = lambda *c: bm.faces.new([grille[q] for q in c])  # noqa: E731
+                for i in range(10):
+                    for j in range(16):
+                        g_((i, j, 1), (i + 1, j, 1), (i + 1, j + 1, 1), (i, j + 1, 1))
+                        g_((i, j + 1, 0), (i + 1, j + 1, 0), (i + 1, j, 0), (i, j, 0))
+                    g_((i, 0, 0), (i + 1, 0, 0), (i + 1, 0, 1), (i, 0, 1))
+                    g_((i, 16, 1), (i + 1, 16, 1), (i + 1, 16, 0), (i, 16, 0))
+                for j in range(16):
+                    g_((0, j, 0), (0, j, 1), (0, j + 1, 1), (0, j + 1, 0))
+                    g_((10, j, 1), (10, j, 0), (10, j + 1, 0), (10, j + 1, 1))
+                cylindre(bm, (0, 0.80, 0), 0.151, 0.03, r_haut=0.147, segments=36)   # ceinture
+                for i in range(27):
+                    q = i / 26
+                    ellipsoide(bm, (0, 0.80 + 0.26 * q, -0.106 + 0.02 * q * q), (0.088 - 0.012 * q, 0.03, 0.02))
+                for sg in (-1, 1):
+                    chaine(bm, [(sg * 0.065, 1.05, -0.090), (sg * 0.078, 1.13, -0.045), (sg * 0.075, 1.15, 0.01), (sg * 0.06, 1.08, 0.085),
+                                (sg * 0.03, 0.80, 0.135)], [0.017] * 5)
+            zone("tablier", "corps", s["tablier_robe"], tablier_robe, faces=F(1300), voxel=0.005, trait="trait_fin")
+            plis("pli_tablier", "corps", "tablier", tuple(c * 0.86 for c in s["tablier_robe"]), (0, 0.6, 0), [
+                ((sx * 0.4, -0.25, -1), (0.0028, 0.07), -sx * 7) for sx in (-1, 0, 1)], 0.0015)
     else:
         def bassin(bm):
             ellipsoide(bm, (0, 0.78, 0.0), (0.148 * w, 0.12, 0.105 * w))
@@ -220,13 +283,13 @@ def construire(id_, s):
     for cote, sg in (("g", -1), ("d", 1)):
         x = sg * lx
         if robe:
-            zone("cuisse_" + cote, "jambe_" + cote, peau, lambda bm, x=x: boudin(bm, (x, 0.70, 0), (x, 0.40, -0.005), 0.05, 0.04),
+            zone("cuisse_" + cote, "jambe_" + cote, s.get("bas_couleur", peau), lambda bm, x=x: boudin(bm, (x, 0.70, 0), (x, 0.40, -0.005), 0.05, 0.04),
                  faces=F(250), voxel=0.004)
 
             def mollet_nu(bm, x=x):
                 boudin(bm, (x, 0.40, -0.005), (x, 0.16, 0.005), 0.038, 0.032)
                 boudin(bm, (x, 0.16, 0.005), (x, 0.07, 0.01), 0.03, 0.026)
-            zone("mollet_nu_" + cote, "mollet_" + cote, peau, mollet_nu, faces=F(300), voxel=0.004)
+            zone("mollet_nu_" + cote, "mollet_" + cote, s.get("bas_couleur", peau), mollet_nu, faces=F(300), voxel=0.004)
         elif jambes == "long":
             zone("cuisse_" + cote, "jambe_" + cote, s["bas"],
                  lambda bm, x=x: boudin(bm, (x, 0.70, 0), (x, 0.40, -0.005), 0.078 * (1 + 0.1 * (w - 1)), 0.07), faces=F(450))
@@ -283,23 +346,31 @@ def construire(id_, s):
                 boudin(bm, (x + sg * 0.01, 0.615, -0.04), (x + sg * 0.006, 0.578, -0.052), 0.014, 0.011)
             zone("main_" + cote, "avant_bras_" + cote, peau, main, faces=F(450), voxel=0.004)
         else:
-            court = s.get("manches") == "courtes"
+            court = s.get("manches") in ("courtes", "ballon")
+            ballon = s.get("manches") == "ballon"
 
             def manche(bm, x=x, sg=sg, court=court):
-                if court:
-                    boudin(bm, (x, 1.09, 0), (x + sg * 0.01, 0.96, -0.003), 0.066, 0.062)
+                if ballon:
+                    ellipsoide(bm, (x + sg * 0.012, 1.055, 0), (0.076, 0.080, 0.076))
+                    cylindre(bm, (x + sg * 0.012, 0.970, -0.002), 0.050, 0.03, segments=24)
+                elif court:
+                    boudin(bm, (x, 1.09, 0), (x + sg * 0.01, 0.96, -0.003), 0.066 * fin, 0.064 * fin)
                 else:
-                    boudin(bm, (x, 1.09, 0), (x + sg * 0.015, 0.875, -0.005), 0.069, 0.063)
-                    cylindre(bm, (x + sg * 0.016, 0.86, -0.006), 0.071, 0.055, segments=24)
+                    boudin(bm, (x, 1.09, 0), (x + sg * 0.015, 0.875, -0.005), 0.069 * fin, 0.063 * fin)
+                    cylindre(bm, (x + sg * 0.016, 0.86, -0.006), 0.071 * fin, 0.055, segments=24)
             zone("manche_" + cote, "bras_" + cote, haut, manche, faces=F(600), voxel=0.005)
 
             def avant_bras(bm, x=x, sg=sg, court=court):
-                top = 0.96 if court else 0.87
-                boudin(bm, (x + sg * 0.016, top, -0.006), (x + sg * 0.02, 0.64, -0.012), 0.04, 0.031)
+                top = 0.87
+                boudin(bm, (x + sg * 0.016, top, -0.006), (x + sg * 0.02, 0.64, -0.012), 0.04 * (0.5 + 0.5 * fin), 0.031)
                 ellipsoide(bm, (x + sg * 0.021, 0.582, -0.016), (0.034, 0.05, 0.041))
                 ellipsoide(bm, (x + sg * 0.021, 0.542, -0.022), (0.029, 0.025, 0.035))
                 boudin(bm, (x + sg * 0.01, 0.615, -0.04), (x + sg * 0.006, 0.578, -0.052), 0.014, 0.011)
             zone("bras_nu_" + cote, "avant_bras_" + cote, peau, avant_bras, faces=F(600), voxel=0.004)
+            if court:   # entre la manche et le coude : ce morceau suit le bras (attaché à l'avant-bras, il reculait quand le coude plie)
+                zone("bras_haut_nu_" + cote, "bras_" + cote, peau,
+                     lambda bm, x=x, sg=sg: boudin(bm, (x + sg * 0.012, 0.97, -0.004), (x + sg * 0.016, 0.868, -0.006), 0.041 * (0.5 + 0.5 * fin), 0.0402 * (0.5 + 0.5 * fin)),
+                     faces=F(250), voxel=0.004)
         plis("pli_manche_" + cote, "bras_" + cote, "manche_" + cote, ombre_haut, (x, 0.98, 0), [
             ((sg, 0.3, 0.6), (0.022, 0.0026), 25 * sg), ((sg, -0.25, -0.5), (0.02, 0.0026), -18 * sg)])
 
@@ -316,7 +387,8 @@ def construire(id_, s):
         ellipsoide(bm, (0, 1.22 - 0.03 * (lo - 1) * 2, -0.035), (0.062 * jaw * lg, 0.036 * (1.15 if adulte else 1) * lo, 0.055))
         ellipsoide(bm, (0, 1.292, -0.108), (0.016 * nez, 0.016 * nez, 0.02 * nez))
         for sg in (-1, 1):
-            ellipsoide(bm, (sg * 0.11 * lg, 1.305, 0.015), (0.018, 0.03, 0.024))
+            if s.get("chapeau") != "bonnet":   # sous un bonnet, les oreilles perceraient le tissu
+                ellipsoide(bm, (sg * 0.11 * lg, 1.305, 0.015), (0.018, 0.03, 0.024))
             if s.get("double_menton") or lg > 1.1:   # joues pleines
                 ellipsoide(bm, (sg * 0.06 * lg, 1.26, -0.03), (0.05 * lg, 0.06, 0.06))
         if s.get("double_menton"):
@@ -349,7 +421,26 @@ def construire(id_, s):
                 a_ = math.radians(-60 + k * 20)
                 ellipsoide(bm, (math.sin(a_) * 0.105, 1.30, 0.09 + 0.02 * math.cos(a_)), (0.034, 0.04, 0.03))
             return
+        if style == "frange":   # sous un bonnet : seulement le devant et deux mèches le long des joues
+            ellipsoide(bm, (0, 1.40, -0.045), (0.10, 0.045, 0.062))
+            for x0 in (-0.07, -0.035, 0.0, 0.035, 0.07):
+                meche(bm, [(x0, 1.43, -0.07), (x0, 1.40, -0.105), (x0 * 1.08, 1.375, -0.112)], 0.024, 0.012)
+            for sg in (-1, 1):
+                meche(bm, [(sg * 0.095, 1.39, -0.055), (sg * 0.108, 1.31, -0.05), (sg * 0.10, 1.24, -0.045)], 0.024, 0.012)
+            return
         base_c(bm)
+        if style == "lisse":   # cheveux lisses jusqu'à la mâchoire, frange nette (tient sous un chapeau)
+            ellipsoide(bm, (0, 1.30, 0.05), (0.127, 0.115, 0.105))
+            ellipsoide(bm, (0, 1.41, -0.055), (0.10, 0.032, 0.055))
+            for x0 in (-0.08, -0.048, -0.016, 0.016, 0.048, 0.08):
+                meche(bm, [(x0 * 0.9, 1.42, -0.07), (x0, 1.40, -0.104), (x0 * 1.06, 1.368 + 0.1 * abs(x0) * 0.4, -0.112)], 0.024, 0.011)
+            for sg in (-1, 1):
+                for z_ in (-0.045, -0.01, 0.03):
+                    meche(bm, [(sg * 0.098, 1.39, z_), (sg * 0.118, 1.30, z_), (sg * 0.112, 1.205, z_ + 0.01)], 0.028, 0.015)
+            for a_ in range(-50, 51, 20):
+                q = math.radians(a_)
+                meche(bm, [(math.sin(q) * 0.11, 1.32, 0.05 + math.cos(q) * 0.09), (math.sin(q) * 0.115, 1.20, 0.045 + math.cos(q) * 0.085)], 0.034, 0.018)
+            return
         if style == "mi_long":   # Pat : cheveux auburn jusqu'à la mâchoire, raie sur le côté
             for i in range(20):
                 ang = math.radians(-30 + i * (240 / 19)) + random.uniform(-0.04, 0.04)
@@ -403,7 +494,31 @@ def construire(id_, s):
     hat = s.get("chapeau")
     if hat:
         g = groupe("chapeau_" + id_, "tete")
-        if hat == "cabosse":      # bord mou (comme Huck)
+        if hat == "bonnet":       # béguin rond qui couvre la nuque et encadre le visage (fillette de l'image)
+            def chapeau(bm):
+                ellipsoide(bm, (0, 1.375, 0.036), (0.138, 0.122, 0.122))
+                ellipsoide(bm, (0, 1.29, 0.055), (0.132, 0.12, 0.105))
+                ellipsoide(bm, (0, 1.185, 0.055), (0.10, 0.075, 0.075))
+                pts = [(math.cos(math.radians(a_)) * 0.126, 1.325 + math.sin(math.radians(a_)) * 0.132, -0.040 - 0.022 * math.sin(math.radians(a_)))
+                       for a_ in range(-50, 231, 20)]
+                chaine(bm, pts, [0.022] * len(pts))          # bourrelet autour du visage
+            zone("chapeau", "tete", s["couleur_chapeau"], chapeau, faces=F(1200), voxel=0.005, lissage=5, parent=g)
+        elif hat == "capeline":   # chapeau de paille : large bord un peu tombant, calotte ronde
+            pose = Matrix.Translation(B((0, 1.425, 0.02))) @ rot_x(5)
+
+            def chapeau(bm):
+                for k_ in range(9):
+                    q = k_ / 8
+                    cylindre(bm, (0, 0.004 - 0.030 * q * q, 0), 0.115 + 0.095 * q, 0.016, segments=40)
+                ellipsoide(bm, (0, 0.015, 0), (0.121, 0.092, 0.121))
+                placer(bm, pose)
+
+            def ruban_c(bm):
+                cylindre(bm, (0, 0.024, 0), 0.124, 0.03, segments=40, r_haut=0.119)
+                placer(bm, pose)
+            zone("chapeau", "tete", s["couleur_chapeau"], chapeau, faces=F(1200), voxel=0.005, lissage=5, parent=g)
+            zone("ruban_chapeau", "tete", s["ruban"], ruban_c, faces=F(300), fondre=False, trait="trait_fin", parent=g)
+        elif hat == "cabosse":      # bord mou (comme Huck)
             pose = Matrix.Translation(B((0, 1.435, 0.015))) @ rot_x(6) @ rot_z(-4)
 
             def chapeau(bm):
@@ -498,13 +613,13 @@ def construire(id_, s):
         zone("moustache", "tete", s["moustache"], moustache, faces=F(500), voxel=0.003, trait="trait_fin")
 
     # visage -------------------------------------------------------
-    taille_oeil = 1.28 if not adulte else 1.0
+    taille_oeil = 1.0 if adulte else 0.92 if "leger" in s else 1.28   # de loin, de gros yeux font des taches
     for sg in (-1, 1):
         c = "g" if sg < 0 else "d"
         oeil("tete", visage, VIS, sg, s["iris"], taille=taille_oeil, ecart=0.41, hauteur=-0.04)
         fort = (0.0058 if adulte else 0.0042) * s.get("sourcil_epais", 1.0)
         detail("sourcil_" + c, "tete", tuple(max(0, v - 0.05) for v in ch) if style != "couronne" else (0.4, 0.35, 0.3),
-               visage, VIS, (sg * 0.39, 0.42, -1), (0.021 if adulte else 0.02, fort), 0.003, angle=sg * {"neutre": 0, "severe": -10, "boude": -6, "surpris": 10}.get(s.get("humeur"), 7))
+               visage, VIS, (sg * 0.39, 0.42, -1), (0.021 if adulte else 0.02, fort), 0.003, angle=sg * {"neutre": 0, "severe": -10, "boude": -6, "surpris": 10, "gai": -2}.get(s.get("humeur"), 7))
         if not adulte:
             detail("joue_" + c, "tete", JOUES, visage, VIS, (sg * 0.63, -0.42, -1), (0.02, 0.012), 0.0006)
         if s.get("paupieres"):   # regard fatigué : paupière qui tombe sur la moitié de l'oeil

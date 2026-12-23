@@ -123,7 +123,7 @@ func _process(delta: float) -> void:
 	if tom == null:
 		return
 	if cour:
-		var z_rive: float = cour.Z_RIVE
+		var z_rive: float = cour.rive(tom.global_position.x)
 		_fleuve.global_position = Vector3(tom.global_position.x, 0.5, z_rive)
 	_pas_et_sauts(delta)
 	_prochain_oiseau -= delta
@@ -170,7 +170,7 @@ func _sol() -> String:
 	var p := tom.global_position
 	var x_chemin: float = cour.X_CHEMIN
 	var largeur: float = cour.LARGEUR_CHEMIN
-	var z_rive: float = cour.Z_RIVE
+	var z_rive: float = cour.rive(tom.global_position.x)
 	if absf(p.x - x_chemin) < largeur * 0.5 + 0.9 or (p.z < z_rive + 7.0 and absf(p.x - x_chemin) < 7.0):
 		return "terre"
 	return "herbe"

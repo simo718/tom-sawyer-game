@@ -14,7 +14,7 @@ Pour prendre une tâche : commentez le ticket correspondant ou dites-le sur [Dis
 
 ## Prochaines étapes / Next
 - [ ] Modèles faits main ou nettoyés : visages de Tom, Huck, Polly (ticket 1)
-- [ ] Maison de Polly modelée à la main (ticket 3)
+- [x] Maison de Polly modelée dans Blender (ticket 3)
 - [ ] Rendu de secours `gl_compatibility` aussi beau que Forward+ (ticket 2)
 - [ ] Cycle jour/nuit, journal, collections (ticket 4)
 - [ ] Musique (les ambiances et bruitages existent déjà, à améliorer à l'oreille) (ticket 5)

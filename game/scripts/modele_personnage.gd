@@ -488,6 +488,11 @@ static func animer_habitant(p: Dictionary, delta: float, vitesse: float, au_sol:
 				bd = bg
 				cd = cg
 				rd = rg
+		"calme":  # bras le long de la robe
+			bg = Vector2(0.10, 0.07)
+			bd = bg
+			cg = 0.22
+			cd = 0.22
 		"boude", "timide":
 			bg = Vector2(0.28, 0.16)
 			bd = bg

@@ -4,21 +4,21 @@
 #
 # Profil : ourlet = hauteur (m) du bas du tablier ou de la jupe ; jupe = robe longue ; T = durée de deux pas ; D = longueur
 # au sol / longueur de jambe ; bras = balancement ; dos = penché en avant ; geste = main droite en dialogue ;
-# libre = mains loin du corps ; noir = efface les taches noires de cuisson sous la taille ; manches = manches retroussées (avant-bras nus) ; serre = pieds rapprochés (m) ; peau, clair = tolérances pour reconnaître la peau ; appui = jambe d'appui au repos ; mains = pose des mains au repos ("" pendantes, "hanches", "ventre").
+# ecart = angle des bras imposé ; libre = mains loin du corps ; noir = efface les taches noires de cuisson sous la taille ; manches = manches retroussées (avant-bras nus) ; serre = pieds rapprochés (m) ; peau, clair = tolérances pour reconnaître la peau ; appui = jambe d'appui au repos ; mains = pose des mains au repos ("" pendantes, "hanches", "ventre").
 PROFILS = {
     "pat": dict(noir=0.42, peau=1.0, clair=0.62, T=1.04, D=0.76, bras=20, dos=4, appui="g"),
-    "voisin": dict(libre=True, serre=0.050, T=1.12, D=0.80, bras=20, dos=1, appui="d"),
+    "voisin": dict(ecart=15, libre=True, serre=0.050, T=1.12, D=0.80, bras=20, dos=1, appui="d"),
     "john": dict(manches=True, noir=0.12, ourlet=0.232, T=1.16, D=0.66, bras=15, dos=-3, appui="g", mains="hanches"),
     "boulanger": dict(manches=True, noir=0.42, ourlet=0.228, T=1.10, D=0.62, bras=15, dos=-2, appui="d", mains="ventre"),
     "epicier": dict(manches=True, noir=0.24, ourlet=0.246, T=1.04, D=0.68, bras=16, dos=3, appui="g", mains="ventre"),
     "polly": dict(peau=0.028, ourlet=0.050, jupe=True, T=0.90, D=0.46, bras=12, dos=2, appui="d", mains="hanches"),
-    "promeneuse": dict(libre=True, ourlet=0.055, jupe=True, T=0.90, D=0.54, bras=12, dos=0, appui="g"),
+    "promeneuse": dict(ecart=17, libre=True, ourlet=0.055, jupe=True, T=0.90, D=0.54, bras=12, dos=0, appui="g"),
 }
 F = PROFILS[QUI]
 JAMBE = (T0["LeftLeg"] - T0["LeftUpLeg"]).length + (T0["LeftFoot"] - T0["LeftLeg"]).length
 _b = T0["LeftHand"] - T0["LeftArm"]
 ECART = math.degrees(math.atan2(abs(_b.x), -_b.z))      # angle des bras sur le modèle : jamais plus serrés que ça
-GE = max(9.0, ECART * 0.95)
+GE = F.get("ecart", max(9.0, ECART * 0.95))             # « ecart » : bras resserrés de force (mains loin du corps seulement)
 
 
 # ---------------------------------------------------------------- vêtements : qui suit quoi

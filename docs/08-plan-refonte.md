@@ -184,3 +184,8 @@ Dernier tour du 22/12 : critique indépendante à 5,5/10, puis maison tournée p
 ## Fait le 22/12/2026 (habitants)
 
 - Tous les habitants ont des animations propres à eux (`animer_adulte.py`, `animer_habitant()`), voir CLAUDE.md.
+
+## Fait le 22/12/2026 (maison de Polly et bateau)
+
+- Maison de Tante Polly modelée dans Blender d'après l'image, potager et bateau refaits, caméra et palissade recalées (`docs/captures/maison-bateau-2212-comparaison.png`).
+- Vitesse au départ inchangée : 37 i/s.

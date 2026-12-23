@@ -352,6 +352,44 @@ le chef de projet, explique simplement chaque étape et écrit le code.
     Vitesse à remesurer : 19,5 i/s au départ et 22 dans la rue, mais Wallpaper Engine prenait 69 % de la carte graphique
     (modèles pas plus lourds qu'avant : même nombre de triangles et d'appels de dessin).
 
+- **Maison de Polly modelée dans Blender, bateau et potager refaits** (22/12/2026, `docs/captures/maison-bateau-2212-comparaison.png` : image / avant / après) :
+  - `devanture.py -- game/modeles/rue maison_polly` → `game/modeles/rue/maison_polly.glb` : pignon asymétrique (faîte décalé, toit cassé côté jardin), planches et
+    bardeaux un par un, véranda sur toute la façade, fenêtre / porte / fenêtre, tonneau. Dimensions lues dans `cour_polly.gd` (`MAISON_*`, `VERANDA_*`), qui garde les collisions.
+    Couleurs : `_palette_polly()` (chaque matériau a sa `teinte_ombre` : celle du shader est lavande et rendait socle et vitres violets). Repli : `_maison_polly_boites()`.
+    Le trait des planches (`pas_motif` 0,25) doit rester égal au pas de `clins()`. Pas de trait d'encre sur les pièces fines (`fin`, `barreau`, `volet_fin`).
+  - Potager : planche à tuteurs devant le pignon (`_potager_du_pignon`), rangs bas devant la véranda, pelouse derrière la palissade.
+  - Bateau (`bateau_vapeur.gd`) : tourné de 180° (il va vers la gauche, fumée à droite), une grosse cheminée, tambour en demi-cercle, mâts. Horizon ouvert derrière lui.
+  - Caméra : tangage -0,08 (horizon juste au-dessus du chapeau). Palissade proche arrêtée à z = 0,6, gros poteau au milieu. Reflets du fleuve serrés en nappe.
+  - Tante Polly décalée : elle bouchait les marches de la véranda. Nouvel essai `--essai=maison` (monter, longer, redescendre).
+  - 37,4 i/s au départ (37,6 avant). Essais maison, quete, sauver, relire réussis.
+  - `critique-visuelle` : 6,5/10 deux fois (maison 8, bateau 7,5, horizon 7, palissade 6, potager 5, fleuve 5), puis voisin et buisson sortis de l'allée, langue de terre
+    d'en face reculée (z = -148, le bateau la traversait) ; pas renoté. Restent : fleuve trop mince (avancer `Z_RIVE`), plantes basses au bout du chemin, porte peu visible, potager
+    pas assez touffu, collines d'en face trop lisses, personnages debout au départ.
+
+- **Fleuve élargi : l'anse au bout du chemin** (22/12/2026, `docs/captures/fleuve-2212-comparaison.png` : image / avant / après) :
+  - Vu du départ, la bande d'eau passe d'environ 34 à 60 px de haut (62 sur l'image). Avancer `Z_RIVE` aurait noyé cabane, entrepôt et jardin : seule une anse de 14,5 m
+    (x de 12,7 à 29) avance vers nous. `CourPolly.rive(x)` donne le bord de l'eau ; **la même formule est recopiée dans `eau.gdshader`** (`ANSE`). Mur invisible, sable, pêche, sons et carte la suivent.
+  - Sentier de Huck : départ déplacé à z = -7,3. Plantes basses retirées au bout du chemin (`_au_sec()`), chemins de terre à bords irréguliers (`Relief.route`).
+  - Piège : dans un groupe fusionné, un maillage `SurfaceTool` sans `index()` DISPARAÎT s'il partage son matériau avec un plan ou une boîte de Godot.
+  - `--essai=rive` (nouveau), quete, maison, sauver, relire réussis. Ces essais marchent aussi avec `--headless` : sans fenêtre, sans gêner l'auteur s'il joue.
+  - Vitesse au départ : 37 à 39 i/s (inchangée). Toujours regarder les programmes ouverts avant de croire une mesure. Pas de nouvelle critique.
+
+- **Personnages secondaires du chemin refaits d'après l'image** (23/12/2026, `docs/captures/personnages-2312-comparaison.png` : image / avant / après), sans génération payante :
+  - Fillette au bonnet, grande soeur, les deux petits : fiches `fillette`, `grande_soeur`, `petit`, `petite` de `habitants.py` → `game/modeles/habitants/`. Nouvelles clés :
+    `leger` (moins de faces), `epaules`, `jupe` (bas, rayon), `ourlet`, `taille`, `tablier_robe` (coque qui suit la jupe), `bas_couleur`, manches `ballon`, coiffures `frange` / `lisse`,
+    chapeaux `bonnet` / `capeline`, humeur `gai`. Les deux filles sont rapprochées (même taille à l'écran que sur l'image).
+    Amy n'a pas été réexportée : son bras nu serait un peu différent (coupé au coude) si on la refait.
+  - Voisin et promeneuse (aussi passant et dame de la rue) : `rhabiller.py -- voisin|promeneuse` recolore la texture selon la couleur ET la position 3D (barbe et sangle effacées,
+    chemise bleu-gris, jupe brun-mauve), rogne le chapeau du voisin, pose celui de la promeneuse. Puis `animer_enfant.py` sur `<nom>-image.blend` avec l'ANCIENNE texture
+    (les paumes y sont reconnues à leur clarté), puis `game/outils/changer_texture_glb.py modele.glb <nom>_couleur_image.png`, puis `--import`.
+    Bras resserrés : clé `ecart` de `PROFILS` (`animer_adulte.py`).
+  - Essais : `--essai=habitants --chemin` (ceux du chemin) ou `--marcheurs` (seulement la marche). Pièges : `--fixed-fps 30` se met AVANT `--`, sinon il est ignoré et le pied semble patiner ;
+    les poses des squelettes ne se mettent pas à jour en `--headless`. `--sans-manette` : ignore la manette (l'auteur joue peut-être à autre chose).
+    Fenêtre de test hors écran et sans focus : `game/override.cfg` temporaire (`display/window/size/no_focus`, `initial_position`), à supprimer ensuite.
+  - Vitesse au départ, 1600×900 : 37,3 i/s (37 à 39 avant ; +96 appels de dessin). Fleuve élargi compris. Essais quete, rive, maison, sauver, relire, habitants réussis.
+  - `critique-visuelle` : 4 → 6,5/10 (voisin et promeneuse 7,5), puis retouches pas renotées (36,1 i/s) : bras le long de la robe (allure `calme`), yeux plus petits, petits en brun et
+    gris-bleu côte à côte, voisin dégagé du poteau. Restent : jupe de la promeneuse trop longue (bottines cachées), contour d'encre des enfants trop fin, mains simples, cheveux de la grande soeur à relever.
+
 ## PC Windows (depuis le 01/12/2026)
 - Xeon E3-1245 v5, 8 Go, GPU intégré **Intel HD P530** (pas une vraie carte graphique).
 - Godot 4.7.2 (winget) : `%LOCALAPPDATA%\Microsoft\WinGet\Packages\GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe\Godot_v4.7.2-stable_win64_console.exe`

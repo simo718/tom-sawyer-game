@@ -171,7 +171,7 @@ func _jouer() -> void:
 
 	# 5. Le Mississippi et le bateau à vapeur : Tom lance sa ligne.
 	RenderingServer.global_shader_parameter_set("proj_active", 0.0)
-	_placer(16.0, -25.5)
+	_placer(16.0, -11.5)
 	_camera(-25, -8, 5.5, 1.6)
 	await _fondu(0.0)
 	jeu._hud.outil = 1

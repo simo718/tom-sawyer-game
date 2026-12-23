@@ -91,7 +91,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F4:
 		$Pellicule.visible = not $Pellicule.visible
 	# L'interface montre les boutons de l'appareil qu'on vient d'utiliser.
-	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
+	if OS.get_cmdline_user_args().has("--sans-manette"):
+		pass
+	elif event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
 		_hud.manette = true
 	elif event is InputEventKey or event is InputEventMouseButton:
 		_hud.manette = false
@@ -144,33 +146,35 @@ func _ajouter_personnages() -> void:
 			haut = Color(0.86, 0.83, 0.74), bas = Color(0.36, 0.31, 0.30), pantalon_long = true, bretelles = "une",
 			chaussures = Color(0.22, 0.15, 0.12), chapeau = "feutre", couleur_chapeau = Color(0.40, 0.30, 0.24),
 			echelle = 1.28, tete = 0.82, barbe = Color(0.33, 0.22, 0.16)},
-			Vector3(x - 4.6, 0, -3.8), -90.0, [
+			Vector3(x - 3.5, 0, -7.5), -90.0, [  # derrière la palissade, au-delà de l'entrée (image)
 			"Bonjour, jeune Sawyer. Ta tante te cherchait tout à l'heure...",
 			"Il paraît que sa palissade a bien besoin d'un coup de blanc !"]],
 		["Une promeneuse", {ia = "res://modeles/promeneuse_ia.glb", hauteur = 1.95, hauteur_ia = 1.108, marche = 0.451,  # rig_auto.py
 			peau = Color(0.97, 0.80, 0.68), cheveux = Color(0.42, 0.24, 0.15), style_cheveux = "chignon",
 			haut = Color(0.92, 0.88, 0.80), bas = Color(0.46, 0.27, 0.22), type_bas = "jupe",
 			chaussures = Color(0.22, 0.15, 0.12), echelle = 1.25, tete = 0.82},
-			Vector3(x + 0.9, 0, -8.0), 200.0, [
+			Vector3(x - 1.5, 0, -8.0), 200.0, [  # au bord du chemin, entre Huck et Tom (image)
 			"Quelle belle journée pour descendre au fleuve !",
 			"Fais attention à toi près de l'eau, Tom."]],
-		["Une fillette", {peau = Color(0.98, 0.80, 0.66), cheveux = Color(0.62, 0.30, 0.16), style_cheveux = "tresses",
+		["Une fillette", {glb = "res://modeles/habitants/fillette.glb", allure = "calme", tete_glb = 1.05,  # habitants.py (22/12/2026)
+			peau = Color(0.98, 0.80, 0.66), cheveux = Color(0.62, 0.30, 0.16), style_cheveux = "tresses",
 			haut = Color(0.88, 0.45, 0.42), bas = Color(0.88, 0.45, 0.42), type_bas = "robe",
-			chaussures = Color(0.25, 0.17, 0.14), echelle = 0.86},
-			Vector3(x + 4.7, 0, -9.75), 150.0, [  # places mesurées sur l'image de gameplay
+			chaussures = Color(0.25, 0.17, 0.14), echelle = 0.80},
+			Vector3(x + 2.85, 0, -3.6), 172.0, [  # rapprochées le 22/12/2026 : même taille à l'écran que sur l'image
 			"On regarde passer le bateau à vapeur !",
 			"Un jour, moi aussi je partirai sur le Mississippi."]],
-		["Sa grande sœur", {peau = Color(0.98, 0.82, 0.70), cheveux = Color(0.85, 0.68, 0.40), style_cheveux = "court",
+		["Sa grande sœur", {glb = "res://modeles/habitants/grande_soeur.glb", allure = "calme", tete_glb = 1.03,
+			peau = Color(0.98, 0.82, 0.70), cheveux = Color(0.85, 0.68, 0.40), style_cheveux = "court",
 			haut = Color(0.50, 0.64, 0.88), bas = Color(0.50, 0.64, 0.88), type_bas = "robe", tablier = Color(0.97, 0.96, 0.92),
 			chapeau = "capeline", couleur_chapeau = Color(0.93, 0.83, 0.55), ruban = Color(0.40, 0.55, 0.85),
 			chaussures = Color(0.25, 0.17, 0.14), echelle = 0.95},
-			Vector3(x + 5.7, 0, -10.3), 160.0, [
+			Vector3(x + 3.6, 0, -4.0), 135.0, [
 			"Bonjour Tom. Tu ne devrais pas être en train d'aider ta tante ?"]],
-		["", {cheveux = Color(0.55, 0.35, 0.2), haut = Color(0.85, 0.80, 0.70), bas = Color(0.35, 0.40, 0.55), echelle = 0.72},
-			Vector3(x + 1.5, 0, -14.0), 0.0, []],  # les deux petits au bout du chemin (image)
-		["", {cheveux = Color(0.75, 0.55, 0.3), style_cheveux = "tresses", haut = Color(0.9, 0.6, 0.5),
+		["", {glb = "res://modeles/habitants/petit.glb", allure = "vif", tete_glb = 1.15, cheveux = Color(0.55, 0.35, 0.2), haut = Color(0.85, 0.80, 0.70), bas = Color(0.35, 0.40, 0.55), echelle = 0.72},
+			Vector3(x + 1.1, 0, -11.2), 0.0, []],  # les deux petits au bout du chemin (image)
+		["", {glb = "res://modeles/habitants/petite.glb", allure = "vif", tete_glb = 1.15, cheveux = Color(0.75, 0.55, 0.3), style_cheveux = "tresses", haut = Color(0.9, 0.6, 0.5),
 			bas = Color(0.9, 0.6, 0.5), type_bas = "robe", echelle = 0.7},
-			Vector3(x + 2.4, 0, -14.6), 10.0, []],
+			Vector3(x + 1.55, 0, -11.35), 10.0, []],
 	]
 	# Tante Polly (modèle IA Hunyuan3D + Mixamo, 07/12/2026) : au pied de sa véranda, elle surveille Tom.
 	habitants.append(["Tante Polly", {
@@ -178,7 +182,7 @@ func _ajouter_personnages() -> void:
 		peau = Color(0.96, 0.80, 0.68), cheveux = Color(0.55, 0.50, 0.47), style_cheveux = "chignon",
 		haut = Color(0.16, 0.36, 0.62), bas = Color(0.16, 0.36, 0.62), type_bas = "jupe",
 		tablier = Color(0.84, 0.76, 0.62), chaussures = Color(0.15, 0.12, 0.12), echelle = 1.25, tete = 0.82},
-		_cour.pied_perron() + Vector3(0.6, 0, 0.4), 0.0, [
+		_cour.pied_perron() + Vector3(0.5, 0, 1.5), 0.0, [
 		"Tom ! Te voilà enfin. Cette palissade ne va pas se peindre toute seule !",
 		"Et ne crois pas que je n'ai pas vu la confiture qui manque dans le placard...",
 		"Allez, file ! Et sois rentré avant le souper."]])
@@ -218,6 +222,13 @@ func _ajouter_interface() -> void:
 	_hud.monde = _cour
 	_hud.pnjs = _pnjs
 	_hud.manette = not Input.get_connected_joypads().is_empty()
+	if OS.get_cmdline_user_args().has("--sans-manette"):
+		# Pour les captures : l'auteur joue peut-être à autre chose avec sa manette pendant ce temps.
+		_hud.manette = false
+		for a in InputMap.get_actions():
+			for ev in InputMap.action_get_events(a):
+				if ev is InputEventJoypadButton or ev is InputEventJoypadMotion:
+					InputMap.action_erase_event(a, ev)
 	calque.add_child(_hud)
 
 
@@ -350,7 +361,7 @@ func _utiliser_outil() -> void:
 	if _hud.outil == 0:
 		_tirer_caillou()
 	else:
-		var z_rive: float = _cour.Z_RIVE
+		var z_rive: float = _cour.rive(_tom.global_position.x)
 		if _tom.global_position.z < z_rive + 4.0:
 			_tom.jouer_action("pecher_lancer", 2.5, null, "pecher_attendre")
 			_son_apres(0.9, "plouf", _tom.global_position + _tom.direction_regard() * 2.5)
@@ -424,6 +435,9 @@ func _charger_partie() -> void:
 		_hud.outil = clampi(int(d.get("outil", 0)), 0, 1)
 		var p: Array = d.get("position", [])
 		if p.size() == 3:
+			# Partie d'avant l'anse : Tom pouvait être là où il y a de l'eau maintenant.
+			if p[0] > _cour.ANSE_X0 and p[0] < _cour.ANSE_X1 and p[2] < _cour.rive(p[0]) + 1.0:
+				p = [_cour.X_CHEMIN, 0.0, _cour.rive(_cour.X_CHEMIN) + 3.0]
 			_tom.global_position = Vector3(p[0], maxf(p[1], Relief.hauteur(p[0], p[2])) + 0.1, p[2])
 			_huck.global_position = _tom.global_position + Vector3(-0.7, 0, 0.6)
 			$Chien.global_position = _tom.global_position + Vector3(0.9, 0, 0.6)

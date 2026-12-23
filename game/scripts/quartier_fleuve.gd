@@ -13,7 +13,7 @@ const PONTON_LARGEUR := 2.6
 const PONTON_LONGUEUR := 15.0
 const HAUT_PONTON := 0.32
 ## Rive en pierre : de part et d'autre du ponton.
-const QUAI_X0 := 22.0
+const QUAI_X0 := 29.0  # 22 jusqu'au 22/12/2026 : il dépassait à gauche des arbres, vu du chemin
 const QUAI_X1 := 64.0
 ## Entrepôt derrière le quai.
 const ENTREPOT := Vector2(56.0, -17.5)
@@ -36,7 +36,7 @@ static func ouverture_mur() -> Vector2:
 static func _quai(c) -> void:
 	var zr: float = c.Z_RIVE
 	var g: StaticBody3D = c._groupe("Debarcadere", Vector3.ZERO, 0.0)
-	var pierre := Materiaux.decor(Color(0.55, 0.52, 0.50), {force_pinceau = 0.18, motif = 1, pas_motif = 0.5, force_motif = 0.25})
+	var pierre := Materiaux.decor(Color(0.60, 0.57, 0.52), {teinte_ombre = Color(0.76, 0.74, 0.78), force_pinceau = 0.18, motif = 1, pas_motif = 0.5, force_motif = 0.25})
 	var sombre := Village._unie(Color(0.34, 0.30, 0.30))
 	var planches: ShaderMaterial = c.m.plancher
 	var bois: ShaderMaterial = c.m.bois_brut
