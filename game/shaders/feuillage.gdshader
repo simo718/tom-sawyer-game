@@ -56,6 +56,10 @@ void vertex() {
 	nuance = COLOR.g;
 	float taille = COLOR.b * 4.0 * echelle_taille;
 	coin = UV2;
+	// Une carte collée à la caméra rétrécit jusqu'à disparaître : un buisson ne cache plus Tom (avant : trame de points).
+	if (forme != 3) {
+		taille *= smoothstep(1.1, 2.3, distance((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD));
+	}
 	normale_monde = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	if (forme == 1) {
 		// Touffe d'herbe : tourne seulement autour de l'axe vertical, le pied reste au sol.
@@ -87,10 +91,6 @@ float effacer_trait(float d) {
 void fragment() {
 	vec3 col;
 	float dist = length(pos_monde - CAMERA_POSITION_WORLD);
-	// Un buisson collé à la caméra devient transparent (pointillé) : il ne cache plus Tom.
-	if (dist < 2.4 && hash2(floor(FRAGCOORD.xy * 0.5)) > smoothstep(1.3, 2.4, dist)) {
-		discard;
-	}
 	vec3 soleil = normalize(direction_soleil);
 	vec4 pp = recevoir_projection ? projection_peinte(pos_monde) : vec4(0.0);
 
@@ -134,10 +134,17 @@ void fragment() {
 			// --- Touffe d'herbe : une dizaine de brins fins de hauteurs différentes ---
 			float v = coin.y * 0.5 + 0.5;  // 0 = pied, 1 = haut
 			// La touffe s'ouvre en éventail : les brins partent du pied et se courbent vers l'extérieur.
-			float x = coin.x / (0.55 + 0.45 * v * v) * 5.0 + graine * 17.0;
+			// Chaque touffe a son allure : peu de brins larges ou beaucoup de fins, haute ou rase, penchée d'un côté.
+			float g1 = fract(graine * 7.13);
+			float g2 = fract(graine * 23.7);
+			float g3 = fract(graine * 61.3);
+			float ouverture = mix(0.30, 0.62, g2);
+			float cx = coin.x - (g3 - 0.5) * 0.75 * v * v;
+			float eventail = ouverture + (1.0 - ouverture) * v * v;
+			float x = cx / eventail * mix(2.6, 6.0, g1 * g1) + graine * 17.0;
 			float id = floor(x);
 			float f = fract(x);
-			float haut = mix(0.35, 1.0, hash2(vec2(id, 7.0))) * (1.0 - 0.75 * coin.x * coin.x) * step(abs(coin.x), 0.55 + 0.45 * v * v);
+			float haut = mix(0.22, 1.0, hash2(vec2(id, 7.0))) * mix(0.62, 1.0, g2) * (1.0 - 0.75 * cx * cx) * step(abs(cx), eventail);
 			float bord = haut * (1.0 - pow(abs(f * 2.0 - 1.0), 1.8));
 			float dedans = bord - v;
 			if (dedans < 0.0) {

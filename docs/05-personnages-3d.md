@@ -327,3 +327,32 @@ Contrôle obligatoire en mouvement, dans le jeu : `--essai=film` et `--essai=pie
 
 `rodin_generate` par défaut avec les nouvelles vues `ben-{face,profil,dos}.png`, fichier `base_basic_shaded.glb` → `game/modeles/ia/ben-hyper3d.glb`.
 Chaîne complète et pièges : voir CLAUDE.md, « Ben refait par Hyper3D ». Repères : `game/modeles/ia/ben-hyper3d/reperes.json`.
+
+## Becky par Hyper3D (25/12/2026)
+
+`rodin_generate` par défaut avec `becky-{face,profil,dos}.png` → `game/modeles/ia/becky-hyper3d.glb`. Chaîne complète, pièges et restes : voir CLAUDE.md, « Becky Thatcher par Hyper3D ».
+Nouveau : le visage n'est plus retouché dans la texture, il est dessiné de face puis projeté sur le modèle (`game/outils/finir_texture_becky.py`).
+
+## Amy par Hyper3D (25/12/2026)
+
+`rodin_generate` par défaut avec `amy-{face,profil,dos}.png` → `game/modeles/ia/amy-hyper3d.glb`. Même chaîne que Becky, voir CLAUDE.md, « Amy Lawrence par Hyper3D ».
+Nouveau : avant de payer, les bras ont été écartés de la jupe directement sur les vues (rotation de 10°), donc aucune main soudée à réparer ;
+les plis de la jupe et les reflets des cheveux sont peints d'après la position 3D des triangles (`points()` dans `game/outils/finir_texture_amy.py`).
+
+## Joe Harper par Hyper3D (25/12/2026)
+
+`rodin_generate` par défaut avec `joe-{face,profil,dos}.png` → `game/modeles/ia/joe-hyper3d.glb`. Chaîne dans `game/modeles/ia/joe-hyper3d/`, voir CLAUDE.md, « Joe Harper par Hyper3D ».
+Deux outils nouveaux, à reprendre pour les prochains personnages :
+- `game/outils/blender/reparer_uv.py` : des triangles de texture se recouvraient ; c'est une cause des « taches noires de cuisson ». Chacun reçoit une place libre ;
+- `game/outils/blender/uv_positions.py` + `game/outils/carte_positions.py` : chaque point de la texture connaît sa place sur le corps, on peint par endroit au lieu de deviner par la couleur.
+
+## Tabliers du boulanger et de l'épicier (26/12/2026)
+
+Avant de repeindre une tache noire, chercher ce qu'elle est : un tir de rayon dans Blender dit quelle face on voit.
+1. **Texture manquante** (1 773 triangles chez le boulanger, 2 600 chez l'épicier) : `reparer_uv.py`, puis `finir_texture_tablier.py` (couleur du tissu voisin, plis dessinés).
+2. **Vrai trou** dans le modèle (boulanger : en bas à sa droite, et sous le noeud) : on voyait la jambe. Le peindre ne sert à rien, `boucher_trous.py` coud une pièce de tissu :
+   `blender -b --factory-startup -P game/outils/blender/boucher_trous.py -- entree.fbx boulanger.fbx -0.045,0.36 -0.160,-0.050,0.27,0.345,0.012 -0.045,0.045,0.435,0.495,0.012`
+   (entree.fbx = sortie de `reparer_uv.py`).
+3. **Déchirure entre la main et le tablier** : corrigée dans `animer_adulte.py` (« bords encore ouverts 0 » doit s'afficher). Pat, John, Polly, le voisin et la promeneuse ont été faits
+   avant cette correction : les refaire peut les améliorer (John a encore des taches noires).
+

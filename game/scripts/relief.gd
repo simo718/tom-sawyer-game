@@ -13,8 +13,11 @@ extends RefCounted
 const COLLINES := [
 	{id = "eglise", centre = Vector2(-96.0, -11.0), rayon = Vector2(34.0, 19.5), haut = 4.0, pente = 0.5},
 	{id = "ecole", centre = Vector2(-4.0, 70.0), rayon = Vector2(32.0, 24.0), haut = 5.0, pente = 0.55},
+	{id = "thatcher", centre = Vector2(-67.0, 63.0), rayon = Vector2(28.0, 31.0), haut = 4.5, pente = 0.52},
 ]
 
+
+const COLONNES := 6
 
 static func _hauteur_colline(col: Dictionary, x: float, z: float) -> float:
 	var dx: float = (x - col.centre.x) / col.rayon.x
@@ -30,7 +33,7 @@ static func hauteur(x: float, z: float) -> float:
 	var h := 0.0
 	for col in COLLINES:
 		h = maxf(h, _hauteur_colline(col, x, z))
-	return h
+	return maxf(h, QuartierFleuve.hauteur_quai(x, z))
 
 
 ## Vrai si le point est à moins de `marge` mètres du bord d'une colline (pour écarter le décor lointain).
@@ -89,8 +92,19 @@ static func terrain(c, g: StaticBody3D, id: String) -> void:
 	g.add_child(cs)
 
 
+## Place du point t en travers du ruban (0 à 1). Les deux bandes du bord ne font que 20 cm : c'est là que le ruban plonge sous
+## l'herbe ; plus larges, elles coupaient le chemin en dents anguleuses avant l'herbe peinte.
+static func _travers(t: int, ruban: float) -> float:
+	var e := 0.2 / ruban
+	if t == 0 or t == COLONNES:
+		return float(t) / COLONNES
+	return lerpf(e, 1.0 - e, float(t - 1) / (COLONNES - 2))
+
+
 ## Une bande de terre qui suit le relief le long de `points` (courbe adoucie).
-static func route(c, g: Node3D, points: Array, largeur := 3.4, depart_enfoui := false) -> void:
+static func route(c, g: Node3D, points: Array, largeur := 3.4, depart_enfoui := false, y_max := 0.07) -> void:
+	# Le ruban est plus large que le chemin : le shader peint l'herbe sur ses bords (UV2.x = écart au centre, en mètres).
+	var ruban := largeur + 1.6
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var pts: Array[Vector2] = []
@@ -103,22 +117,29 @@ static func route(c, g: Node3D, points: Array, largeur := 3.4, depart_enfoui := 
 		for s in n:
 			pts.append(p1.cubic_interpolate(p2, p0, p3, float(s) / n))
 	pts.append(points[points.size() - 1])
-	var gauche: Array[Vector3] = []
-	var droite: Array[Vector3] = []
+	var rangs: Array = []
 	for k in pts.size():
 		var av: Vector2 = pts[maxi(k - 1, 0)]
 		var ap: Vector2 = pts[mini(k + 1, pts.size() - 1)]
-		var nor := Vector2(-(ap - av).normalized().y, (ap - av).normalized().x) * largeur * 0.5
+		var nor := Vector2(-(ap - av).normalized().y, (ap - av).normalized().x) * ruban * 0.5
 		# Bords irréguliers, chacun à sa façon (en ligne droite, le chemin avait l'air découpé aux ciseaux).
 		var q := pts[k].x + pts[k].y
 		var pg := pts[k] + nor * (1.0 + 0.13 * sin(q * 1.9) + 0.07 * sin(q * 4.3))
 		var pd := pts[k] - nor * (1.0 + 0.13 * sin(q * 1.6 + 2.0) + 0.07 * sin(q * 5.1))
 		# Départ enfoui : le bout du chemin sort peu à peu d'un autre chemin, sinon son coin carré se voit.
-		var y := 0.07 * (smoothstep(0.0, 5.0, float(k)) if depart_enfoui else 1.0)
-		gauche.append(Vector3(pg.x, hauteur(pg.x, pg.y) + y, pg.y))
-		droite.append(Vector3(pd.x, hauteur(pd.x, pd.y) + y, pd.y))
-	for k in pts.size() - 1:
-		for p in [gauche[k], droite[k], gauche[k + 1], droite[k], droite[k + 1], gauche[k + 1]]:
-			st.set_normal(normale(p.x, p.z))
-			st.add_vertex(p)
-	c._mesh(g, st.commit(), c.m.terre, Vector3.ZERO)
+		var y := y_max * (smoothstep(0.0, 5.0, float(k)) if depart_enfoui else 1.0)
+		# Six points en travers : avec deux, le ruban coupait à travers la bosse et disparaissait sous l'herbe.
+		var rang: Array[Vector3] = []
+		for t in COLONNES + 1:
+			var p := pg.lerp(pd, _travers(t, ruban))
+			rang.append(Vector3(p.x, hauteur(p.x, p.y) + (y if t > 0 and t < COLONNES else -0.03), p.y))  # bords enfouis : sinon un trait d'encre dans l'herbe
+		rangs.append(rang)
+	for k in rangs.size() - 1:
+		for t in COLONNES:
+			var quad := [rangs[k][t], rangs[k][t + 1], rangs[k + 1][t], rangs[k][t + 1], rangs[k + 1][t + 1], rangs[k + 1][t]]
+			for i in 6:
+				st.set_normal(normale(quad[i].x, quad[i].z))
+				var u := _travers(t + (1 if i in [1, 3, 4] else 0), ruban)
+				st.set_uv2(Vector2((0.5 - u) * ruban, largeur * 0.5))
+				st.add_vertex(quad[i])
+	c._mesh(g, st.commit(), c.m.terre_ruban, Vector3.ZERO)

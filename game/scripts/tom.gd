@@ -58,7 +58,7 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
 	collision_layer = 2  # Tom est sur sa propre couche : la caméra passe à travers lui.
-	collision_mask = 1
+	collision_mask = 1 | 8  # 8 : murs invisibles du quai, que la caméra traverse
 
 
 # --------------------------------------------------------------------------

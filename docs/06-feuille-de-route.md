@@ -12,6 +12,10 @@ Pour prendre une tâche : commentez le ticket correspondant ou dites-le sur [Dis
 - [x] Ambiances et bruitages (fleuve, vent, oiseaux, bateau, pas, pinceau, lance-pierre), fabriqués par script
 - [x] Export Windows / Linux téléchargeable ([Releases](https://github.com/simo718/tom-sawyer-game/releases))
 
+- [x] Village entier : rue principale, maison de Becky, école, église, manoir Douglas, bois et cabane de Huck, quai
+- [x] Becky, Amy, Joe, Ben et une douzaine d'habitants
+- [x] Quête de Huck
+
 ## Prochaines étapes / Next
 - [ ] Modèles faits main ou nettoyés : visages de Tom, Huck, Polly (ticket 1)
 - [x] Maison de Polly modelée dans Blender (ticket 3)
@@ -22,8 +26,8 @@ Pour prendre une tâche : commentez le ticket correspondant ou dites-le sur [Dis
 - [ ] Traduction anglaise des dialogues et de l'interface
 
 ## Plus tard / Later
-- [ ] Rue du village, école, île Jackson, grotte de McDougal
-- [ ] Personnages : Becky, Sid, Muff Potter, Injun Joe
+- [ ] Intérieurs des maisons, accès à l'île Jackson, grotte de McDougal
+- [ ] Personnages : Muff Potter et le shérif à refaire, Sid, Injun Joe
 - [x] Sauvegarde automatique, menu de pause, carnet de Tom
 - [x] Vraie pêche ; scène de la palissade avec Ben (épisode 1)
 - [ ] Routines des villageois

@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d1m7yh2qjdwcd"
-path="res://.godot/imported/boulanger_ia_boulanger_couleur_aplats.png-64f911fcadd8831e8c2320dffa66c68b.ctex"
+uid="uid://brq2p3wx653b0"
+path="res://.godot/imported/becky_h3d_becky_couleur_final.png-b928ac61634d3972e1f1dccc23a4ffe9.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "4e6160f2a0d5541b7c076813da25269b"
+"md5": "e7f7e310eff186faa41defb14a238400"
 }
 
 [deps]
 
-source_file="res://modeles/boulanger_ia_boulanger_couleur_aplats.png"
-dest_files=["res://.godot/imported/boulanger_ia_boulanger_couleur_aplats.png-64f911fcadd8831e8c2320dffa66c68b.ctex"]
+source_file="res://modeles/becky_h3d_becky_couleur_final.png"
+dest_files=["res://.godot/imported/becky_h3d_becky_couleur_final.png-b928ac61634d3972e1f1dccc23a4ffe9.ctex"]
 
 [params]
 

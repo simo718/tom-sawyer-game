@@ -13,13 +13,10 @@ uniform vec4 ombre_nuage : source_color = vec4(0.72, 0.78, 0.90, 1.0);
 uniform float couverture : hint_range(0.0, 1.0) = 0.12;
 
 // Ciel peint (image Gemini, panorama 21:9, horizon en bas). Quand elle est donnée,
-// elle remplace les nuages calculés : des copies en miroir (chacune `largeur_image` degrés)
-// font le tour complet, centrées sur la direction du fleuve (-Z), de l'horizon jusqu'à
-// `hauteur_image` degrés. 90 x 38 garde les proportions de l'image (21:9).
-// Le nombre de copies (360 / largeur) doit être pair pour que le miroir se raccorde.
+// elle remplace les nuages calculés et se répète tout autour, de l'horizon jusqu'à `hauteur_image` degrés.
 uniform bool utiliser_image = false;
-uniform sampler2D image_ciel : source_color, filter_linear_mipmap, repeat_disable;
-uniform float largeur_image = 60.0;   // 90 x 38 jusqu'au 22/12/2026 : nuages deux fois trop gros
+uniform sampler2D image_ciel : source_color, filter_linear_mipmap, repeat_enable;
+uniform float largeur_image = 51.4286;   // 7 fois le tour du ciel
 uniform float hauteur_image = 27.0;
 uniform float decalage_image = 0.0; // tourne le panorama (degrés)
 
@@ -35,12 +32,13 @@ void sky() {
 	float h = max(d.y, 0.0);
 	vec3 col = mix(couleur_horizon.rgb, couleur_zenith.rgb, pow(h, 0.45));
 	if (utiliser_image) {
+		// L'image se répète 7 fois, toujours à l'endroit. Elle boucle sur elle-même (outils/dessiner_matieres.py, « ciel ») :
+		// un fondu entre les deux bords montrait des nuages fantômes.
 		float az = degrees(atan(d.x, -d.z)) + decalage_image; // 0 = vers le fleuve
-		float s = (az + largeur_image * 0.5) / largeur_image;
-		float u = 1.0 - abs(mod(s, 2.0) - 1.0); // répétition en miroir : pas de couture
+		float s = az / largeur_image + 0.5;
 		float elev = degrees(asin(clamp(d.y, 0.0, 1.0)));
 		float v = clamp(1.0 - elev / hauteur_image, 0.004, 0.996);
-		vec3 img = texture(image_ciel, vec2(u, v)).rgb;
+		vec3 img = textureLod(image_ciel, vec2(s, v), 0.6).rgb;
 		// Au-dessus de l'image : le bleu du haut de l'image, fondu doucement.
 		vec3 haut = textureLod(image_ciel, vec2(0.5, 0.004), 8.0).rgb;
 		col = mix(img, haut, smoothstep(hauteur_image - 6.0, hauteur_image, elev));

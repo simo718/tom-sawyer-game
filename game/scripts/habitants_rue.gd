@@ -48,7 +48,8 @@ static func liste() -> Array:
 			lignes = ["Je fais ma ronde pour le shérif Collins. Pour l'instant, tout est tranquille.",
 				"Et toi, tu ne devrais pas être à l'école ? Enfin, je n'ai rien vu..."]},
 		{nom = "Joe Harper", pos = Vector3(-50.0, 0, Z_N), regard = 180.0,
-			tenue = {glb = DOSSIER + "joe.glb", allure = "boude", tete_glb = 1.08,
+			tenue = {ia = "res://modeles/joe_h3d.glb", hauteur = 1.68, hauteur_ia = 1.1, marche = 1.149, course = 2.807,  # Hyper3D (25/12/2026) ; repli : glb
+				glb = DOSSIER + "joe.glb", allure = "boude", tete_glb = 1.08,
 				peau = Color(0.97, 0.78, 0.64), cheveux = Color(0.18, 0.12, 0.10), style_cheveux = "court",
 				haut = Color(0.93, 0.93, 0.88), manches = "retroussees", gilet = Color(0.12, 0.12, 0.14),
 				bas = Color(0.62, 0.14, 0.14), chapeau = "casquette", couleur_chapeau = Color(0.22, 0.36, 0.62),
@@ -65,7 +66,8 @@ static func liste() -> Array:
 			lignes = ["Du pain tout chaud ! Des brioches du matin ! Approche, mon garçon.",
 				"Reviens quand tu auras de quoi payer. Ta tante m'a déjà prévenu pour la confiture !"]},
 		{nom = "Amy Lawrence", pos = Vector3(-40.3, 0, Z_N), regard = 180.0,
-			tenue = {glb = DOSSIER + "amy.glb", allure = "timide", tete_glb = 1.1,
+			tenue = {ia = "res://modeles/amy_h3d.glb", hauteur = 1.58, hauteur_ia = 1.1, marche = 0.531,  # Hyper3D (25/12/2026) ; repli : glb
+				glb = DOSSIER + "amy.glb", allure = "timide", tete_glb = 1.1,
 				peau = Color(0.98, 0.82, 0.70), cheveux = Color(0.08, 0.07, 0.09), style_cheveux = "tresses",
 				haut = Color(0.93, 0.80, 0.30), bas = Color(0.93, 0.80, 0.30), type_bas = "robe",
 				chaussures = Color(0.25, 0.17, 0.14), echelle = 0.95},
@@ -119,4 +121,15 @@ static func liste() -> Array:
 			ronde = [Vector3(-58.0, 0, 12.5), Vector3(-34.0, 0, 12.5)], tenue = ia_dame,
 			lignes = ["Bonjour Tom. Tu salueras ta tante Polly de ma part.",
 				"Il paraît que le vapeur arrive ce soir. Quelle animation sur le quai !"]},
+		# --- Becky, dans le jardin de la maison Thatcher (quartier_thatcher.gd) : elle se promène entre l'allée et la table du thé ---
+		{nom = "Becky Thatcher", pos = Abords.sol(-67.0, 69.6, 0.1), regard = -90.0, vitesse = 0.85,
+			ronde = [Abords.sol(-64.8, 69.2), Abords.sol(-70.8, 69.4)],
+			tenue = {ia = "res://modeles/becky_h3d.glb", hauteur = 1.6, hauteur_ia = 1.1, marche = 0.594,  # Hyper3D (25/12/2026)
+				peau = Color(1.0, 0.84, 0.75), cheveux = Color(0.93, 0.44, 0.17), style_cheveux = "tresses",
+				haut = Color(0.33, 0.59, 0.85), bas = Color(0.33, 0.59, 0.85), type_bas = "robe", tablier = Color(0.98, 0.96, 0.89),
+				chapeau = "capeline", couleur_chapeau = Color(0.98, 0.90, 0.70), ruban = Color(0.88, 0.44, 0.52),
+				chaussures = Color(0.23, 0.21, 0.23), echelle = 0.95},
+			lignes = ["Bonjour, Tom ! Je t'ai vu faire l'acrobate devant ma fenêtre, tu sais...",
+				"Plus tard, je serai actrice à Saint-Louis. Je répète mes rôles ici, dans le jardin.",
+				"Il paraît qu'on voit tout le fleuve du haut du grand arbre. Moi, j'ai le vertige : tu me raconteras !"]},
 	]

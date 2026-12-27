@@ -23,7 +23,7 @@ global uniform vec4 couleur_lointain;
 
 // --- Couleur et lumière ---
 uniform vec4 couleur : source_color = vec4(0.8, 0.8, 0.8, 1.0);
-uniform vec4 teinte_ombre : source_color = vec4(0.66, 0.66, 0.88, 1.0);
+uniform vec4 teinte_ombre : source_color = vec4(0.77, 0.73, 0.76, 1.0);
 // Reflet sur le dessus (feuillage éclairé, herbe) : couleur et force.
 uniform vec4 couleur_reflet : source_color = vec4(1.0, 1.0, 0.85, 1.0);
 uniform float force_reflet : hint_range(0.0, 1.0) = 0.0;
@@ -52,14 +52,20 @@ uniform float echelle_peinture = 4.0;
 //     x = bord_centre, on peint de l'herbe : l'herbe grignote le bord du chemin. 0 = pas de bord. ---
 uniform float bord_demi_largeur = 0.0;
 uniform float bord_centre = 0.0;
+// Vrai : la distance au centre et la demi-largeur viennent de UV2 (chemins courbes, Relief.route).
+uniform bool bord_uv = false;
 uniform vec4 couleur_bord : source_color = vec4(0.43, 0.63, 0.27, 1.0);
+
+// --- Pelouse peinte : plaques de verts différents et touches de pinceau en brins (0 = non) ---
+uniform float pelouse : hint_range(0.0, 1.0) = 0.0;
 
 // --- Pied des murs et des troncs plus sombre (comme peint sur les fonds) ---
 uniform float assombrir_pied : hint_range(0.0, 0.6) = 0.2;
 uniform float hauteur_pied = 1.3;
 
 // --- Motif dessiné : 0 = aucun, 1 = lignes horizontales (planches à clin, briques),
-//     2 = lignes verticales (planches de palissade, porte), 3 = écorce (crevasses qui ondulent) ---
+//     2 = lignes verticales (planches de palissade, porte), 3 = écorce, 4 = briques, 5 = pierres, 6 = feuilles (3, 5 et 6 : image « matiere ») ---
+uniform sampler2D matiere : hint_default_black, filter_linear_mipmap, repeat_enable;
 uniform int motif = 0;
 uniform float pas_motif = 0.2;
 uniform float force_motif : hint_range(0.0, 1.0) = 0.35;
@@ -86,6 +92,25 @@ void vertex() {
 	}
 	pos_monde = pm;
 	normale_monde = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+
+// Verts de la pelouse (image de gameplay : jamais un aplat). `v` = couleur de base ; loin, seules restent les grandes plaques.
+vec3 herbe_peinte(vec2 p, vec3 v, float w) {
+	float grand = bruit2(p * 0.13 + 3.0);
+	float moyen = bruit2(p * 0.47 + 17.0 + grand);
+	float plaque = grand * 0.55 + moyen * 0.45;
+	vec3 c = v * mix(vec3(0.76, 0.86, 0.80), vec3(1.0), smoothstep(0.36, 0.47, plaque));
+	c *= mix(vec3(1.0), vec3(1.10, 1.05, 0.96), smoothstep(0.60, 0.66, plaque));
+	float net = clamp(1.3 - w * 9.0, 0.0, 1.0);
+	if (net > 0.0) {
+		// Brins : petites touches allongées, groupées en touffes.
+		float touffe = smoothstep(0.50, 0.62, bruit2(p * 1.15 + 51.0));
+		float brin = smoothstep(0.60, 0.68, bruit2(vec2(p.x * 13.0 + moyen * 5.0, p.y * 3.4)));
+		float clair = smoothstep(0.70, 0.78, bruit2(vec2(p.x * 11.0 + 7.0, p.y * 3.0 + moyen * 3.0)));
+		c *= 1.0 - brin * net * mix(0.07, 0.22, touffe);
+		c *= 1.0 + clair * net * 0.10 * (1.0 - touffe);
+	}
+	return c;
 }
 
 // Trait fin qui se répète tous les « 1 » de la coordonnée c (anti-crénelé).
@@ -115,48 +140,76 @@ void fragment() {
 		le_long = pos_monde.x;
 	}
 
-	// Coups de pinceau : grandes taches étirées + petites traces.
-	vec2 q = p / taille_pinceau;
-	float taches = fbm2(vec2(q.x * 0.7, q.y * 1.6));
-	float traces = bruit2(q * vec2(2.4, 10.0));
-	float variation = (taches - 0.5) * 2.0 + (traces - 0.5) * 0.6;
-	vec3 col = couleur.rgb * (1.0 + variation * force_pinceau);
-	// Touches nettes, comme posées au pinceau.
-	float sombre = smoothstep(0.76, 0.79, bruit2(q * vec2(1.2, 6.0) + 5.0));
-	float claire = smoothstep(0.78, 0.81, bruit2(q * vec2(1.5, 7.0) + 13.0));
-	col *= 1.0 - sombre * force_taches + claire * force_taches * 0.8;
+	// Taille d'un point de l'écran au sol (calculée hors des branches).
+	float w_sol = fwidth(pos_monde.x) + fwidth(pos_monde.z);
+	vec3 col;
+	if (pelouse > 0.0) {
+		col = herbe_peinte(pos_monde.xz, couleur.rgb, w_sol);
+	} else {
+		// Coups de pinceau : grandes taches étirées + petites traces.
+		vec2 q = p / taille_pinceau;
+		float taches = fbm2(vec2(q.x * 0.7, q.y * 1.6));
+		float traces = bruit2(q * vec2(2.4, 10.0));
+		float variation = (taches - 0.5) * 2.0 + (traces - 0.5) * 0.6;
+		col = couleur.rgb * (1.0 + variation * force_pinceau);
+		// Touches nettes, comme posées au pinceau.
+		float sombre = smoothstep(0.76, 0.79, bruit2(q * vec2(1.2, 6.0) + 5.0));
+		float claire = smoothstep(0.78, 0.81, bruit2(q * vec2(1.5, 7.0) + 13.0));
+		col *= 1.0 - sombre * force_taches + claire * force_taches * 0.8;
 
-	// Lavis d'aquarelle : rapport entre la texture et sa couleur moyenne
-	// (la plus petite version de l'image = sa moyenne).
-	if (force_peinture > 0.0) {
-		vec3 t = texture(peinture, p / echelle_peinture).rgb;
-		vec3 moyenne = textureLod(peinture, vec2(0.5), 12.0).rgb;
-		vec3 rapport = clamp(t / max(moyenne, vec3(0.02)), vec3(0.4), vec3(1.8));
-		col *= mix(vec3(1.0), rapport, force_peinture);
+		// Lavis d'aquarelle : rapport entre la texture et sa couleur moyenne
+		// (la plus petite version de l'image = sa moyenne).
+		if (force_peinture > 0.0) {
+			vec3 t = texture(peinture, p / echelle_peinture).rgb;
+			vec3 moyenne = textureLod(peinture, vec2(0.5), 12.0).rgb;
+			vec3 rapport = clamp(t / max(moyenne, vec3(0.02)), vec3(0.4), vec3(1.8));
+			col *= mix(vec3(1.0), rapport, force_peinture);
+		}
 	}
 
 	// Motif dessiné.
+	float face_ombre = 0.0;   // écorce : les plaques creuses passent à l'ombre plus tôt (bord net, pas de dégradé)
 	if (motif == 1 && (an.y < 0.6 || motif_partout)) {
 		col *= 1.0 - lignes(pos_monde.y / pas_motif) * force_motif;
 	} else if (motif == 2 && an.y < 0.6) {
 		col *= 1.0 - lignes(le_long / pas_motif) * force_motif;
+	} else if (motif == 4 && an.y < 0.6) {
+		// Briques : rangs horizontaux et joints verticaux décalés d'un rang à l'autre.
+		float rang = pos_monde.y / pas_motif;
+		float joint = lignes(le_long / (pas_motif * 2.5) + 0.5 * mod(floor(rang), 2.0));
+		col *= 1.0 - max(lignes(rang), joint) * force_motif;
 	} else if (motif == 3) {
-		// Écorce : longues crevasses à la plume, qui ondulent et s'interrompent (image de gameplay).
-		// On tourne autour du tronc avec l'angle de la normale : pas de rayures droites « velours côtelé ».
-		float tour = atan(n.x, n.z) / pas_motif;
-		float onde = (bruit2(vec2(tour * 0.7, pos_monde.y * 1.1)) - 0.5) * 1.6;
-		float crete = abs(bruit2(vec2(tour + onde, pos_monde.y * 0.55)) - 0.5);
-		float w = fwidth(crete);
-		float coupe = smoothstep(0.42, 0.62, bruit2(vec2(tour * 0.8 + 9.0, pos_monde.y * 1.3)));
-		float crevasse = (1.0 - smoothstep(0.012, 0.03 + w * 1.5, crete)) * coupe * clamp(1.3 - w * 5.0, 0.0, 1.0);
-		// Plaques d'écorce : deux bruns voisins, bord net.
-		float plaque = smoothstep(0.50, 0.54, bruit2(vec2(tour * 0.9 + onde, pos_monde.y * 0.8) + 31.0));
-		col *= mix(0.90, 1.08, plaque) * (1.0 - crevasse * force_motif);
+		// Écorce dessinée à la plume (outils/dessiner_matieres.py). On tourne autour du tronc avec l'angle de la normale.
+		vec2 uv_e = vec2(atan(n.x, n.z) / 6.28318 * 3.0, -pos_monde.y / 2.4);
+		float px_e = w_sol + fwidth(pos_monde.y);
+		vec3 e = textureLod(matiere, uv_e, log2(max(px_e * 300.0, 1.0))).rgb;
+		float pres = clamp(1.25 - px_e * 9.0, 0.0, 1.0);
+		col *= mix(0.78, 1.17, e.g);
+		col = mix(col, col * vec3(1.42, 1.36, 1.26), e.b * 0.55 * pres);
+		col *= 1.0 - e.r * force_motif * pres;
+		face_ombre = 0.22 + (0.5 - e.g) * 0.55 + e.r * 0.3;
+	} else if (motif == 5) {
+		// Pierres irrégulières et joints sombres (quai de la série).
+		vec2 uv_p = vec2(p.x, -p.y) / pas_motif;
+		vec3 e = texture(matiere, uv_p).rgb;
+		vec3 teinte = mix(vec3(0.86, 0.87, 0.90), vec3(1.10, 1.06, 0.96), e.g) * mix(0.90, 1.08, fract(e.g * 7.0));
+		col *= teinte * (1.0 + (e.b - 0.5) * (an.y > 0.93 ? 0.30 : 0.85));
+		col = mix(col, couleur.rgb * vec3(0.50, 0.46, 0.44), (1.0 - e.r) * force_motif);
+		// Au ras de l'eau : pierres mouillées, puis un liseré d'écume.
+		if (pos_monde.y < 0.5) {
+			float vague = bruit2(pos_monde.xz * vec2(1.7, 0.6)) * 0.16 + bruit2(pos_monde.xz * 5.0) * 0.05;
+			col *= mix(vec3(0.62, 0.63, 0.68), vec3(1.0), smoothstep(0.0, 0.03, pos_monde.y - 0.18 - vague));
+			col = mix(vec3(0.90, 0.95, 0.96), col, smoothstep(0.0, 0.012, pos_monde.y - 0.035 - vague * 0.45));
+		}
+	} else if (motif == 6) {
+		// Coeur des feuillages : des feuilles peintes, pas une boule lisse.
+		vec2 e = texture(matiere, p / pas_motif).rg;
+		col *= mix(0.45, 2.1, e.r) * (1.0 - e.g * force_motif);
 	}
 
 	if (bord_demi_largeur > 0.0) {
-		float ecart = abs(pos_monde.x - bord_centre);
-		float limite = bord_demi_largeur - 0.15 + (fbm2(vec2(pos_monde.z * 0.9, pos_monde.x * 0.3)) - 0.5) * 0.9
+		float ecart = bord_uv ? abs(UV2.x) : abs(pos_monde.x - bord_centre);
+		float limite = (bord_uv ? UV2.y + 0.2 : bord_demi_largeur) - 0.15 + (fbm2(vec2(pos_monde.z * 0.9, pos_monde.x * 0.3)) - 0.5) * 0.9
 			+ (bruit2(vec2(pos_monde.z * 6.0, pos_monde.x)) - 0.5) * 0.18;
 		// Terre craquelée : fines crevasses brunes, interrompues, et taches plus sombres (image de gameplay).
 		vec2 pc = pos_monde.xz;
@@ -167,12 +220,17 @@ void fragment() {
 		float fissure = (1.0 - smoothstep(0.006, 0.014 + large_px, fente)) * smoothstep(0.58, 0.68, zone * 0.6 + onde * 0.4) * clamp(1.4 - large_px * 22.0, 0.0, 1.0);
 		col *= 1.0 - 0.38 * fissure;
 		col *= mix(vec3(1.0), vec3(0.90, 0.85, 0.78), smoothstep(0.42, 0.72, onde * 0.45 + zone * 0.55));
+		// Deux ornières brunes, qui s'effacent par endroits.
+		float orniere = abs(ecart / max(bord_uv ? UV2.y : bord_demi_largeur, 0.1) - 0.42 - (zone - 0.5) * 0.25);
+		col *= mix(vec3(1.0), vec3(0.84, 0.78, 0.70), (1.0 - smoothstep(0.07, 0.17, orniere)) * smoothstep(0.30, 0.55, bruit2(pc * 0.8 + 70.0)));
 		// Bord : l'herbe rase gagne peu à peu sur la terre, par taches, au lieu d'une ligne découpée.
-		float melange = (ecart - limite) * 1.1 + (onde - 0.5) * 0.55 + (bruit2(pc * 9.0) - 0.5) * 0.45;
-		vec3 h = couleur_bord.rgb * (1.0 + (fbm2(pc * 0.6) - 0.5) * 0.25);
-		vec3 pele = mix(col, h, 0.55);   // terre où l'herbe commence à pousser
-		col = mix(col, pele, smoothstep(-0.30, -0.18, melange));
-		col = mix(col, h, smoothstep(0.02, 0.12, melange));
+		float melange = (ecart - limite) * 1.1 + (onde - 0.5) * 0.55 + (bruit2(pc * 9.0) - 0.5) * 0.45 + (bruit2(pc * 23.0) - 0.5) * 0.30;
+		if (melange > -0.30) {
+			vec3 h = herbe_peinte(pc, couleur_bord.rgb, w_sol);
+			vec3 pele = mix(col, h, 0.55);   // terre où l'herbe commence à pousser
+			col = mix(col, pele, smoothstep(-0.30, -0.18, melange));
+			col = mix(col, h, smoothstep(0.02, 0.12, melange));
+		}
 	}
 
 	// Le bas des surfaces verticales est plus sombre (terre, herbe, humidité).
@@ -182,7 +240,7 @@ void fragment() {
 	// Deux couleurs : au soleil et dans une ombre portée. Tout ce qui ne dépend pas de l'ombre
 	// (bruit, brume, peinture projetée) n'est calculé qu'une fois (07/12/2026 : ~2 fois moins de calcul).
 	// Lumière du soleil, ombre lavande.
-	float ndl = dot(n, normalize(direction_soleil));
+	float ndl = dot(n, normalize(direction_soleil)) - face_ombre;
 	if (ombre_irreguliere > 0.0) {
 		ndl += (bruit3(pos_monde * 1.3) - 0.5) * ombre_irreguliere;
 	}

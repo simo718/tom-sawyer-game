@@ -4,15 +4,18 @@
 #
 # Profil : ourlet = hauteur (m) du bas du tablier ou de la jupe ; jupe = robe longue ; T = durée de deux pas ; D = longueur
 # au sol / longueur de jambe ; bras = balancement ; dos = penché en avant ; geste = main droite en dialogue ;
-# ecart = angle des bras imposé ; libre = mains loin du corps ; noir = efface les taches noires de cuisson sous la taille ; manches = manches retroussées (avant-bras nus) ; serre = pieds rapprochés (m) ; peau, clair = tolérances pour reconnaître la peau ; appui = jambe d'appui au repos ; mains = pose des mains au repos ("" pendantes, "hanches", "ventre").
+# vert = hauteurs où le tablier vert reprend sa couleur sur les bouts de manche ; pieces = tablier recousu par boucher_trous.py ; ecart = angle des bras imposé ; libre = mains loin du corps ; noir = efface les taches noires de cuisson sous la taille ; manches = manches retroussées (avant-bras nus) ; serre = pieds rapprochés (m) ; raideur = part de la cuisse dans la jupe (0,8 ; moins = ourlet plus souple) ; peau, clair = tolérances pour reconnaître la peau ; appui = jambe d'appui au repos ; mains = pose des mains au repos ("" pendantes, "hanches", "ventre").
 PROFILS = {
     "pat": dict(noir=0.42, peau=1.0, clair=0.62, T=1.04, D=0.76, bras=20, dos=4, appui="g"),
     "voisin": dict(ecart=15, libre=True, serre=0.050, T=1.12, D=0.80, bras=20, dos=1, appui="d"),
     "john": dict(manches=True, noir=0.12, ourlet=0.232, T=1.16, D=0.66, bras=15, dos=-3, appui="g", mains="hanches"),
-    "boulanger": dict(manches=True, noir=0.42, ourlet=0.228, T=1.10, D=0.62, bras=15, dos=-2, appui="d", mains="ventre"),
-    "epicier": dict(manches=True, noir=0.24, ourlet=0.246, T=1.04, D=0.68, bras=16, dos=3, appui="g", mains="ventre"),
+    "boulanger": dict(manches=True, pieces=True, ourlet=0.228, T=1.10, D=0.62, bras=15, dos=-2, appui="d", mains="ventre"),
+    "epicier": dict(manches=True, vert=(0.55, 0.66), ourlet=0.246, T=1.04, D=0.68, bras=16, dos=3, appui="g", mains="ventre"),
     "polly": dict(peau=0.028, ourlet=0.050, jupe=True, T=0.90, D=0.46, bras=12, dos=2, appui="d", mains="hanches"),
     "promeneuse": dict(ecart=17, serre=0.065, libre=True, ourlet=0.135, jupe=True, T=0.90, D=0.54, bras=12, dos=0, appui="g"),
+    # Becky (25/12/2026) : une enfant, mais sa longue jupe demande les mêmes soins ; petits pas vifs, bras écartés par la jupe.
+    "becky": dict(ecart=20, libre=True, ourlet=0.205, jupe=True, T=0.74, D=0.62, bras=17, dos=0, appui="d", mains="tablier", raideur=0.52),
+    "amy": dict(ecart=20, libre=True, ourlet=0.222, jupe=True, T=0.80, D=0.60, bras=14, dos=1, appui="g", mains="jointes", raideur=0.52),
 }
 F = PROFILS[QUI]
 JAMBE = (T0["LeftLeg"] - T0["LeftUpLeg"]).length + (T0["LeftFoot"] - T0["LeftLeg"]).length
@@ -126,9 +129,9 @@ def refaire_poids():
                 for n in list(w):
                     if n in tronc or any(m in n for m in ("Leg", "Foot", "Toe")):
                         del w[n]
-                large = 0.13 if F.get("jupe") else 0.055
+                large = (0.13 if "raideur" not in F else 0.20) if F.get("jupe") else 0.055
                 g = lisse(0.5 + p.x / (2 * large))
-                f = lisse((zh + 0.04 - p.z) / (0.22 if F.get("jupe") else 0.16)) * (0.80 if F.get("jupe") else 1.0)
+                f = lisse((zh + 0.04 - p.z) / (0.22 if F.get("jupe") else 0.16)) * (F.get("raideur", 0.80) if F.get("jupe") else 1.0)
                 w["Hips"] = bas * (1 - f); w["LeftUpLeg"] = bas * f * g; w["RightUpLeg"] = bas * f * (1 - g)
                 n_hab += 1
         tot = sum(w.values())
@@ -140,6 +143,32 @@ def refaire_poids():
                 corps.vertex_groups[g.group].remove([v.index])
         for n, x in w.items():
             grp[n].add([v.index], x / tot, 'REPLACE')
+    # Pièces cousues par boucher_trous.py (toute la pièce a la même couleur, donc le même UV) : elles suivent le tissu qui les entoure.
+    if F.get("pieces"):
+        from collections import Counter
+        from mathutils.kdtree import KDTree
+        uv_ = me.uv_layers.active.data
+        cle = lambda f: tuple(round(c, 5) for l in f.loop_indices for c in uv_[l].uv)
+        unis = [f for f in me.polygons if len({cle(f)[k:k + 2] for k in range(0, 2 * len(f.vertices), 2)}) == 1]
+        u_ = Counter(cle(f)[:2] for f in unis).most_common(1)[0][0]
+        piece = {i for f in unis if cle(f)[:2] == u_ for i in f.vertices}
+        autres = [v for v in me.vertices if v.index not in piece]
+        kd = KDTree(len(autres))
+        for i, v in enumerate(autres):
+            kd.insert(mw_ @ v.co, i)
+        kd.balance()
+        for i in piece:
+            n_, w = me.vertices[i].normal, {}
+            pres = [r for r in kd.find_n(mw_ @ me.vertices[i].co, 40) if autres[r[1]].normal.dot(n_) > 0.6][:8]
+            for _, k, dist in pres:
+                for g in autres[k].groups:
+                    w[g.group] = w.get(g.group, 0) + g.weight / (dist + 0.004)
+            w = dict(sorted(w.items(), key=lambda kv: -kv[1])[:4]); tot = sum(w.values())
+            for g in corps.vertex_groups:
+                g.remove([i])
+            for g, x in w.items():
+                corps.vertex_groups[g].add([i], x / tot, 'REPLACE')
+        print("PIECE", len(piece), "sommets")
     # Taches noires de cuisson (là où la main touchait le tissu) : chaque face noire prend la couleur du tissu voisin.
     from mathutils.kdtree import KDTree
     uvs = me.uv_layers.active.data
@@ -187,20 +216,59 @@ def refaire_poids():
                 for l in f.loop_indices:
                     uvs[l].uv = u
         print("PAUME", cote, len(lot) - len(ok_), "faces sur", len(lot))
+    # Bouts de manche restés sur le tablier vert (l'IA les avait soudés) : couleur du tablier voisin.
+    if "vert" in F:
+        def ton(f):
+            u = sum((Vector(uvs[l].uv) for l in f.loop_indices), Vector((0, 0))) / len(f.loop_indices)
+            return px[min(haut_ - 1, max(0, int(u.y * haut_))), min(larg - 1, max(0, int(u.x * larg)))]
+        verts_, bouts = [], []
+        for f in me.polygons:
+            c = mw_ @ f.center
+            if F["vert"][0] < c.z < F["vert"][1] and c.y < 0.04 and sum(part[i] for i in f.vertices) < 0.85 * len(f.vertices):
+                q = ton(f)
+                (verts_ if q[1] > q[0] * 1.15 else bouts).append(f)
+        kd = KDTree(len(verts_))
+        for i, f in enumerate(verts_):
+            kd.insert(mw_ @ f.center, i)
+        kd.balance()
+        for f in bouts:
+            g_ = verts_[kd.find(mw_ @ f.center)[1]]
+            u = sum((Vector(uvs[l].uv) for l in g_.loop_indices), Vector((0, 0))) / len(g_.loop_indices)
+            for l in f.loop_indices:
+                uvs[l].uv = u
+        print("MANCHE", len(bouts), "faces recolorees")
     # Les faces qui relient encore un bras à un vêtement s'étireraient comme un chewing-gum : on les enlève, puis on rebouche
     # le trou de la main et celui du tissu CHACUN DE LEUR CÔTÉ, de la couleur de leur bord (l'intérieur du corps est noir).
     bm = bmesh.new(); bm.from_mesh(me); bm.verts.ensure_lookup_table()
     couche = bm.loops.layers.uv.active
     deja = {e for e in bm.edges if e.is_boundary}
+    pv = {v: part[v.index] for v in bm.verts}            # par sommet : la numérotation change dès qu'on rebouche un trou
     coupe = [f for f in bm.faces if max(part[v.index] for v in f.verts) - min(part[v.index] for v in f.verts) > 0.55
              and max(pts[v.index].z for v in f.verts) < T0["LeftArm"].z - 0.10]
     n_coupe = len(coupe)
     bmesh.ops.delete(bm, geom=coupe, context='FACES')
+    # petits lambeaux détachés par la coupe
+    vus, miettes = set(), []
+    for v0 in [v for e in bm.edges if e.is_boundary and e not in deja for v in e.verts]:
+        if v0 in vus:
+            continue
+        lot, pile = {v0}, [v0]
+        while pile:
+            for e in pile.pop().link_edges:
+                for v in e.verts:
+                    if v not in lot:
+                        lot.add(v); pile.append(v)
+        vus |= lot
+        if len(lot) < 60:
+            miettes += lot
+    bmesh.ops.delete(bm, geom=miettes, context='VERTS')
+    deja = {e for e in deja if e.is_valid}
+    print("MIETTES", len(miettes), "sommets")
     n_bouche = 0
     for bras_cote in (True, False):
         suivant = {}                                     # sens inverse de la face voisine : le bouchon regarde dehors
         for e in bm.edges:
-            if e.is_boundary and e not in deja and all((part[v.index] > 0.5) == bras_cote for v in e.verts):
+            if e.is_boundary and e not in deja and all((pv[v] > 0.5) == bras_cote for v in e.verts):
                 l = e.link_loops[0]
                 suivant.setdefault(l.link_loop_next.vert, []).append(l.vert)
         arrivees = {b for v in suivant.values() for b in v}
@@ -228,7 +296,18 @@ def refaire_poids():
                     l[couche].uv = u
                 bmesh.ops.triangulate(bm, faces=[f])
                 n_bouche += 1
-    print("BOUCHE", n_bouche, "trous")
+    # ce qui reste ouvert (bords à cheval entre manche et tissu)
+    reste = [e for e in bm.edges if e.is_boundary and e not in deja]
+    neuves = bmesh.ops.holes_fill(bm, edges=reste, sides=0)["faces"] if reste else []
+    for f in neuves:
+        bord_ = [l for v in f.verts for l in v.link_loops if l.face not in neuves]
+        bord_.sort(key=lambda l: -px[min(haut_ - 1, max(0, int(l[couche].uv.y * haut_))), min(larg - 1, max(0, int(l[couche].uv.x * larg)))].sum())
+        f.smooth = True
+        for l in f.loops:
+            l[couche].uv = bord_[len(bord_) // 3][couche].uv if bord_ else l[couche].uv
+    if neuves:
+        bmesh.ops.triangulate(bm, faces=neuves)
+    print("BOUCHE", n_bouche, "trous, puis", len(neuves), "; bords encore ouverts", sum(e.is_boundary and e not in deja for e in bm.edges))
     bm.to_mesh(me); bm.free()
     print("COUPE", n_coupe, "faces entre bras et vetement")
     print("POIDS rendus au tronc : %d ; tissu : %d ; bras a %.0f deg" % (n_bras, n_hab, ECART))
@@ -287,6 +366,9 @@ MAINS = {
     # Poings sur les hanches : coudes écartés, avant-bras qui reviennent vers la taille.
     "hanches": {"s": -14, "e": max(44, GE + 26), "c": 88, "i": 82, "w": -10},
     # Mains devant le ventre.
+    # Mains jointes devant le tablier, bras presque tendus.
+    "jointes": {"s": 24, "e": 10, "c": 50, "i": 66, "w": -4},
+    "tablier": {"s": 25, "e": 12, "c": 50, "i": 56, "w": -4},
     "ventre": {"s": 14, "e": GE + 5, "c": 74, "i": 34, "w": 4},
 }
 

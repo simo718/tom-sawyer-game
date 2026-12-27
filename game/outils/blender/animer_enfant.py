@@ -481,7 +481,35 @@ def pecher_lancer(t, x):
     return debout(suite([(0, TIENT), (0.55, arme), (0.85, arme), (1.05, jette), (1.45, jette), (2.1, TIENT), (2.5, TIENT)], t))
 
 
-if QUI in ("tom", "huck", "ben"):
+def aisselle_douce():
+    """Joe : manche et gilet sont soudés sous l'aisselle ; leurs poids y sont fondus avec ceux des voisins, sinon le bord se déchire en dents."""
+    import numpy as np
+    me = corps.data
+    W_ = np.zeros((len(me.vertices), len(corps.vertex_groups)))
+    for v in me.vertices:
+        for g in v.groups:
+            W_[v.index, g.group] = g.weight
+    pts = np.array([(corps.matrix_world @ v.co)[:] for v in me.vertices])
+    ar = np.array([e.vertices[:] for e in me.edges])
+    nb = np.bincount(ar.ravel(), minlength=len(pts))[:, None]
+    aire = (abs(pts[:, 0]) > 0.070) & (abs(pts[:, 0]) < 0.165) & (pts[:, 2] > 0.55) & (pts[:, 2] < 0.735)
+    for _ in range(14):
+        s = np.zeros_like(W_)
+        np.add.at(s, ar[:, 0], W_[ar[:, 1]]); np.add.at(s, ar[:, 1], W_[ar[:, 0]])
+        W_[aire] = (0.4 * W_ + 0.6 * s / np.maximum(nb, 1))[aire]
+    for i in np.flatnonzero(aire):
+        q = np.argsort(-W_[i])[:4]
+        for g in corps.vertex_groups:
+            g.remove([int(i)])
+        for k in q:
+            if W_[i, k] > 0.003:
+                corps.vertex_groups[int(k)].add([int(i)], float(W_[i, k] / W_[i, q].sum()), 'REPLACE')
+    print("POIDS aisselles :", int(aire.sum()), "sommets")
+
+
+if QUI == "joe":
+    aisselle_douce()
+if QUI in ("tom", "huck", "ben", "joe"):
     animation("attendre", 9.0, attendre, 3)
     animation("marcher", T_M, marcher)
     animation("courir", T_C, courir)
@@ -505,6 +533,6 @@ for nom, a in ACTIONS:
     tr.mute = True
 bpy.ops.export_scene.gltf(filepath=dst, export_format='GLB', export_animation_mode='NLA_TRACKS',
                           export_force_sampling=True, export_optimize_animation_size=True)
-if QUI in ("tom", "huck", "ben"):
+if QUI in ("tom", "huck", "ben", "joe"):
     print("VITESSES marcher %.3f courir %.3f (m du modèle / s)" % (D_M / (AP_M * T_M), D_C / (AP_C * T_C)))
 print("EXPORT", dst)

@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://qmq3cn1j6pfg"
-path="res://.godot/imported/epicier_ia_epicier_couleur_aplats.png-be557e0b237c16478acc9ef6c9e5bba1.ctex"
+uid="uid://bklbajd5obqwk"
+path="res://.godot/imported/joe_h3d_joe_couleur_final.png-b9bfc6d9252e3a95145162ca5990955e.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "28b60d777b686b8b42ed1086cdadf4ad"
+"md5": "0131a7e0a6809933131e974e7eefae2b"
 }
 
 [deps]
 
-source_file="res://modeles/epicier_ia_epicier_couleur_aplats.png"
-dest_files=["res://.godot/imported/epicier_ia_epicier_couleur_aplats.png-be557e0b237c16478acc9ef6c9e5bba1.ctex"]
+source_file="res://modeles/joe_h3d_joe_couleur_final.png"
+dest_files=["res://.godot/imported/joe_h3d_joe_couleur_final.png-b9bfc6d9252e3a95145162ca5990955e.ctex"]
 
 [params]
 

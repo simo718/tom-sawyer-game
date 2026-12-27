@@ -425,6 +425,107 @@ le chef de projet, explique simplement chaque étape et écrit le code.
   - Nouvel essai : `--essai=habitants --ben`. Essais palissade, outils, quete, sauver, relire, peche réussis. 36,5 i/s au départ, 41 dans la rue.
   - `critique-visuelle` 7,5/10, puis mèches, plis, front et bras corrigés (pas renoté). Restent : mèches encore courtes, contact du pinceau peu lisible de loin, chien et caisse devant Ben quand il peint.
 
+- **Refonte du monde, étape 1 : la maison de Becky, lieu modèle** (23/12/2026, `docs/captures/monde-becky-2312.png`, `monde-rue-2312-avant-apres.png`) :
+  - Décision de l'auteur : l'image de gameplay donne le style de TOUT le jeu ; on refait d'abord les lieux, les autres PNJ ensuite. Il aime Tom, Huck, Tante Polly et Marie (= la grande sœur du chemin, `grande_soeur.glb`, précisé le 24/12/2026) : ne pas y toucher.
+    Plan, positions et ordre : `docs/09-plan-monde.md`. NotebookLM de l'auteur (épisodes de la série) : par Claude in Chrome, il ne connaît que les dialogues.
+  - `quartier_thatcher.gd` (colline « thatcher » de `Relief`, chemin depuis la rue entre la grange et la maison jaune, jardin, portail) ;
+    modèles `maison_thatcher` et `portail_thatcher` de `devanture.py` (`ouverture_arc()` = baie cintrée, `planches_vert()`).
+  - **`abords.gd` (`Abords`)** : à réutiliser pour chaque lieu : prairie, herbe au pied, plate-bande, haie, clôtures, allée de briques, lisière de forêt.
+    `Village.palette_maison(c, mur, toit, cadre)` : palette d'une maison modelée comme celle de Polly.
+  - Rue, maisons voisines, école, église : ombres brun chaud (plus lavande), toits bruns ; lanternes au bord du trottoir, bords des chemins fondus dans l'herbe (`m.terre_ruban`, `bord_uv`, UV2), lisière au sud et à l'ouest.
+  - Pièges : un chemin de deux points de large passe SOUS la bosse d'une colline (six points en travers) ; ses bords doivent être enfouis, sinon un trait d'encre traverse la pelouse.
+  - Essais : `--essai=becky`, et `--essai=lieux [--lieu=debut] --photos=dossier` (12 points de vue et leur vitesse en un lancement ; le jeu met ~40 s à démarrer).
+  - Vitesse 1600×900 : départ 37 (39 avant), Becky 31 à 40, rue 34 à 37. Huit essais réussis (becky, quete, maison, rive, palissade, peche, sauver, relire).
+    Point le plus lent : le haut du chemin de Becky (31). Les habitants de la rue ne sont plus dessinés au-delà de 60 m, les herbes des prairies au-delà de 45 m.
+  - `critique-visuelle` : style 6,5 puis 6,5, forme 7 puis 7,5 ; ensuite clôture prolongée, briques plus petites, toit et tour rehaussés (pas renoté).
+    Encore violets : entrepôt et blocs du quai, caisses du trottoir, clôture et stèles du cimetière. Ciel : gros nuage symétrique au bout de la rue (image en miroir).
+    (Pelouses et violet : corrigés à l'étape 2.) Reste : fleuve invisible au bout du chemin de Becky (la maison jaune le bouche).
+
+- **Refonte du monde, étape 2 : tous les lieux** (23/12/2026, l'auteur a validé le style de la maison de Becky ; `docs/captures/monde-lieux-2312-avant-apres.png`, `-nouveaux.png`) :
+  - `devanture.py` : `corps()` (maison à deux pans : ouvertures décrites par des listes), `veranda()`, `cheminee()`, `marches()`, `sous()` (repère dans un repère) ; nouveaux modèles
+    `ecole`, `eglise`, `banque`, `docteur`, `maison_village`, `maison_etage`, `cabane_huck`, `entrepot`, `manoir_douglas`, `grille_douglas`.
+  - Nouveaux fichiers : `quartier_maisons.gd` (une ligne de `Village.LIEUX` avec la clé `modele` = une maison avec clôture, fleurs, arbre), `quartier_douglas.gd`. École, église, bois, cabane, quai, île refaits dans les leurs.
+  - `decor.gdshader` : `pelouse` (herbe peinte, même fonction sur les bords des chemins), ornières, `motif = 4` (briques) ; `teinte_ombre` par défaut n'est plus lavande.
+    `ciel.gdshader` : l'image se répète 7 fois à l'endroit avec des raccords fondus (en miroir, les nuages étaient symétriques).
+  - **Vitesse** : `_separer_traits()` (`cour_polly.gd`) met le trait d'encre gonflé des lieux éloignés dans un objet à part, coupé au-delà de 32 m (+4 i/s chez Becky). Pièces fines cachées après 50 m
+    (méta `piece_fine`), prairies après 38 m. `--sans-contour` mesure ce trait. 1600×900 : 31 à 55, départ 38.
+    Point le plus lourd : la rue vue vers l'EST (`est-rue`), 29,8 à 30,4 avec Wallpaper Engine allumé : aucune marge, mesurer là avant d'ajouter quoi que ce soit au village.
+    Habitants : sans ombre ni contour au-delà de 16 m (`_alleger_habitants`, `jeu.gd`), pas dessinés après 50 m ; ombres du soleil sur 32 m ; `mesh_lod_threshold` 3 ; matériaux `sans_ombre`. L'occlusion (OccluderInstance3D) n'apportait rien.
+  - Portes : `Abords.perron()` (palier + pente) remplace les blocs pleins qui arrêtaient Tom à 2-5 m. La rue peinte (`_bords_de_rue`) doit rester plus large que le plan de terre de `_sol()`, sinon triangles.
+  - Pièges : une erreur de type dans un `quartier_*.gd` arrête aussi tout ce qui suit dans `Village.construire` ; `_cartes` avec une liste vide affiche des erreurs ; ruban de `Relief.route` : bandes de bord de 20 cm (`_travers`).
+  - Essais : `--essai=village` (Tom marche jusqu'à six portes et doit les toucher, en haut des marches), `--essai=lieux` a 20 points de vue, plus 5 vers l'est (`bash travail/lieux.sh est`). `--essai=habitants` ne se juge PAS en `--headless`. Tous réussis.
+  - `critique-visuelle` 6,5/10, puis 7/10 après corrections (cabane 7/7,5, école 7,5/7,5, quai 7/6), puis triangles de la rue corrigés (pas renoté).
+    À reprendre d'abord : quai (haut mur de pierres en pente), écorce et racines des troncs proches, touffes d'herbe, taches d'ombre rondes sur les toits, raccord du ciel visible dans la rue.
+    Restent : grille du manoir sans volutes, caverne de l'île trop carrée, touffes d'herbe toutes pareilles, vitres toutes du même bleu, intérieurs, accès à l'île, pont de l'école, grande place, grotte, maison hantée. Ensuite : les autres PNJ.
+
+- **Finitions des décors** (24/12/2026, `docs/captures/decors-finis-2412-avant-apres.jpg`, `-quai.jpg`) :
+  - `game/outils/dessiner_matieres.py` (numpy + Pillow, noms `pierres ecorce feuillage ciel`) dessine `textures/{pierres,ecorce,feuillage}.png` et `ciel_boucle.jpg`
+    (ciel qui boucle : dégradé du panorama + nuages peints ENTIERS découpés et reposés, dont une copie à l'envers ; dessiner ou fondre un bord de nuage laissait des fantômes). `decor.gdshader` : image `matiere`, `motif` 3 écorce, 5 pierres (mouillées et écume au ras de l'eau), 6 coeur des feuillages.
+  - Quai (`quartier_fleuve.gd`) : terre-plein à 1,7 m, talus de pierres dans l'eau, pavage, passerelle qui descend au ponton (0,42 m), balles, caisses, tonneaux.
+    `hauteur_quai()` est lue par `Relief.hauteur()`. Murs invisibles « MursDuQuai » sur la couche 8 (masque de Tom, de Huck et du chien : 1 | 8), pour que cailloux et ligne de pêche passent.
+  - Racines : `racines()` dans `arbre.py`, tirage au hasard à part (branches et feuillages inchangés). Ombres des feuillages en grappes de feuilles (`_grappe_ombre`), plus en boules.
+  - Herbe : chaque touffe a son allure (`feuillage.gdshader`), peu de grands massifs et beaucoup de petites touffes (`Abords.prairie`). Une carte collée à la caméra rétrécit au lieu d'être tramée.
+  - Piège : une pente faite avec une boîte tournée peut monter à l'envers sans que la photo le montre (Tom restait bloqué au pied de la passerelle) : toujours un essai qui marche dans les DEUX sens.
+  - Tache claire au pied des gros troncs : l'évasement prenait le soleil en dégradé ; dans `motif` 3 la limite soleil / ombre suit maintenant les plaques d'écorce (`face_ombre`).
+  - Nouveaux essais `--essai=quai` et `quai_amis` (Huck et le chien suivent). Tous réussis (quai, quai_amis, quete, peche, rive, village, becky, maison, palissade, outils, sauver, relire, habitants).
+  - Vitesse 1600×900 : départ 35 à 39, bois 36 à 39, quai 48 à 54, ponton 33 à 35. Rue vers l'est : inchangée au bruit près, 29 à 32, AUCUNE marge au-dessus de 30.
+    Des creux à 20-22 apparaissent sur une mesure isolée (fond d'écran animé) et disparaissent en remesurant : en faire trois.
+  - `critique-visuelle` 6,5 puis 7/10 (toutes les vues en progrès), puis ciel, bout du ponton, pied des troncs et boules des buissons corrigés (pas renoté).
+    Restent : talus encore trop raide vu du ponton (30° dans la série), pavage façon carrelage, tablier du ponton caché depuis la terre, balles toutes pareilles, coeurs lisses des arbres vus de près,
+    pelouse du quai un peu vide, lierre sur les troncs, grille du manoir sans volutes.
+
+- **Becky Thatcher par Hyper3D** (25/12/2026, 1 génération payante, accord de l'auteur ; `docs/captures/becky-2512.jpg`) :
+  `game/modeles/becky_h3d.glb` (28 000 triangles, 1,6 m). Elle se promène dans le jardin de la maison Thatcher (`habitants_rue.gd`) ; pas dans la rue, qui n'a aucune marge de vitesse.
+  - Fiche Gemini comparée à l'animé AVANT la génération, puis validée par l'auteur. Tout est dans `game/modeles/ia/becky-hyper3d/`.
+    Chaîne : `normaliser_hyper3d.py` → `alleger_voxel.py` (28000, 0.0014) → `preparer_ia.py --serre` → `uv_zones_becky.py` → `finir_texture_becky.py` → `rig_auto.py --naturel` →
+    `animer_enfant.py -- becky-naturel.blend game/modeles/becky_h3d.glb becky --texture=becky_couleur_final.png` → `--import`.
+  - **Visage dessiné puis projeté** (`dessiner_visage()` dans `finir_texture_becky.py`) : la texture du visage est éclatée en îlots, la retoucher sur place montre des coutures.
+    On dessine le visage de face (1000 px = 22 cm) et on le projette sur les triangles tournés vers l'avant. À réutiliser pour les prochains personnages ;
+    il faut d'abord `visage-reference.png` : `blender -b -P game/outils/blender/vue_tete.py -- becky-norm.glb <prefixe>` (il écrit `<prefixe>visage.png`), 3e argument de `finir_texture_becky.py`.
+  - `animer_adulte.py` : profil `becky`, mains `tablier`, nouvelle clé `raideur` (part de la cuisse dans la jupe). Pan gauche du tablier, oublié par l'IA, peint dans la texture (la fiche se contredit entre profil et dos : on a gardé le dos, deux pans égaux).
+  - Essais : `--essai=becky` (elle se promène, Tom lui parle), `--essai=habitants --becky`. `sauver` et `relire` ont besoin de `--partie=essai`.
+  - Vitesse 1600×900 : départ 38, chez Becky 36 à 41, rue vers l'est 31,6. `critique-visuelle` 7,5/10 deux fois, puis coutures, bleu et mains corrigés (pas renoté).
+    Restent : ombre qui coupe le visage de profil (réglage commun à tous les personnages), bouche immobile quand elle parle, jupe peu plissée, contour d'encre irrégulier de loin.
+
+- **Amy Lawrence par Hyper3D** (25/12/2026, 1 génération payante, accord de l'auteur ; `docs/captures/amy-2512.jpg` : fiche / avant / après) :
+  `game/modeles/amy_h3d.glb` (26 000 triangles, 1,58 m), devant la boulangerie (`habitants_rue.gd`) ; repli : `habitants/amy.glb`.
+  - L'animé n'a qu'un portrait d'elle (`references/personnages/amy-lawrence/`) : tout ce qui est sous la poitrine (longue jupe rousse, bas blancs, souliers lacés) est inventé.
+  - **Avant de payer, écarter les bras de la jupe sur les vues face et dos** (rotation de 10°, script de travail `travail/amy/bras.py`) : aucune main soudée, rien à découper. À refaire pour chaque robe.
+  - Chaîne de Becky dans `game/modeles/ia/amy-hyper3d/`, avec `uv_zones_amy.py` et `finir_texture_amy.py` (3 arguments : cuite, zones, sortie). Nouveau dans ce dernier :
+    `points()` peint d'après la position 3D (plis de jupe en pointe et fronces à bord net, reflets des cheveux) ; bords de la tête lissés par l'avis des points voisins.
+    Profil `amy` et mains `jointes` dans `animer_adulte.py`.
+  - Essais : `--essai=amy` (Tom s'approche et lui parle), `--essai=habitants --amy`. Réussis, avec becky, quete, village, sauver, relire, peche, outils, palissade, maison, quai, rive.
+  - Vitesse 1600×900, nouvelle / ancienne Amy en alternant (fond d'écran animé allumé) : de près (`--lieu=rue-nord`) 40,5 / 40,3 puis 39,5 / 42,7 ; rue vers l'est 32,4 / 31,9 puis 29,4 / 29,7.
+    Pas d'écart net dû à Amy, mais **la rue vers l'est passe souvent sous 30** (25,8 à 32,4 sur dix mesures, avec l'une comme avec l'autre) : à alléger avant d'ajouter des habitants.
+  - `critique-visuelle` 7,5/10 deux fois, puis plis moins nombreux, noeud plus vert, taches de rousseur et cou corrigés (pas renoté). Restent, propres à Amy : ourlet trop droit, mains jointes
+    peu séparées, poignet cassé quand elle parle. Communs à tous : ombre dure sur le visage de profil, blancs lilas à l'ombre, contour irrégulier, bouche immobile.
+
+- **Joe Harper par Hyper3D** (25/12/2026, 1 génération payante, accord de l'auteur ; `docs/captures/joe-2512.jpg` : fiche / avant / après) :
+  `game/modeles/joe_h3d.glb` (26 000 triangles, 1,68 m), devant la boucherie (`habitants_rue.gd`) ; repli : `habitants/joe.glb`. Fiche refaite dans Gemini d'après l'animé (celle de décembre était trop trapue).
+  - Chaîne (dossier `game/modeles/ia/joe-hyper3d/`) : `normaliser_hyper3d.py` → `alleger_voxel.py` (26000, 0.0014) → `preparer_ia.py --serre` → **`reparer_uv.py`** → **`uv_positions.py`** →
+    `finir_texture_joe.py` (cuite, positions.npz, sortie) → `rig_auto.py --naturel` → `animer_enfant.py -- joe-naturel.blend game/modeles/joe_h3d.glb joe --texture=joe_couleur_final.png` (animations de Tom) → `--import`.
+  - **Taches noires : une cause trouvée.** Des triangles de texture se recouvrent (161 sur 26 000 chez Joe) ; `reparer_uv.py` leur donne une place libre. À essayer sur les tabliers du boulanger et de l'épicier.
+  - `carte_positions.py` : position 3D de chaque point de la texture, donc on peint par endroit (`X, Y, H`). `finir_texture_joe.py` est le modèle à copier pour un personnage suivant.
+  - `aisselle_douce()` dans `animer_enfant.py` (Joe seulement) : poids fondus entre manche et gilet soudés. Couper net faisait des dents.
+  - Essais : `--essai=joe`, `--essai=habitants --joe`. Réussis, avec amy, becky, village, quete, sauver, relire, palissade, outils, peche, maison, quai, rive.
+  - Vitesse 1600×900, nouveau / ancien Joe en alternant : rue vers l'est 30,4 / 31,0 puis 30,9 / 30,5 ; devant la boucherie (`rue-nord`) 41,5 contre 40,0 et 41,1. Pas d'écart, mais la rue vers l'est n'a toujours aucune marge.
+  - `critique-visuelle` 7,5/10, puis sourcils et bouche moins furieux, boucles, taches de rousseur et aisselles corrigés (pas renoté). Restent : oreilles grandes, mâchoire moins carrée que dans l'animé,
+    main molle quand il parle. Communs à tous : blancs lilas à l'ombre, contour irrégulier de loin, bouche immobile.
+
+- **Tabliers du boulanger et de l'épicier nettoyés** (26/12/2026, gratuit ; `docs/captures/tabliers-2612.jpg` : avant / après, au repos puis en marche) :
+  - Trois causes différentes : triangles de texture superposés ou jamais cuits (`reparer_uv.py`, puis `finir_texture_tablier.py`), deux VRAIS trous dans le tablier du boulanger (`boucher_trous.py` y coud
+    une pièce), et déchirures au moment de séparer la main du tissu (`animer_adulte.py` : la numérotation des sommets change dès qu'on rebouche un trou, on passe maintenant par `pv`).
+  - Chaîne, dans `game/modeles/ia/mixamo/` : `reparer_uv.py` → (`boucher_trous.py`, boulanger) → `uv_positions.py` → `finir_texture_tablier.py` → `rig_auto.py --naturel` → `animer_enfant.py ... --texture=<nom>_couleur_propre.png` → `--import`.
+    Nouvelles clés de `PROFILS` : `pieces` (la pièce cousue suit le tissu voisin), `vert` (bouts de manche soudés au tablier vert).
+  - Essai : `--essai=habitants --marchands`. Réussi, avec les 13 autres essais. Vitesse 1600×900 : rue vers l'est 31,6, `rue-nord` 42,4 (une mesure, inchangé au bruit près).
+  - `critique-visuelle` 4 → 7,5/10. Restent : petite marque en forme de couture à la hanche gauche de l'épicier, tache vert foncé sous sa main droite, tirets sous le noeud du boulanger, virgule grise sur sa poitrine, blanc lilas à l'ombre (commun à tous).
+    John Rogers a encore des taches noires sur son tablier : même méthode à lui appliquer.
+
+- **Version 0.2.0 publiée** (27/12/2026, demande de l'auteur) : `refonte-audit` fusionnée dans `main`, zips Windows et Linux sur la page Releases.
+  - Pour la suivante : monter `file_version` / `product_version` dans `export_presets.cfg`, lancer `game/outils/exporter.ps1`, décompresser le zip dans un dossier vide et lancer l'exe
+    (`-- --capture=...`, puis avec `--rendering-method gl_compatibility`), puis `gh release create`. `--essai=` ne marche pas dans l'exe (`outils/` n'est pas exporté). Linux jamais testé.
+  - Avant de publier : regarder chaque image nouvelle (`docs/bible-da/comparaison-temoin-v5.png` contenait une capture de l'animé). Restent sur le PC : skills Blender (pas de nous) et `.mcp.json`.
+
 ## PC Windows (depuis le 01/12/2026)
 - Xeon E3-1245 v5, 8 Go, GPU intégré **Intel HD P530** (pas une vraie carte graphique).
 - Godot 4.7.2 (winget) : `%LOCALAPPDATA%\Microsoft\WinGet\Packages\GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe\Godot_v4.7.2-stable_win64_console.exe`

@@ -53,6 +53,15 @@ docs/captures/*
 !docs/captures/tom-kaggle-v1-vues.png
 !docs/captures/jeu-2026-12-07.png
 !docs/captures/jeu-2312-palissade-peche.png
+!docs/captures/jeu-2712-depart.jpg
+!docs/captures/jeu-2712-lieux.jpg
+!docs/captures/becky-2512.jpg
+!docs/captures/amy-2512.jpg
+!docs/captures/joe-2512.jpg
+!docs/captures/tabliers-2612.jpg
+
+# Contient une capture de l'animé
+docs/bible-da/comparaison-temoin-v*.png
 
 # Brouillons de messages (non publiés dans le dépôt)
 annonces-reddit.md

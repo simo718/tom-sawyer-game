@@ -63,7 +63,7 @@ static func creer(nom_pnj: String, tenue: Dictionary, pos: Vector3, regard_deg: 
 	cs.position.y = forme.height * 0.5
 	p.add_child(cs)
 	p.collision_layer = 4  # sa propre couche : Tom et la caméra ne butent pas dessus
-	p.collision_mask = 1
+	p.collision_mask = 1 | 8  # 8 : bords du quai
 	return p
 
 

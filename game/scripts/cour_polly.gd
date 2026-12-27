@@ -15,6 +15,9 @@ const SHADER_FEUILLAGE := preload("res://shaders/feuillage.gdshader")
 const TEX_TERRE := preload("res://textures/aquarelle_terre.png")
 const TEX_HERBE := preload("res://textures/aquarelle_herbe.png")
 const TEX_PIERRE := preload("res://textures/aquarelle_pierre.png")
+const TEX_PIERRES := preload("res://textures/pierres.png")  # pierres du quai et écorce : outils/dessiner_matieres.py
+const TEX_FEUILLAGE := preload("res://textures/feuillage.png")
+const TEX_ECORCE := preload("res://textures/ecorce.png")
 
 ## Paquets de feuilles dessinés par outils/dessiner_feuilles.py.
 const TEX_FEUILLES_FORME := preload("res://textures/feuilles_forme.png")
@@ -33,10 +36,11 @@ const C_BRIQUE := Color(0.66, 0.34, 0.26)
 const C_FONDATION := Color(0.55, 0.42, 0.34)
 const C_PLANCHER := Color(0.64, 0.57, 0.52)
 const C_HERBE := Color(0.56, 0.66, 0.31)         # herbe d'été, vert-jaune (mesuré sur l'image, 22/12/2026)
-const C_TERRE := Color(0.90, 0.74, 0.48)         # chemin de terre sableux (image de gameplay)
+const C_TERRE := Color(0.87, 0.72, 0.49)         # chemin de terre sableux (image de gameplay)
 const C_TRONC := Color(0.46, 0.36, 0.26)         # troncs brun sombre (mesuré sur l'image, 22/12/2026)
 const C_FEUILLAGE := Color(0.35, 0.57, 0.30)
 const C_REFLET_FEUILLE := Color(0.74, 0.84, 0.44)
+const OMBRE_CHAUDE := Color(0.79, 0.73, 0.73)    # ombre des bois : brun doux (celle du shader est lavande)
 const C_PLANCHES := Color(0.74, 0.68, 0.60)      # haute palissade en planches
 
 const SHADER_PEINTURE_FRAICHE := preload("res://shaders/peinture_fraiche.gdshader")
@@ -113,13 +117,64 @@ func _construire() -> void:
 		if ModelePersonnage.ombres_reelles():
 			RenderingServer.global_shader_parameter_set("ombre_active", 0.0)
 			_sans_ombre_projetee()
+			_limiter_vegetation()
+			_separer_traits()
 		else:
 			_ombres_portees()
 
 
+## Les herbes des lieux éloignés ne sont pas dessinées ; les lisières et les prairies ne projettent pas d'ombre.
+## Trait d'encre gonflé des lieux éloignés du départ : dessiné par un objet à part, qui disparaît au loin (3 ms gagnées sur
+## la carte graphique, 23/12/2026). De près rien ne change ; au-delà de 32 m le trait à l'écran suffit.
+const PORTEE_TRAIT := 32.0
+
+func _separer_traits() -> void:
+	var sans_trait := {}
+	for g: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+		if get_node_or_null("Bateau") != null and get_node("Bateau").is_ancestor_of(g):
+			continue  # il se voit de loin et garde son trait
+		var mat := g.material_override as ShaderMaterial
+		if mat == null or mat.next_pass == null or not g.is_visible_in_tree() or g.get_child_count() > 0:
+			continue
+		var boite := g.global_transform * g.get_aabb()
+		if boite.size.length() > 45.0 or Vector2(boite.get_center().x - 12.0, boite.get_center().z).length() < 24.0:
+			continue
+		if g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY or g.owner != null:
+			continue
+		if not sans_trait.has(mat):
+			sans_trait[mat] = mat.duplicate()
+			sans_trait[mat].next_pass = null
+		var ligne := MeshInstance3D.new()
+		ligne.mesh = g.mesh
+		ligne.material_override = mat.next_pass
+		ligne.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ligne.visibility_range_end = minf(PORTEE_TRAIT + boite.size.length() * 0.3, g.visibility_range_end if g.visibility_range_end > 0.0 else 1000.0)
+		g.material_override = sans_trait[mat]
+		g.add_child(ligne)
+
+
+func _limiter_vegetation() -> void:
+	# Petits bois des fenêtres, balustres, lames de volets : moins d'un pixel à 50 m. Clôtures des jardins : 80 m.
+	for g: GeometryInstance3D in find_children("*", "GeometryInstance3D", true, false):
+		if g.material_override != null and g.material_override.has_meta("piece_fine"):
+			g.visibility_range_end = 50.0
+			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		elif g.material_override != null and g.material_override.has_meta("sans_ombre"):
+			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		elif String(g.get_parent().name).begins_with("Jardin_"):
+			g.visibility_range_end = 80.0
+	for c in get_children():
+		if not (c.is_in_group("prairies") or c.is_in_group("lisieres")):
+			continue
+		for g: GeometryInstance3D in c.find_children("*", "GeometryInstance3D", true, false):
+			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if c.is_in_group("prairies"):
+				g.visibility_range_end = 38.0
+
+
 ## Vraies ombres : le sol, le lointain, le ciel, l'eau, l'herbe et les petits détails ne projettent rien
 ## (ils cachaient le soleil ou coûtaient cher pour une ombre invisible).
-const _SANS_OMBRE := ["Sol", "Lointain", "Nuages", "Fleuve", "Bateau", "Touffes", "DetailsChemin", "Colline"]
+const _SANS_OMBRE := ["Sol", "Lointain", "Nuages", "Fleuve", "Bateau", "Touffes", "DetailsChemin", "Colline", "CollineThatcher", "CollineEcole"]
 
 func _sans_ombre_projetee() -> void:
 	for c in get_children():
@@ -171,38 +226,41 @@ func _preparer_materiaux() -> void:
 		force_motif = 0.35, motif_partout = true, teinte_ombre = Color(0.86, 0.80, 0.76)})
 	m.bordure_polly = Materiaux.decor(C_BORDURE_POLLY, {force_pinceau = 0.08})
 	m.boiserie = Materiaux.decor(C_BOISERIE, {force_pinceau = 0.05, force_ombre_portee = 0.45,
-		teinte_ombre = Color(0.80, 0.82, 0.92)})
+		teinte_ombre = Color(0.83, 0.81, 0.84)})
 	m.toit = Materiaux.decor(C_TOIT, {force_pinceau = 0.12, taille_pinceau = 0.8, motif = 1, pas_motif = 0.22,
 		force_motif = 0.4, motif_partout = true})
 	m.cadre_polly = Materiaux.decor(Color(0.70, 0.66, 0.50), {force_pinceau = 0.05, teinte_ombre = Color(0.78, 0.76, 0.80)})
 	m.vitre = Materiaux.decor(C_VITRE, {ligne = 0.0, force_pinceau = 0.15})
-	m.porte = Materiaux.decor(C_PORTE, {motif = 2, pas_motif = 0.2})
-	m.brique = Materiaux.decor(C_BRIQUE, {motif = 1, pas_motif = 0.13, force_motif = 0.4})
-	m.fondation = Materiaux.decor(C_FONDATION, {force_pinceau = 0.15})
-	m.plancher = Materiaux.decor(C_PLANCHER, {motif = 2, pas_motif = 0.18})
+	m.porte = Materiaux.decor(C_PORTE, {motif = 2, pas_motif = 0.2, teinte_ombre = OMBRE_CHAUDE})
+	m.brique = Materiaux.decor(C_BRIQUE, {motif = 1, pas_motif = 0.13, force_motif = 0.4, teinte_ombre = OMBRE_CHAUDE})
+	m.fondation = Materiaux.decor(C_FONDATION, {force_pinceau = 0.15, teinte_ombre = OMBRE_CHAUDE})
+	m.plancher = Materiaux.decor(C_PLANCHER, {motif = 2, pas_motif = 0.18, teinte_ombre = OMBRE_CHAUDE})
 	m.herbe = Materiaux.decor(C_HERBE, {ligne = 0.0, force_pinceau = 0.08, taille_pinceau = 1.6,
-		couleur_reflet = Color(0.68, 0.76, 0.40), force_reflet = 0.25, force_taches = 0.08,
-		teinte_ombre = Color(0.52, 0.58, 0.60),
+		couleur_reflet = Color(0.68, 0.76, 0.40), force_reflet = 0.12, force_taches = 0.08,
+		teinte_ombre = Color(0.52, 0.58, 0.60), pelouse = 1.0,
 		peinture = TEX_HERBE, force_peinture = 0.8, echelle_peinture = 7.0})
 	# Ombre chaude (brun doré) sur le sable, comme sur l'image de gameplay.
 	m.terre = Materiaux.decor(C_TERRE, {ligne = 0.0, force_pinceau = 0.05, taille_pinceau = 0.6, force_taches = 0.06,
 		teinte_ombre = Color(0.56, 0.56, 0.64), peinture = TEX_TERRE, force_peinture = 0.45, echelle_peinture = 3.5})
 	# Écorce (image de gameplay) : brun-gris, longues stries sombres, lavis de peinture, ombre bleutée.
-	m.tronc = Materiaux.decor(C_TRONC, {force_pinceau = 0.12, taille_pinceau = 0.35, motif = 3, pas_motif = 0.24,
-		force_motif = 0.72, peinture = TEX_PIERRE, force_peinture = 0.45, echelle_peinture = 1.2,
-		couleur_reflet = Color(0.62, 0.48, 0.33), force_reflet = 0.25,
-		teinte_ombre = Color(0.62, 0.57, 0.60), assombrir_pied = 0.08, ligne = 0.032})
+	m.tronc = Materiaux.decor(C_TRONC, {force_pinceau = 0.12, taille_pinceau = 0.35, motif = 3, matiere = TEX_ECORCE,
+		force_motif = 0.62, peinture = TEX_PIERRE, force_peinture = 0.45, echelle_peinture = 1.2,
+		couleur_reflet = Color(0.62, 0.48, 0.33), force_reflet = 0.08, douceur = 0.02,
+		teinte_ombre = Color(0.62, 0.57, 0.60), assombrir_pied = 0.18, ligne = 0.032})
 	# Le chemin du fleuve : même terre, mais l'herbe en grignote les bords.
 	m.terre_chemin = Materiaux.decor(C_TERRE, {ligne = 0.0, force_pinceau = 0.05, taille_pinceau = 0.6, force_taches = 0.06,
 		teinte_ombre = Color(0.56, 0.56, 0.64), peinture = TEX_TERRE, force_peinture = 0.45, echelle_peinture = 3.5,
 		bord_demi_largeur = LARGEUR_CHEMIN * 0.5 + 0.35, bord_centre = X_CHEMIN, couleur_bord = C_HERBE})
+	m.terre_ruban = Materiaux.decor(C_TERRE, {ligne = 0.0, force_pinceau = 0.05, taille_pinceau = 0.6, force_taches = 0.06,
+		teinte_ombre = Color(0.56, 0.56, 0.64), peinture = TEX_TERRE, force_peinture = 0.45, echelle_peinture = 3.5,
+		bord_demi_largeur = 1.0, bord_uv = true, couleur_bord = C_HERBE})
 	m.feuillage = Materiaux.decor(C_FEUILLAGE, {relief = 0.6, frequence_relief = 1.4,
 		ombre_irreguliere = 0.8, douceur = 0.05, couleur_reflet = C_REFLET_FEUILLE, force_reflet = 0.6,
 		seuil = -0.25, teinte_ombre = Color(0.70, 0.80, 0.72), force_pinceau = 0.18, taille_pinceau = 0.5,
 		force_taches = 0.22, ligne = 0.014})
-	m.planches = Materiaux.decor(C_PLANCHES, {motif = 2, pas_motif = 0.3, force_motif = 0.4})
+	m.planches = Materiaux.decor(C_PLANCHES, {motif = 2, pas_motif = 0.3, force_motif = 0.4, teinte_ombre = OMBRE_CHAUDE})
 	# Palissade pas encore repeinte : bois gris délavé.
-	m.bois_brut = Materiaux.decor(Color(0.66, 0.60, 0.54), {motif = 2, pas_motif = 0.09, force_motif = 0.35, force_pinceau = 0.14})
+	m.bois_brut = Materiaux.decor(Color(0.68, 0.57, 0.44), {motif = 2, pas_motif = 0.09, force_motif = 0.35, force_pinceau = 0.14})
 	# La clôture à repeindre est toujours à l'ombre, côté rue : vieux bois gris-beige (série), pas lavande.
 	m.bois_cloture = Materiaux.decor(Color(0.76, 0.73, 0.64), {motif = 2, pas_motif = 0.055, force_motif = 0.6, force_pinceau = 0.30, taille_pinceau = 0.5,
 		teinte_ombre = Color(0.86, 0.84, 0.82)})
@@ -212,6 +270,8 @@ func _preparer_materiaux() -> void:
 	m.tomate = Materiaux.decor(Color(0.86, 0.24, 0.16), {ligne = 0.008})
 	m.tuteur = Materiaux.decor(Color(0.55, 0.42, 0.30), {ligne = 0.0})
 	m.tuteur_clair = Materiaux.decor(Color(0.78, 0.62, 0.38), {ligne = 0.012})
+	m.pierres = Materiaux.decor(Color(0.67, 0.62, 0.53), {ligne = 0.0, force_pinceau = 0.08, motif = 5, matiere = TEX_PIERRES, pas_motif = 3.6, force_motif = 0.9,
+		teinte_ombre = Color(0.64, 0.61, 0.66), assombrir_pied = 0.0})
 	m.sable = Materiaux.decor(Color(0.90, 0.82, 0.62), {ligne = 0.0, force_pinceau = 0.1, taille_pinceau = 0.8, force_taches = 0.1})
 	# Végétation dessinée (cartes tournées vers la caméra, voir shaders/feuillage.gdshader).
 	m.feuilles = _mat_feuillage(0, {couleur_lumiere = Color(0.38, 0.57, 0.23), couleur_ombre = Color(0.12, 0.27, 0.14),
@@ -223,6 +283,9 @@ func _preparer_materiaux() -> void:
 	m.herbe_haute = _mat_feuillage(1, {couleur_lumiere = Color(0.52, 0.64, 0.28),
 		couleur_ombre = Color(0.24, 0.35, 0.17), couleur_reflet = Color(0.74, 0.80, 0.42),
 		couleur_trait = Color(0.28, 0.38, 0.17), elancement = 0.75})
+	# Herbe des prés autour des lieux : plus claire, sinon les touffes faisaient des taches brunes sur la pelouse.
+	m.herbe_pre = _mat_feuillage(1, {couleur_lumiere = Color(0.55, 0.68, 0.29), couleur_ombre = Color(0.40, 0.55, 0.25),
+		couleur_reflet = Color(0.74, 0.82, 0.42), couleur_trait = Color(0.40, 0.54, 0.24), elancement = 0.7})
 	m.fleur_jaune = _mat_feuillage(2, {couleur_lumiere = Color(0.99, 0.84, 0.22), couleur_coeur = Color(0.85, 0.50, 0.12),
 		couleur_trait = Color(0.45, 0.30, 0.10)})
 	m.fleur_blanche = _mat_feuillage(2, {couleur_lumiere = Color(0.98, 0.97, 0.93), couleur_trait = Color(0.40, 0.40, 0.45)})
@@ -234,8 +297,9 @@ func _preparer_materiaux() -> void:
 		couleur_trait = Color(0.40, 0.10, 0.08)})
 	m.fleur_rose = _mat_feuillage(2, {couleur_lumiere = Color(0.93, 0.48, 0.50), couleur_trait = Color(0.45, 0.18, 0.20)})
 	# Le coeur sombre des arbres : bouche les trous entre les paquets et porte l'ombre au sol.
-	m.coeur_arbre = Materiaux.decor(Color(0.16, 0.31, 0.16), {ligne = 0.0, relief = 0.6, frequence_relief = 1.4,
+	m.coeur_arbre = Materiaux.decor(Color(0.15, 0.30, 0.15), {ligne = 0.0, motif = 6, matiere = TEX_FEUILLAGE, pas_motif = 2.4, force_motif = 0.45, relief = 0.6, frequence_relief = 1.4,
 		teinte_ombre = Color(0.70, 0.80, 0.74), force_pinceau = 0.12, taille_pinceau = 0.5})
+	m.haie = Materiaux.decor(Color(0.27, 0.43, 0.20), {ligne = 0.0, seuil = -0.4, teinte_ombre = Color(0.74, 0.80, 0.72), force_pinceau = 0.2, taille_pinceau = 0.3})
 	m.touffe = Materiaux.decor(Color(0.47, 0.70, 0.31), {ligne = 0.0, couleur_reflet = Color(0.70, 0.84, 0.42), force_reflet = 0.5, seuil = -0.9, force_pinceau = 0.1})
 
 
@@ -244,7 +308,7 @@ func _preparer_materiaux() -> void:
 # --------------------------------------------------------------------------
 
 ## Ciel peint par Gemini (02/12/2026). `--ciel-calcule` revient à l'ancien ciel + cartes de nuages.
-const IMAGE_CIEL := "res://textures/ciel_gemini.jpg"
+const IMAGE_CIEL := "res://textures/ciel_boucle.jpg"
 
 func ciel_peint() -> bool:
 	return ResourceLoader.exists(IMAGE_CIEL) and not "--ciel-calcule" in OS.get_cmdline_user_args()
@@ -280,7 +344,7 @@ func _environnement() -> void:
 	soleil.basis = Basis.looking_at(-dir.normalized(), Vector3.UP)
 	soleil.shadow_enabled = ModelePersonnage.ombres_reelles() and not Engine.is_editor_hint()
 	soleil.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	soleil.directional_shadow_max_distance = 45.0
+	soleil.directional_shadow_max_distance = 32.0
 	soleil.directional_shadow_split_1 = 0.2
 	soleil.shadow_blur = 0.6
 	add_child(soleil)
@@ -295,7 +359,8 @@ func _sol() -> void:
 	_plan(sol, Vector2(260, 260), Vector3.ZERO, m.herbe)
 	_collision(sol, Vector3(260, 1, 260), Vector3(0, -0.5, 0))
 	# La rue en terre devant la maison.
-	_plan(sol, Vector2(260, 7), Vector3(0, 0.02, 13), m.terre)
+	# (Plus étroite que le ruban peint de Village._bords_de_rue : sinon ses bords droits dépassent en triangles.)
+	_plan(sol, Vector2(260, 5.6), Vector3(0, 0.02, 13), m.terre)
 	# L'allée du perron de la véranda jusqu'au portillon du jardin (à travers le potager).
 	_allee(sol, pied_perron(), Vector3(X_PALISSADE_EST + 0.5, 0, Z_PORTILLON), 1.3)
 	# Le chemin de terre qui longe le jardin et descend jusqu'au fleuve.
@@ -727,7 +792,7 @@ func _vegetation() -> void:
 		# Les grands arbres à droite du chemin (image de gameplay, 22/12/2026) : trois troncs BIEN SÉPARÉS, à 70, 80 et 97 %
 		# de la largeur de l'écran au départ, de plus en plus près de nous ; le ciel et le fleuve restent dégagés à gauche.
 		[Vector3(22.6, 0, -11.5), 1.15], [Vector3(21.9, 0, -3.5), 1.5], [Vector3(22.2, 0, 1.2), 1.75],
-		[Vector3(29.0, 0, -8.0), 1.5], [Vector3(36.0, 0, -19), 1.45], [Vector3(38, 0, -27), 1.3],
+		[Vector3(29.0, 0, -8.0), 1.5], [Vector3(36.0, 0, -19), 1.45], [Vector3(34.6, 0, -25), 1.1],
 		[Vector3(30, 0, -16), 1.2], [Vector3(28.5, 0, 6), 1.5], [Vector3(28.5, 0, -23), 1.3], [Vector3(-22.0, 0, -30.0), 1.0],
 		[Vector3(5.2, 0, -27), 0.72], [Vector3(-10, 0, -26), 1.3],
 	]
@@ -847,7 +912,7 @@ func _feuillage_en_paquets(parent: Node3D, lobes: Array, centre: Vector3, taille
 		var c: Vector3 = lobe[0]
 		var r: float = lobe[1]
 		# (0,62 : à 0,82 on voyait de grosses boules lisses dépasser entre les paquets, surtout sur les buissons.)
-		_mesh(parent, _sphere(r * 0.62, 12, 6), m.coeur_arbre, c)
+		_mesh(parent, _sphere(r * (0.62 if taille > 0.6 else 0.44), 12, 6), m.coeur_arbre, c)
 		var nb := int(ceil(r * r / (taille * taille) * 5.0))
 		for k in nb:
 			# Direction au hasard, plutôt vers le haut et vers l'extérieur.
@@ -873,7 +938,7 @@ func _feuillage_en_paquets(parent: Node3D, lobes: Array, centre: Vector3, taille
 func _ombre_feuillage(parent: Node3D, lobes: Array, taille: float, graine: int, densite := DENSITE_OMBRE_FEUILLAGE) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = graine + 7777
-	var boule := _sphere(1.0, 5, 3)
+	var grappe := _grappe_ombre()
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for lobe in lobes:
@@ -884,8 +949,34 @@ func _ombre_feuillage(parent: Node3D, lobes: Array, taille: float, graine: int, 
 			var d := Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.6, 0.6), rng.randf_range(-1, 1))
 			var p := c + d * r * 0.85
 			var rb := taille * rng.randf_range(0.10, 0.30)
-			st.append_from(boule, 0, Transform3D(Basis.from_scale(Vector3.ONE * rb), p))
+			var tour := Basis(Vector3(d.z, d.x, d.y + 0.01).normalized(), d.x * 9.0 + d.y * 5.0)
+			st.append_from(grappe, 0, Transform3D(tour.scaled(Vector3.ONE * rb * 2.0), p))
 	_mesh(parent, st.commit(), m.ombre_feuillage, Vector3.ZERO)
+
+
+## Quelques feuilles pointues qui partent d'un même point : leur ombre est découpée, celle des boules faisait des ronds sur les toits.
+var _grappe_mesh: ArrayMesh
+
+func _grappe_ombre() -> ArrayMesh:
+	if _grappe_mesh:
+		return _grappe_mesh
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3.UP)
+	for k in 9:
+		var d := Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized()
+		var t := d.cross(Vector3(rng.randfn(), rng.randfn(), rng.randfn())).normalized() * 0.34
+		var a := -d * 0.15
+		var b := d * 0.95
+		var m1 := d * 0.4 + t
+		var m2 := d * 0.4 - t
+		for p in [a, m1, b, a, b, m2, a, b, m1, a, m2, b]:  # deux faces
+			st.add_vertex(p)
+	st.index()
+	_grappe_mesh = st.commit()
+	return _grappe_mesh
 
 
 ## Les branches qui passent au-dessus du chemin (hors de l'image) : invisibles, elles mettent son bord droit à l'ombre,
@@ -982,28 +1073,7 @@ func _buisson(parent: Node3D, pos: Vector3, t := 1.0) -> void:
 # --------------------------------------------------------------------------
 
 func _voisinage() -> void:
-	var voisins := [
-		# position, rotation, mur, volets, toit
-		[Vector3(13, 0, 23.5), 180.0, Color(0.80, 0.76, 0.86), Color(0.25, 0.40, 0.62), Color(0.36, 0.33, 0.40)],
-		[Vector3(-14, 0, 23.5), 180.0, Color(0.93, 0.92, 0.88), Color(0.27, 0.50, 0.40), Color(0.42, 0.32, 0.30)],
-		[Vector3(-20, 0, -1.0), 90.0, Color(0.87, 0.73, 0.53), Color(0.50, 0.30, 0.20), Color(0.38, 0.30, 0.30)],
-	]
-	for v in voisins:
-		var mur := Materiaux.decor(v[2], {motif = 1, pas_motif = 0.2, force_motif = 0.3})
-		var volet := Materiaux.decor(v[3], {motif = 1, pas_motif = 0.08})
-		var toit := Materiaux.decor(v[4], {force_pinceau = 0.12})
-		var W := 6.5
-		var D := 7.0
-		var h := _maison("Voisin", v[0], v[1], W, D, 5.2, mur, toit)
-		_porte(h, Vector3(0, 0.5, D * 0.5))
-		for x in [-W * 0.3, W * 0.3]:
-			_fenetre(h, Vector3(x, 1.8, D * 0.5), 0.0, 0.9, 1.3, volet)
-			_fenetre(h, Vector3(x, 3.95, D * 0.5), 0.0, 0.9, 1.3, volet)
-		_boite(h, Vector3(0.7, 2.0, 0.8), Vector3(-1.6, 7.2, -1.5), m.brique)
-	# Palissade blanche des voisins d'en face.
-	var g := _groupe("PalissadesVoisins", Vector3.ZERO)
-	_palissade(g, Vector3(-21, 0, 18.2), Vector3(-7, 0, 18.2))
-	_palissade(g, Vector3(6, 0, 18.2), Vector3(20, 0, 18.2))
+	pass  # les maisons du village sont dans quartier_maisons.gd (table Village.LIEUX)
 
 
 # --------------------------------------------------------------------------
@@ -1023,7 +1093,7 @@ func _lointain() -> void:
 		var centre_colline := Vector3(cos(ang) * r, 0, sin(ang) * r)
 		if centre_colline.z < -30.0:
 			continue  # pas de colline dans le fleuve
-		if Relief.proche(Vector2(centre_colline.x, centre_colline.z), 61.0) or Vector2(centre_colline.x, centre_colline.z).distance_to(QuartierBois.CENTRE) < 60.0:
+		if Relief.proche(Vector2(centre_colline.x, centre_colline.z), 61.0) or Vector2(centre_colline.x, centre_colline.z).distance_to(Vector2(42, 58)) < 66.0 or Vector2(centre_colline.x, centre_colline.z).distance_to(QuartierBois.CENTRE) < 60.0:
 			continue  # la vraie colline de l'église est plus près (QuartierEglise)
 		_mesh(g, _sphere(rayon, 24, 8), colline_a if i % 2 == 0 else colline_b,
 			Vector3(cos(ang) * r, -3.0, sin(ang) * r), Vector3.ZERO, Vector3(1, rng.randf_range(0.2, 0.32), 1))
@@ -1034,7 +1104,7 @@ func _lointain() -> void:
 		var r := rng.randf_range(62, 85)
 		var p := Vector3(cos(ang) * r, 0, sin(ang) * r)
 		var rayon := rng.randf_range(3.5, 6.0)
-		if p.z < Z_RIVE + 8.0:
+		if p.z < Z_RIVE + 8.0 or p.z > 0.0:  # au sud, la lisière (Abords) les remplace
 			continue  # pas d'arbres dans l'eau
 		if Relief.proche(Vector2(p.x, p.z), 21.0) or Vector2(p.x, p.z).distance_to(QuartierBois.CENTRE) < 42.0:
 			continue
@@ -1204,6 +1274,12 @@ func _touffes_herbe() -> void:
 			z = rng.randf_range(Z_RIVE + 3.0, -9.5)  # le long du jardin, la palissade suffit
 		bouquet = Vector3(x, 0, z)
 		taille_bouquet = rng.randf_range(0.28, 0.72)
+	# Massifs hauts au pied des grands arbres, sur le bord droit du chemin (image de gameplay).
+	for i in 16:
+		var o := Vector2(X_CHEMIN + LARGEUR_CHEMIN * 0.5 + rng.randf_range(0.5, 2.6), rng.randf_range(-2.5, 6.5))
+		var t := rng.randf_range(0.45, 0.95)
+		for k in 9:
+			touffes.append([Vector3(o.x + rng.randfn(0.0, 0.26), 0, o.y + rng.randfn(0.0, 0.26)), Vector3.UP, t * rng.randf_range(0.55, 1.1), rng.randf(), rng.randf()])
 	# 2) Pied des palissades et touffes éparses dans les prés.
 	for i in 500:
 		var p := Vector3(rng.randf_range(-24, 32), 0, rng.randf_range(Z_RIVE + 3.0, 20.0))
@@ -1354,7 +1430,7 @@ func _bande(st: SurfaceTool, x0: float, x1: float, za0: float, za1: float, zb0: 
 
 func _fleuve() -> void:
 	var g := _groupe("Fleuve", Vector3.ZERO)
-	_plan(g, Vector2(320, 7.0), Vector3(0, 0.012, Z_RIVE + 2.0), m.sable)
+	_plan(g, Vector2(260, 7.0), Vector3(0, 0.012, Z_RIVE + 2.0), m.sable)  # pas plus long que la pelouse : il dépassait au loin
 	var eau := ShaderMaterial.new()
 	eau.shader = SHADER_EAU
 	eau.set_shader_parameter("z_rive", Z_RIVE)

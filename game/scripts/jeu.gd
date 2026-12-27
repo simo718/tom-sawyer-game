@@ -51,6 +51,7 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	get_viewport().mesh_lod_threshold = 3.0  # modèles éloignés simplifiés un peu plus tôt (défaut 1) : -0,7 ms dans la rue
 	_etiquette_fps = Label.new()
 	_etiquette_fps.position = Vector2(12, 8)
 	_etiquette_fps.add_theme_color_override("font_outline_color", Color.BLACK)
@@ -99,7 +100,50 @@ func _placer_huck() -> void:
 		$Chien.place = Vector3(0.7, 0, 3.8)
 
 
+var _sans_contour := {}  # matériau -> le même sans ses passes suivantes
+
+func _alleger(mat: Material) -> Material:
+	if mat == null or mat.next_pass == null:
+		return mat
+	if not _sans_contour.has(mat):
+		_sans_contour[mat] = mat.duplicate()
+		_sans_contour[mat].next_pass = null
+	return _sans_contour[mat]
+
+
+## Au-delà de 16 m, un habitant perd son ombre et son contour (moins d'un pixel) : la rue pleine de monde coûtait 5 ms.
+func _alleger_habitants() -> void:
+	var oeil := get_viewport().get_camera_3d()
+	if oeil == null:
+		return
+	for h: Pnj in _pnjs:
+		if h == _huck:
+			continue
+		var loin: bool = h.get_meta("loin", false)
+		var d := h.global_position.distance_to(oeil.global_position)
+		if (d > (14.0 if loin else 16.0)) == loin:  # 2 m d'écart : pas de clignotement à la limite
+			continue
+		h.set_meta("loin", not loin)
+		for v: MeshInstance3D in h.find_children("*", "MeshInstance3D", true, false):
+			if not loin:
+				var avant := [v.cast_shadow, v.material_override]
+				v.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				v.material_override = _alleger(v.material_override)
+				for k in v.get_surface_override_material_count():
+					avant.append(v.get_surface_override_material(k))
+					v.set_surface_override_material(k, _alleger(v.get_active_material(k)) if v.material_override == null else avant[-1])
+				v.set_meta("de_pres", avant)
+			elif v.has_meta("de_pres"):
+				var avant: Array = v.get_meta("de_pres")
+				v.cast_shadow = avant[0]
+				v.material_override = avant[1]
+				for k in v.get_surface_override_material_count():
+					v.set_surface_override_material(k, avant[2 + k])
+
+
 func _process(_delta: float) -> void:
+	if Engine.get_process_frames() % 15 == 0:
+		_alleger_habitants()
 	_placer_huck()
 	if _proj_force >= 0.0:
 		_maj_projection()
@@ -225,6 +269,9 @@ func _ajouter_personnages() -> void:
 			p.regarder(_tom.position + Vector3(0, 0, 3))
 		elif p.nom == "Une promeneuse":   # image : tournée vers le voisin, de trois quarts
 			p.regarder(p.position + Vector3(-1.0, 0, 0.45))
+	for p in _pnjs:
+		for v: GeometryInstance3D in p.find_children("*", "GeometryInstance3D", true, false):
+			v.visibility_range_end = 50.0
 	# Les habitants de la rue principale (habitants_rue.gd) : certains restent devant leur boutique, d'autres se promènent.
 	if not OS.get_cmdline_user_args().has("--sans-habitants"):
 		for h in HabitantsRue.liste():
@@ -235,6 +282,8 @@ func _ajouter_personnages() -> void:
 				hab.ronde.assign(h.ronde)
 				hab.vitesse_ronde = h.get("vitesse", 1.0)
 			add_child(hab)
+			for v: GeometryInstance3D in hab.find_children("*", "GeometryInstance3D", true, false):
+				v.visibility_range_end = 50.0  # vus de plus loin, ils font quelques pixels
 			_pnjs.append(hab)
 	_pnjs.append(_huck)
 
@@ -736,6 +785,8 @@ func _options_de_test() -> void:
 						g.visible = false
 	if args.has("filtre-ombre"):
 		RenderingServer.directional_soft_shadow_filter_set_quality(int(args["filtre-ombre"]))
+	if args.has("lod"):
+		get_viewport().mesh_lod_threshold = float(args["lod"])
 	if args.has("carte-ombre"):
 		RenderingServer.directional_shadow_atlas_set_size(int(args["carte-ombre"]), true)
 	if args.has("echelle-3d"):
@@ -747,6 +798,11 @@ func _options_de_test() -> void:
 			for g in $CourPolly.find_children("*", "GeometryInstance3D", true, false):
 				if g.material_override == $CourPolly.m.get(nom):
 					g.visible = false
+	if args.has("sans-contour"):
+		# Mesure : le trait d'encre gonflé des décors (deuxième passe de chaque matériau).
+		for g in $CourPolly.find_children("*", "GeometryInstance3D", true, false):
+			if g.material_override != null:
+				g.material_override.next_pass = null
 	if args.has("cacher-arbres"):
 		for c in $CourPolly.get_children():
 			if String(c.name).begins_with("Arbre") or String(c.name).begins_with("@StaticBody3D"):

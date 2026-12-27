@@ -12,6 +12,7 @@ extends RefCounted
 
 const Z_RUE := 13.0
 ## Ligne des façades, de chaque côté de la rue (le trottoir va jusqu'au bord de la rue).
+const Z_LANTERNES := 9.6
 const Z_FACADE_N := 7.6
 const Z_FACADE_S := 18.4
 
@@ -21,6 +22,8 @@ const LIEUX := [
 	{id = "boulangerie", nom = "Lawrence Bakery", x = -42.5, cote = "N", L = 7.0, P = 6.5, etages = 2, icone = "pain"},
 	{id = "boucherie", nom = "Harper Meat", x = -52.0, cote = "N", L = 6.5, P = 6.5, etages = 1, icone = "viande"},
 	{id = "sherif", nom = "Sheriff Office", x = -62.5, cote = "N", L = 8.0, P = 7.0, etages = 1, icone = "etoile"},
+	{id = "docteur", nom = "Dr. Mitchell", x = -70.6, cote = "N", L = 5.6, P = 6.0, etages = 1, icone = "enseigne"},
+	{id = "banque", nom = "Bank", x = -23.5, cote = "S", L = 7.5, P = 9.0, etages = 2, icone = "enseigne"},
 	{id = "saloon", nom = "Saloon & Hotel", x = -35.0, cote = "S", L = 12.0, P = 8.0, etages = 2, icone = "chope"},
 	{id = "rogers", nom = "Rogers General Store", x = -49.0, cote = "S", L = 8.0, P = 7.0, etages = 2, icone = "enseigne"},
 	{id = "maison_jaune", nom = "Maison jaune", x = -60.0, cote = "S", L = 7.0, P = 7.0, etages = 2, icone = ""},
@@ -29,6 +32,15 @@ const LIEUX := [
 	{id = "cabane", nom = "Cabane de Huck", x = 73.0, z = -19.0, cote = "C", L = 4.0, P = 4.0, etages = 1, icone = "arbre"},
 	{id = "debarcadere", nom = "Débarcadère", x = 40.0, z = -33.0, cote = "C", L = 2.6, P = 15.0, etages = 0, icone = "ancre"},
 	{id = "ile", nom = "Île Jackson", x = -58.0, z = -74.0, cote = "C", L = 0.0, P = 0.0, etages = 0, icone = "arbre", sans_plan = true},
+	# Maisons du village (quartier_maisons.gd) : `modele` = .glb, `rot` = degrés (0 = façade vers +z), `teinte` = palette.
+	{id = "maison_a", nom = "Maison des Harper", x = 13.0, z = 26.5, cote = "C", L = 9.0, P = 6.0, etages = 2, icone = "", modele = "maison_etage", rot = 180.0, teinte = 0},
+	{id = "maison_b", nom = "Maison de Mme Watson", x = -13.6, z = 25.5, cote = "C", L = 6.0, P = 7.5, etages = 1, icone = "", modele = "maison_village", rot = 180.0, teinte = 1},
+	{id = "maison_c", nom = "Maison des Rogers", x = -20.0, z = -1.0, cote = "C", L = 7.5, P = 6.0, etages = 1, icone = "", modele = "maison_village", rot = 90.0, teinte = 2},
+	{id = "maison_d", nom = "Maison des Lawrence", x = 29.0, z = 25.5, cote = "C", L = 6.0, P = 7.5, etages = 1, icone = "", modele = "maison_village", rot = 180.0, teinte = 3},
+	{id = "maison_e", nom = "Maison à étage", x = -22.0, z = 40.0, cote = "C", L = 6.0, P = 9.0, etages = 2, icone = "", modele = "maison_etage", rot = 90.0, teinte = 4},
+	{id = "maison_f", nom = "Maison du chemin", x = 9.5, z = 41.0, cote = "C", L = 7.5, P = 6.0, etages = 1, icone = "", modele = "maison_village", rot = -90.0, teinte = 5},
+	{id = "douglas", nom = "Manoir Douglas", x = 42.0, z = 58.0, cote = "C", L = 16.0, P = 10.0, etages = 2, icone = ""},
+	{id = "thatcher", nom = "Maison de Becky", x = -69.5, z = 55.5, cote = "C", L = 12.5, P = 7.5, etages = 2, icone = ""},
 ]
 ## Le puits de la place (centre), sous sa pergola.
 const PUITS := Vector2(-78.0, 13.0)
@@ -58,6 +70,11 @@ static func construire(c) -> void:
 	QuartierEcole.construire(c)
 	QuartierBois.construire(c)
 	QuartierFleuve.construire(c)
+	QuartierThatcher.construire(c)
+	QuartierMaisons.construire(c)
+	QuartierDouglas.construire(c)
+	_bords_de_rue(c)
+	_lisieres(c)
 
 
 # --------------------------------------------------------------------------
@@ -66,26 +83,60 @@ static func construire(c) -> void:
 
 static func _planches(couleur: Color, pas := 0.2) -> ShaderMaterial:
 	return Materiaux.decor(couleur, {motif = 1, pas_motif = pas, force_motif = 0.38, seuil = -0.45, douceur = 0.15,
-		teinte_ombre = Color(0.80, 0.77, 0.82)})
+		teinte_ombre = Color(0.81, 0.76, 0.76)})
 
 
 static func _unie(couleur: Color) -> ShaderMaterial:
-	return Materiaux.decor(couleur, {force_pinceau = 0.1})
+	return Materiaux.decor(couleur, {force_pinceau = 0.1, teinte_ombre = Color(0.79, 0.74, 0.76)})
+
+
+## Palette d'une maison modelée comme celle de Polly : on ne change que murs, toit et boiseries.
+static func palette_maison(c, mur: Color, toit: Color, cadre: Color) -> Dictionary:
+	var p: Dictionary = c._palette_polly()
+	var chaud := Color(0.80, 0.74, 0.73)
+	p.mur = Materiaux.decor(mur, {motif = 1, pas_motif = 0.25, force_motif = 0.8, seuil = -0.45, douceur = 0.15, teinte_ombre = chaud,
+		force_pinceau = 0.12, force_taches = 0.09, ligne = 0.016})
+	p.toit = Materiaux.decor(toit, {teinte_ombre = chaud, force_pinceau = 0.14, taille_pinceau = 0.8, ligne = 0.016})
+	p.toit_clair = Materiaux.decor(toit.lightened(0.06), {teinte_ombre = chaud, force_pinceau = 0.14, taille_pinceau = 0.8, ligne = 0.016})
+	p.cadre = Materiaux.decor(cadre, {seuil = -0.05, teinte_ombre = Color(0.78, 0.74, 0.76), force_pinceau = 0.05, ligne = 0.018})
+	p.fin = Materiaux.decor(cadre.darkened(0.1), {seuil = -0.05, teinte_ombre = Color(0.78, 0.74, 0.76), force_pinceau = 0.0, ligne = 0.0})
+	return p
+
+
+## Bords de la rue fondus dans l'herbe (le ruban couvre les bords droits du plan de cour_polly.gd). Le croisement du
+## chemin de Polly reste tel quel.
+static func _bords_de_rue(c) -> void:
+	var g: Node3D = c._groupe("BordsDeRue", Vector3.ZERO, 0.0)
+	Relief.route(c, g, [Vector2(-122, Z_RUE), Vector2(-60, Z_RUE), Vector2(-20, Z_RUE), Vector2(20, Z_RUE), Vector2(70, Z_RUE), Vector2(126, Z_RUE)], 6.6, false, 0.035)
+	# Le chemin du fleuve sort de la rue : sans ce raccord, le bord herbeux de la rue le couperait.
+	Relief.route(c, g, [Vector2(c.X_CHEMIN, 11.4), Vector2(c.X_CHEMIN, 9.8), Vector2(c.X_CHEMIN, 7.6)], c.LARGEUR_CHEMIN, true, 0.05)
+
+
+## Le fond : une lisière de forêt ferme l'horizon au sud et à l'ouest (il n'y avait qu'une pelouse vide).
+static func _lisieres(c) -> void:
+	Abords.lisiere(c, [Vector2(-128, 14), Vector2(-122, 60), Vector2(-104, 90), Vector2(-60, 104), Vector2(-10, 104), Vector2(30, 100), Vector2(66, 80), Vector2(98, 44), Vector2(104, 4), Vector2(98, -18)], 12.0, 301)
 
 
 static func _palette(c) -> Dictionary:
-	var toit_gris := Materiaux.decor(Color(0.48, 0.45, 0.52), {force_pinceau = 0.12, motif = 1, pas_motif = 0.2, force_motif = 0.3})
+	var toit_gris := Materiaux.decor(Color(0.52, 0.42, 0.35), {force_pinceau = 0.12, motif = 1, pas_motif = 0.2, force_motif = 0.3,
+		motif_partout = true, teinte_ombre = Color(0.80, 0.74, 0.74)})
 	var bois_poteau := _unie(Color(0.82, 0.74, 0.52))
-	var store_bleu := Materiaux.decor(Color(0.55, 0.60, 0.74), {motif = 1, pas_motif = 0.16, force_motif = 0.4})
+	var store_bleu := Materiaux.decor(Color(0.50, 0.61, 0.70), {motif = 1, pas_motif = 0.16, force_motif = 0.4})
 	var panneau := _unie(Color(0.94, 0.90, 0.78))
+	var pal_banque := palette_maison(c, Color(0.85, 0.72, 0.43), Color(0.50, 0.42, 0.36), Color(0.93, 0.90, 0.78))
+	pal_banque.panneau = _unie(Color(0.80, 0.86, 0.82))
+	pal_banque.texte = Color(0.12, 0.28, 0.28)
 	return {
+		banque = pal_banque,
+		docteur = {mur = _planches(Color(0.80, 0.78, 0.66)), volet = _unie(Color(0.35, 0.47, 0.42)), poteau = bois_poteau, store = _unie(Color(0.45, 0.55, 0.50)),
+			panneau = panneau, texte = Color(0.20, 0.32, 0.30), corniche = _unie(Color(0.90, 0.88, 0.80)), toit = toit_gris},
 		epicerie = {mur = _planches(Color(0.58, 0.27, 0.22)), volet = _unie(Color(0.78, 0.76, 0.66)), poteau = bois_poteau,
 			store = _unie(Color(0.24, 0.42, 0.32)), panneau = panneau, texte = Color(0.18, 0.40, 0.24), corniche = _unie(Color(0.88, 0.82, 0.58)),
 			toit = toit_gris},
 		boulangerie = {mur = _planches(Color(0.70, 0.70, 0.68)), volet = _unie(Color(0.38, 0.62, 0.38)),
 			poteau = _unie(Color(0.38, 0.62, 0.38)), store = _unie(Color(0.38, 0.62, 0.38)), panneau = panneau,
 			texte = Color(0.56, 0.30, 0.16), corniche = _unie(Color(0.38, 0.62, 0.38)), toit = toit_gris},
-		boucherie = {mur = _planches(Color(0.80, 0.84, 0.90)), volet = _unie(Color(0.46, 0.56, 0.72)), poteau = bois_poteau,
+		boucherie = {mur = _planches(Color(0.86, 0.85, 0.79)), volet = _unie(Color(0.46, 0.56, 0.72)), poteau = bois_poteau,
 			store = _unie(Color(0.34, 0.46, 0.64)), panneau = panneau, texte = Color(0.62, 0.16, 0.14),
 			corniche = _unie(Color(0.94, 0.94, 0.92)), toit = toit_gris},
 		sherif = {mur = _planches(Color(0.64, 0.50, 0.36)), volet = _unie(Color(0.34, 0.24, 0.18)), poteau = bois_poteau,
@@ -94,7 +145,7 @@ static func _palette(c) -> Dictionary:
 		saloon = {mur = _planches(Color(0.72, 0.36, 0.26)), volet = _unie(Color(0.30, 0.50, 0.32)), poteau = _unie(Color(0.34, 0.56, 0.36)),
 			store = _unie(Color(0.34, 0.56, 0.36)), panneau = panneau, texte = Color(0.55, 0.14, 0.12),
 			corniche = _unie(Color(0.34, 0.56, 0.36)), toit = toit_gris},
-		rogers = {mur = _planches(Color(0.56, 0.62, 0.70)), volet = _unie(Color(0.86, 0.84, 0.76)), poteau = bois_poteau,
+		rogers = {mur = _planches(Color(0.53, 0.63, 0.66)), volet = _unie(Color(0.86, 0.84, 0.76)), poteau = bois_poteau,
 			store = store_bleu, panneau = panneau, texte = Color(0.22, 0.28, 0.46), corniche = _unie(Color(0.88, 0.84, 0.72)),
 			toit = toit_gris},
 		maison_jaune = {mur = _planches(Color(0.90, 0.80, 0.52)), volet = _unie(Color(0.64, 0.24, 0.20)), poteau = _unie(Color(0.96, 0.94, 0.88)),
@@ -126,14 +177,25 @@ static func _devanture_modele(c, lieu: Dictionary, p: Dictionary, chemin: String
 	var P: float = lieu.P
 	var nord: bool = lieu.cote == "N"
 	var H := 3.5 + (int(lieu.etages) - 1) * 2.9
+	var banque: bool = lieu.id == "banque"
 	var g: StaticBody3D = c._groupe("Lieu_" + lieu.id, Vector3(lieu.x, 0, Z_FACADE_N if nord else Z_FACADE_S), 0.0 if nord else 180.0)
 	_poser_modele(c, g, chemin, p)
 	# Enseigne : le texte est posé sur le panneau du modèle (devanture.py : panneau à z = 0,2, épaisseur 0,08).
 	# (Une maison sans icône, comme la maison jaune, n'a pas d'enseigne.)
-	if lieu.icone != "":
+	if banque:
+		_texte(g, "BANK", Vector3(0, 7.42, 0.09), 3.4, p.texte)
+		for s in [-1.0, 1.0]:
+			var cote := Node3D.new()
+			cote.position = Vector3(s * (L * 0.5 + 0.09), 7.42, -P * 0.5)
+			cote.rotation_degrees.y = 90.0 * s
+			g.add_child(cote)
+			_texte(cote, "TRUST & LTD", Vector3.ZERO, 6.5, p.texte)
+	elif lieu.icone != "":
 		_texte(g, lieu.nom.to_upper(), Vector3(0, H + 0.6, 0.26), L * 0.8, p.texte)
 	# Corps plein, poteaux : on ne traverse pas le bâtiment.
 	c._collision(g, Vector3(L, H, P), Vector3(0, H * 0.5, -P * 0.5))
+	if banque:
+		return
 	if lieu.id == "maison_jaune":
 		for px in POTEAUX_PORCHE:
 			c._collision(g, Vector3(0.3, 3.0, 0.3), Vector3(px, 1.5, 1.8))
@@ -158,6 +220,10 @@ static func _poser_modele(c, parent: Node3D, chemin: String, pal: Dictionary) ->
 		if mat == null:
 			push_warning("Modèle %s : matériau inconnu « %s »" % [chemin, cle])
 			continue
+		if cle in ["fin", "barreau", "volet_fin", "ferrure", "ecaille"]:
+			mat.set_meta("piece_fine", true)  # invisible de loin : voir CourPolly._limiter_vegetation()
+		if cle in ["vitre", "porte", "fondation", "socle", "panneau", "volet", "embleme"] or (cle == "plancher" and pal.has(cle)):
+			mat.set_meta("sans_ombre", true)  # plaqué contre un mur ou au ras du sol : son ombre ne se voit pas
 		c._mesh(parent, n.mesh, mat, Vector3.ZERO)
 	modele.free()
 
@@ -283,10 +349,10 @@ static func _mobilier_rue(c) -> void:
 		c._boite(g, Vector3(3.5, 0.12, 0.12), Vector3(xr, 1.0, z), c.m.tronc)
 		c._collision(g, Vector3(3.5, 1.0, 0.3), Vector3(xr, 0.5, z))
 	# Lanternes sur poteau, le long de la rue.
-	for xl in [-30.0, -46.0, -58.0, -70.0]:
-		c._boite(g, Vector3(0.14, 3.2, 0.14), Vector3(xl, 1.6, Z_RUE), c.m.tronc)
-		c._boite(g, Vector3(0.4, 0.5, 0.4), Vector3(xl, 3.4, Z_RUE), c.m.vitre, Vector3.ZERO, 0.0)
-		c._boite(g, Vector3(0.55, 0.1, 0.55), Vector3(xl, 3.7, Z_RUE), c.m.toit)
+	for xl in [-26.5, -37.3, -47.4, -57.0, -67.6]:  # au bord du trottoir nord, entre deux bâtiments
+		c._boite(g, Vector3(0.14, 3.2, 0.14), Vector3(xl, 1.6, Z_LANTERNES), c.m.tronc)
+		c._boite(g, Vector3(0.4, 0.5, 0.4), Vector3(xl, 3.4, Z_LANTERNES), _unie(Color(0.93, 0.80, 0.48)), Vector3.ZERO, 0.0)
+		c._boite(g, Vector3(0.55, 0.1, 0.55), Vector3(xl, 3.7, Z_LANTERNES), c.m.toit)
 
 
 ## La grange rouge au bout de la rue (épisode 1) : modèle Blender (devanture.py), sinon boîtes.

@@ -249,6 +249,8 @@ VARIANTES = {
 
 
 def batiment(lieu):
+    if lieu["id"] == "banque":
+        return banque(lieu["L"], lieu["P"])
     if lieu["id"] == "maison_jaune":
         return maison_pignon(lieu)
     m = Maillage()
@@ -944,6 +946,704 @@ def maison_polly():
     return m
 
 
+def ouverture_arc(m, cx, y0, w, h, porte=False, cols=2, rangs=4, pointe=False):
+    """Fenêtre (ou porte vitrée) à linteau cintré, posée à y0. Rend l'ouverture pour clins()."""
+    e, r, n = 0.12, w * (0.62 if pointe else 0.32), 8
+    ys = y0 + h - r
+    haut = y0 + h + e
+    for s in (-1, 1):
+        m.boite("cadre", (e, haut - y0, 0.16), (cx + s * (w / 2 + e / 2), (haut + y0) / 2, 0.0))
+    arc = [(cx - w / 2 + w * i / n, ys + r * ((1 - abs(2 * i / n - 1) ** 1.4) if pointe else math.sin(math.pi * i / n) ** 0.8)) for i in range(n + 1)]
+    for a, b in zip(arc, arc[1:]):
+        extrusion(m, "cadre", [a, b, (b[0], haut), (a[0], haut)], -0.09, 0.08)
+    m.boite("cadre", (w + 0.5, 0.09, 0.24), (cx, haut + 0.04, 0.02))
+    m.boite("vitre", (w, h, 0.02), (cx, y0 + h / 2, -EP + 0.02))
+    for i in range(1, cols):
+        m.boite("fin", (0.06 if cols == 2 else 0.035, h, 0.04), (cx - w / 2 + i * w / cols, y0 + h / 2, -EP + 0.055))
+    for j in range(1, rangs):
+        m.boite("fin", (w, 0.035, 0.035), (cx, y0 + j * h / rangs, -EP + 0.055))
+    if porte:
+        m.boite("porte", (w, 0.62, 0.05), (cx, y0 + 0.31, -0.045))
+        for s in (-1, 1):
+            m.boite("porte", (w * 0.34, 0.4, 0.03), (cx + s * w / 4, y0 + 0.32, -0.01))
+    else:
+        m.boite("cadre", (w + 0.44, 0.09, 0.24), (cx, y0 - 0.045, 0.03))
+        haut_o = haut - y0 + 0.06
+        return (cx, y0 - 0.06 + haut_o / 2, w + 2 * e - 0.04, haut_o)
+    return (cx, (y0 + haut) / 2, w + 2 * e - 0.04, haut - y0)
+
+
+def planches_vert(m, y0, bornes_haut, x0, x1, ouvertures, pas=0.24):
+    """Planches verticales à couvre-joints, coupées en haut par bornes_haut(x)."""
+    n = int(round((x1 - x0) / pas))
+    p = (x1 - x0) / n
+    for i in range(n):
+        a, b = x0 + i * p, x0 + (i + 1) * p
+        morceaux = [(y0, None)]
+        for ox, oy, ow, oh in sorted(ouvertures, key=lambda o: o[1]):
+            if ox - ow / 2 < b - 0.01 and ox + ow / 2 > a + 0.01:
+                morceaux[-1:] = [(morceaux[-1][0], oy - oh / 2), (oy + oh / 2, None)]
+        for bas, ht in morceaux:
+            ha, hb = (bornes_haut(a), bornes_haut(b)) if ht is None else (ht, ht)
+            if min(ha, hb) - bas > 0.02:
+                extrusion(m, "mur_vertical", [(a + 0.008, bas), (b - 0.008, bas), (b - 0.008, hb), (a + 0.008, ha)], -EP, 0.0)
+                extrusion(m, "mur_vertical", [(a - 0.022, bas), (a + 0.022, bas), (a + 0.022, ha), (a - 0.022, ha)], -0.01, 0.025)
+                extrusion(m, "joint", [(a + 0.022, bas), (a + 0.040, bas), (a + 0.040, ha), (a + 0.022, ha)], -0.01, 0.006)
+
+
+def maison_thatcher():
+    """La maison de Becky (references/lieux/maison-thatcher) : long toit pentu, pignon à baies cintrées sur le chemin (+z),
+    porte sous un avant-corps à pignon et lucarne côté jardin (-x), tour carrée derrière, haute cheminée."""
+    m = Maillage()
+    rng = random.Random(1880)
+    W, D, B, H = 7.5, 12.5, 0.5, 3.5
+    F = 8.2                                    # faîte
+    xs = W / 2
+    k = EP
+    m.boite("socle", (W + 0.12, B, D + 0.12), (0, B / 2, 0))
+    extrusion(m, "mur", [(-xs + k, B), (xs - k, B), (xs - k, H), (0, F - 0.1), (-xs + k, H)], -D / 2 + k, D / 2 - k)
+    demi = lambda y: xs if y <= H else xs * (F - y) / (F - H)
+
+    # Pignon du chemin (+z) : deux portes-fenêtres cintrées, une baie cintrée à l'étage, un oeil sous le faîte.
+    m.cadre((0, 0, D / 2))
+    o = [ouverture_arc(m, -1.05, B + 0.02, 1.15, 2.35, porte=True), ouverture_arc(m, 1.05, B + 0.02, 1.15, 2.35, porte=True),
+         ouverture_arc(m, 0, 4.0, 1.1, 1.75, rangs=5)]
+    clins(m, B, F - 0.15, lambda y: (-demi(y), demi(y)), o, rng)
+    m.boite("cadre", (W + 0.1, 0.16, 0.12), (0, H - 0.08, 0.03))
+    m.boite("plancher", (4.2, 0.16, 1.0), (0, 0.33, 0.5))
+    m.boite("plancher", (3.8, 0.17, 0.5), (0, 0.09, 1.1))
+    # Pignon du fond.
+    m.cadre((0, 0, -D / 2), 180)
+    o = [ouverture_arc(m, 1.6, 1.15, 0.9, 1.5)]
+    clins(m, B, F - 0.15, lambda y: (-demi(y), demi(y)), o, rng)
+    # Arrière.
+    m.cadre((xs, 0, 0), 90)
+    o = [ouverture_arc(m, x, 1.15, 0.85, 1.5) for x in (-4.2, -1.4, 1.2)]
+    clins(m, B, H, lambda y: (-D / 2, D / 2), o, rng)
+    # Façade du jardin (-x). Ici x local va vers le chemin.
+    m.cadre((-xs, 0, 0), -90)
+    xa, la, av, fa = -1.7, 3.7, 1.0, 6.4        # avant-corps : centre, largeur, saillie, faîte
+    ha = 3.7
+    o = [ouverture_arc(m, x, 1.15, 0.95, 1.6) for x in (-4.9, 2.0, 4.4)]
+    o.append((xa, 2.0, la - 0.2, 3.4))
+    clins(m, B, H, lambda y: (-D / 2, D / 2), o, rng)
+    # Avant-corps à pignon : planches verticales, porte vitrée, petite baie au-dessus.
+    m.boite("socle", (la + 0.1, B, av + 0.1), (xa, B / 2, av / 2))
+    extrusion(m, "mur", [(xa - la / 2 + k, B), (xa + la / 2 - k, B), (xa + la / 2 - k, ha), (xa, fa - 0.08), (xa - la / 2 + k, ha)], -2.6, av - k)
+    base = m.R.copy(), m.t.copy()
+    m.cadre((-xs - av, 0, 0), -90)
+    o = [ouverture_arc(m, xa, B + 0.02, 1.25, 2.35, porte=True, rangs=5), ouverture_arc(m, xa, 3.75, 0.7, 1.0, rangs=3)]
+    planches_vert(m, B, lambda x: ha + (la / 2 - abs(x - xa)) * (fa - ha) / (la / 2) - 0.03, xa - la / 2, xa + la / 2, o)
+    for s in (-1, 1):
+        m.boite("cadre", (0.16, ha - B, 0.16), (xa + s * (la / 2 - 0.03), (ha + B) / 2, -0.02))
+    # Auvent de la porte sur deux consoles, marches de brique.
+    m.boite("toit", (2.1, 0.09, 0.95), (xa, B + 2.85, 0.42), (14, 0, 0))
+    m.boite("cadre", (2.0, 0.1, 0.08), (xa, B + 2.72, 0.84))
+    for s in (-1, 1):
+        m.boite("cadre", (0.09, 0.75, 0.09), (xa + s * 0.9, B + 2.45, 0.34), (45, 0, 0))
+    for i in range(3):
+        m.boite("brique", (2.2, 0.17, 0.36), (xa, 0.085 + 0.165 * (2 - i), 0.2 + 0.34 * i))
+        if i < 2:
+            m.boite("brique", (2.2, 0.165 * (2 - i), 0.34), (xa, 0.0825 * (2 - i), 0.2 + 0.34 * i))
+    m.R, m.t = base
+    # Côtés de l'avant-corps.
+    for s in (-1, 1):
+        m.boite("mur_vertical", (0.1, ha - B, av), (xa + s * (la / 2 - 0.05), (ha + B) / 2, av / 2))
+    zt = (-3.4, av + 0.38)
+    for s in (-1, 1):
+        pente = (fa - ha) / (la / 2)
+        pan(m, (xa, fa + 0.07), (xa + s * (la / 2 + 0.35), ha + 0.07 - 0.35 * pente), zt[0], zt[1], rng, rang=0.32)
+    # Lucarne à pignon au-dessus de la fenêtre du milieu.
+    xl, ll, hl, fl = 2.6, 1.7, 5.15, 6.35
+    extrusion(m, "mur", [(xl - ll / 2 + 0.05, H - 0.1), (xl + ll / 2 - 0.05, H - 0.1), (xl + ll / 2 - 0.05, hl), (xl, fl - 0.06), (xl - ll / 2 + 0.05, hl)], -2.9, -0.16)
+    m.t = m.t + m.R @ Vector((0, 0, 0.40))
+    for s in (-1, 1):
+        m.boite("mur", (0.1, 2.0, 0.5), (xl + s * (ll / 2 - 0.05), 4.2, -0.3))
+    m.boite("cadre", (ll + 0.1, 0.14, 0.14), (xl, 3.2, 0.02))
+    o = [ouverture_arc(m, xl, 3.75, 0.85, 1.35, rangs=4)]
+    demil = lambda y: ll / 2 if y <= hl else ll / 2 * (fl - y) / (fl - hl)
+    clins(m, 3.25, fl - 0.08, lambda y: (xl - demil(y), xl + demil(y)), o, rng)
+    for s in (-1, 1):
+        pente = (fl - hl) / (ll / 2)
+        pan(m, (xl, fl + 0.06), (xl + s * (ll / 2 + 0.28), hl + 0.06 - 0.28 * pente), -3.4, 0.32, rng, rang=0.3)
+    m.cadre((0, 0, 0))
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            m.boite("cadre", (0.22, H - B, 0.22), (sx * (xs - 0.05), (H + B) / 2, sz * (D / 2 - 0.05)))
+    # Grand toit.
+    pente = (F - H) / xs
+    for s in (-1, 1):
+        pan(m, (0, F + 0.07), (s * (xs + 0.45), H + 0.07 - 0.45 * pente), -D / 2 - 0.45, D / 2 + 0.45, rng)
+        m.boite("toit", (0.26, 0.07, D + 0.9), (s * 0.08, F + 0.22, 0), (0, 0, -s * 44))
+    # Tour carrée à l'arrière.
+    tx, tz, tl, th, tf = 2.0, -3.9, 3.5, 9.9, 12.0
+    m.boite("mur", (tl - 2 * k, th - 2.0, tl - 2 * k), (tx, th / 2 + 1.0, tz))
+    extrusion(m, "mur", [(tx - tl / 2 + k, th), (tx + tl / 2 - k, th), (tx, tf - 0.1)], tz - tl / 2 + k, tz + tl / 2 - k)
+    demit = lambda y: tl / 2 if y <= th else tl / 2 * (tf - y) / (tf - th)
+    for rot, pos, pignon in ((0, (tx, 0, tz + tl / 2), True), (180, (tx, 0, tz - tl / 2), True), (90, (tx + tl / 2, 0, tz), False), (-90, (tx - tl / 2, 0, tz), False)):
+        m.cadre(pos, rot)
+        o = [] if rot == -90 else [ouverture_arc(m, 0, 7.85, 0.8, 1.5)]
+        bas = B if rot in (90, 180) else 4.0
+        clins(m, bas, tf - 0.12 if pignon else th, (lambda y: (-demit(y), demit(y))) if pignon else (lambda y: (-tl / 2, tl / 2)), o, rng)
+        for s in (-1, 1):
+            m.boite("cadre", (0.2, th - bas, 0.2), (s * (tl / 2 - 0.05), (th + bas) / 2, -0.05))
+        m.boite("cadre", (tl + 0.1, 0.16, 0.12), (0, th - 0.08, 0.03))
+    m.cadre((0, 0, 0))
+    pt = (tf - th) / (tl / 2)
+    for s in (-1, 1):
+        pan(m, (tx, tf + 0.07), (tx + s * (tl / 2 + 0.4), th + 0.07 - 0.4 * pt), tz - tl / 2 - 0.4, tz + tl / 2 + 0.4, rng)
+    # Haute cheminée de brique.
+    cx, cz = 0.35, 3.9
+    m.boite("brique", (0.85, 4.0, 0.85), (cx, F + 0.4, cz))
+    for y, l in ((F + 1.75, 1.0), (F + 2.4, 1.0), (F + 2.55, 1.12)):
+        m.boite("brique", (l, 0.15, l), (cx, y, cz))
+    for s in (-1, 1):
+        m.cylindre("brique", 0.16, 0.14, 0.4, (cx + s * 0.2, F + 2.8, cz), n=10)
+    return m
+
+
+def portail_thatcher():
+    """Portail du jardin (capture « portail-tom ») : deux poteaux blancs à tête taillée, vantaux de planches ouverts,
+    pilier de brique à pots de fleurs. Le passage est le long de x, la rue vers +z."""
+    m = Maillage()
+    for s in (-1, 1):
+        x = s * 1.55
+        m.boite("boiserie", (0.26, 1.5, 0.26), (x, 0.75, 0))
+        m.boite("boiserie", (0.42, 0.09, 0.42), (x, 1.54, 0))
+        m.boite("boiserie", (0.30, 0.10, 0.30), (x, 1.63, 0))
+        m.cylindre("boiserie", 0.11, 0.21, 0.17, (x, 1.76, 0), n=8)
+        m.cylindre("boiserie", 0.21, 0.05, 0.2, (x, 1.945, 0), n=8)
+        # Vantail ouvert vers le jardin, dessus en pente.
+        for i in range(8):
+            z = -0.22 - i * 0.165
+            h = 1.35 - i * 0.045
+            m.boite("boiserie", (0.05, h, 0.15), (x + s * 0.12, 0.08 + h / 2, z))
+        for y in (0.35, 1.0):
+            m.boite("boiserie", (0.05, 0.1, 1.3), (x + s * 0.17, y, -0.8))
+        # Pilier de brique.
+        m.boite("brique", (0.62, 0.95, 0.62), (x + s * 0.62, 0.475, 0))
+        m.boite("fondation", (0.72, 0.09, 0.72), (x + s * 0.62, 0.99, 0))
+        for dz in (-0.17, 0.17):
+            m.cylindre("pot", 0.10, 0.14, 0.24, (x + s * 0.62, 1.155, dz), n=10)
+    return m
+
+
+# --------------------------------------------------------------------------
+# Refonte du monde, étape 2 (docs/09-plan-monde.md) : école, église, banque, maisons du village, cabane, entrepôt, manoir
+# --------------------------------------------------------------------------
+
+def sous(m, base, pos=(0, 0, 0), rot=0.0):
+    """Repère posé dans le repère `base` (R, t)."""
+    R0, t0 = base
+    m.R = R0 @ Matrix.Rotation(math.radians(rot), 3, 'Y')
+    m.t = t0 + R0 @ Vector(pos)
+    return m.R.copy(), m.t.copy()
+
+
+ORIGINE = (Matrix.Identity(3), Vector((0, 0, 0)))
+
+
+def ouvrir(m, o):
+    """("f"|"a"|"o"|"p", x, y0, l, h[, cols, rangs]) = fenêtre droite, cintrée, en ogive, porte ; ("v", ...) = vide."""
+    g, x, y0, l, h = o[:5]
+    cols, rangs = o[5:7] if len(o) > 5 else ((2, 4) if l < 0.9 else (3, 4))
+    if g == "f":
+        return fenetre_polly(m, x, y0 + h / 2, l, h, False, (cols, rangs))
+    if g in "ao":
+        return ouverture_arc(m, x, y0, l, h, cols=cols, rangs=rangs, pointe=g == "o")
+    if g == "p":
+        e = 0.13
+        for s in (-1, 1):
+            m.boite("cadre", (e, h + e, 0.16), (x + s * (l + e) / 2, y0 + (h + e) / 2, 0.0))
+        m.boite("cadre", (l + 0.6, 0.16, 0.24), (x, y0 + h + 0.08, 0.03))
+        nb = 2 if l > 1.2 else 1
+        for k in range(nb):
+            cx = x + (k - (nb - 1) / 2) * l / nb
+            m.boite("porte", (l / nb - 0.02, h, 0.05), (cx, y0 + h / 2, -0.05))
+            for yy, hh in ((h * 0.24, h * 0.32), (h * 0.70, h * 0.42)):
+                m.boite("porte", (l / nb - 0.24, hh, 0.03), (cx, y0 + yy, -0.015))
+        m.boite("ferrure", (0.06, 0.06, 0.08), (x + (0.08 if nb == 2 else l * 0.36), y0 + h * 0.46, 0.0))
+        return (x, y0 + (h + e) / 2, l + 2 * e - 0.04, h + e)
+    return (x, y0 + h / 2, l, h)
+
+
+def corps(m, rng, base, W, D, B, H, F, av=(), ar=(), dr=(), ga=(), deb=0.45, zt=None, bande=True):
+    """Corps de maison à deux pans, faîte le long de z : bardage, ouvertures, planches d'angle, toit. av = pignon +z."""
+    xs, k = W / 2, EP
+    sous(m, base)
+    m.boite("socle", (W + 0.12, B, D + 0.12), (0, B / 2, 0))
+    extrusion(m, "mur", [(-xs + k, B), (xs - k, B), (xs - k, H), (0, F - 0.1), (-xs + k, H)], -D / 2 + k, D / 2 - k)
+    demi = lambda y: xs if y <= H else xs * (F - y) / (F - H)
+    for pos, rot, ouv, pignon in (((0, 0, D / 2), 0, av, 1), ((0, 0, -D / 2), 180, ar, 1), ((xs, 0, 0), 90, dr, 0), ((-xs, 0, 0), -90, ga, 0)):
+        sous(m, base, pos, rot)
+        trous = [ouvrir(m, o) for o in ouv]
+        clins(m, B, F - 0.15 if pignon else H, (lambda y: (-demi(y), demi(y))) if pignon else (lambda y: (-D / 2, D / 2)), trous, rng)
+        if pignon and bande:
+            m.boite("cadre", (W + 0.08, 0.14, 0.10), (0, H - 0.07, 0.03))
+    sous(m, base)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            m.boite("cadre", (0.2, H - B, 0.2), (sx * (xs - 0.05), (H + B) / 2, sz * (D / 2 - 0.05)))
+    p = (F - H) / xs
+    z0, z1 = zt or (-D / 2 - deb, D / 2 + deb)
+    for s in (-1, 1):
+        pan(m, (0, F + 0.07), (s * (xs + deb), H + 0.07 - deb * p), z0, z1, rng)
+        m.boite("toit", (0.26, 0.07, z1 - z0), (s * 0.08, F + 0.20, (z0 + z1) / 2), (0, 0, -s * math.degrees(math.atan(p))))
+
+
+def cheminee(m, x, z, y0, y1, l=0.75):
+    m.boite("brique", (l, y1 - y0, l), (x, (y0 + y1) / 2, z))
+    for y, e in ((y1 - 0.45, 0.14), (y1 - 0.05, 0.14), (y1 + 0.08, 0.24)):
+        m.boite("brique", (l + e, 0.13, l + e), (x, y, z))
+    m.cylindre("brique", 0.15, 0.13, 0.35, (x, y1 + 0.3, z), n=8)
+
+
+def marches(m, x, z, l, h, n, mat="plancher"):
+    """n marches qui descendent vers +z depuis la hauteur h."""
+    for i in range(n):
+        m.boite(mat, (l, h * (n - i) / n, 0.3), (x, h * (n - i) / n / 2, z + 0.15 + i * 0.3))
+
+
+def veranda(m, base, L, prof, sol, haut, poteaux, passage):
+    """Véranda le long de x, contre le mur z = 0 : plancher, poteaux à contrefiches, garde-corps, toit en appentis, marches."""
+    rng = random.Random(int(L * 100))
+    sous(m, base)
+    m.boite("socle", (L, sol - 0.1, prof - 0.1), (0, (sol - 0.1) / 2, prof / 2))
+    n = int(L / 0.24)
+    for i in range(n):
+        m.boite("plancher", (L / n - 0.012, 0.09, prof + 0.05), (-L / 2 + (i + 0.5) * L / n, sol - 0.05, prof / 2))
+    for x in poteaux:
+        m.boite("cadre", (0.17, haut - sol, 0.17), (x, (haut + sol) / 2, prof - 0.12))
+        m.boite("cadre", (0.26, 0.14, 0.26), (x, sol + 0.07, prof - 0.12))
+        for s in (-1, 1):
+            if abs(x + s * 0.35) < L / 2:
+                m.boite("cadre", (0.07, 0.5, 0.07), (x + s * 0.2, haut - 0.25, prof - 0.12), (0, 0, -s * 45))
+    m.boite("cadre", (L + 0.05, 0.2, 0.18), (0, haut + 0.05, prof - 0.12))
+    for a, b in zip(poteaux, poteaux[1:]):
+        if a < passage < b:
+            marches(m, (a + b) / 2, prof, b - a - 0.3, sol, 3)
+            continue
+        m.boite("cadre", (b - a, 0.07, 0.09), ((a + b) / 2, sol + 0.88, prof - 0.12))
+        m.boite("cadre", (b - a, 0.05, 0.06), ((a + b) / 2, sol + 0.14, prof - 0.12))
+        nb = max(2, int((b - a) / 0.2))
+        for i in range(1, nb):
+            m.boite("barreau", (0.045, 0.72, 0.045), (a + (b - a) * i / nb, sol + 0.51, prof - 0.12))
+    # Toit : un seul pan, bardeaux posés le long de la façade.
+    R, t = m.R.copy(), m.t.copy()
+    m.R = R @ Matrix.Rotation(math.radians(-90), 3, 'Y')
+    pan(m, (-0.05, haut + 0.95), (prof + 0.35, haut + 0.18), -L / 2 - 0.25, L / 2 + 0.25, rng, rang=0.32)
+    m.R, m.t = R, t
+
+
+def ecole():
+    """L'école (references/lieux/ecole) : façade vers -z, pignon central à porte, clocheton à girouette, aile en retour."""
+    m = Maillage()
+    rng = random.Random(5)
+    H, B = 6.25, 0.5
+    bas = lambda x: ("f", x, 1.3, 0.95, 1.4, 2, 4)
+    ht = lambda x: ("f", x, 4.2, 0.95, 1.4, 2, 4)
+    gr = sous(m, ORIGINE, (0, 0, 0), 90)
+    rangee = [f(x) for f in (bas, ht) for x in (-5.0, -3.45, 3.45, 5.0)]
+    corps(m, rng, gr, 7.0, 12.0, B, H, 9.0, av=[f(x) for f in (bas, ht) for x in (-1.7, 1.7)], ar=[f(x) for f in (bas, ht) for x in (-1.7, 1.7)],
+          dr=rangee + [("v", 0, B, 5.0, H - B)], ga=[f(x) for f in (bas, ht) for x in (-4.6, -2.4, -0.2, 0.0) if x < -0.1][0:6])
+    aile = sous(m, ORIGINE, (4.5, 0, 6.5))
+    corps(m, rng, aile, 6.0, 8.0, B, H, 8.6, av=[f(x) for f in (bas, ht) for x in (-1.5, 1.5)] + [("a", 0, 6.75, 0.6, 0.9, 2, 3)],
+          dr=[f(x) for f in (bas, ht) for x in (-2.6, 0, 2.4)], ga=[f(x) for f in (bas, ht) for x in (-0.2, 2.4)], zt=(-7.0, 4.45))
+    pig = sous(m, ORIGINE, (0, 0, -4.5), 180)
+    corps(m, rng, pig, 5.0, 2.0, B, H, 9.35, av=[("p", 0, B + 0.02, 1.6, 2.45), bas(-1.75), bas(1.75), ht(-1.05), ht(1.05), ("a", 0, 7.0, 0.75, 1.1, 2, 3)],
+          deb=0.4, zt=(-4.6, 1.4))
+    sous(m, pig, (0, 0, 1.0))
+    marches(m, 0, 0, 2.6, 0.5, 3, "fondation")
+    m.boite("cadre", (1.3, 0.22, 0.05), (0, 3.35, 0.06))
+    sous(m, ORIGINE)
+    for x in (-4.6, 3.4):
+        cheminee(m, x, 0.9, 7.6, 10.4, 0.8)
+    # Clocheton : socle bardé, étage ouvert sur la cloche, toit en pavillon, girouette.
+    y = 9.5
+    m.boite("mur", (1.7, 2.2, 1.7), (0, y - 0.45, 0))
+    m.boite("mur", (1.7, 1.3, 1.7), (0, y + 0.65, 0))
+    m.boite("cadre", (1.95, 0.12, 1.95), (0, y + 1.33, 0))
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            m.boite("cadre", (0.18, 1.1, 0.18), (sx * 0.72, y + 1.9, sz * 0.72))
+    m.boite("vitre", (1.1, 1.0, 1.1), (0, y + 1.9, 0))
+    m.cylindre("ferrure", 0.3, 0.16, 0.4, (0, y + 1.95, -0.62), n=10)
+    m.boite("cadre", (2.0, 0.14, 2.0), (0, y + 2.5, 0))
+    m.cylindre("toit", 1.55, 0.05, 1.5, (0, y + 3.3, 0), n=4, rot=(0, 45, 0))
+    m.boite("ferrure", (0.06, 1.3, 0.06), (0, y + 4.6, 0))
+    m.boite("ferrure", (0.9, 0.05, 0.05), (0, y + 4.75, 0))
+    extrusion(m, "ferrure", [(0.25, y + 4.95), (0.6, y + 5.0), (0.45, y + 5.3), (0.1, y + 5.15)], -0.02, 0.02)
+    extrusion(m, "ferrure", [(-0.4, y + 4.95), (0.25, y + 4.95), (0.1, y + 5.15), (-0.5, y + 5.25)], -0.02, 0.02)
+    return m
+
+
+def eglise():
+    """L'église (references/lieux/eglise) : planches blanches, fenêtres en ogive, auvent, perron, clocheton ouvert à croix. Façade +z."""
+    m = Maillage()
+    rng = random.Random(16)
+    W, D, B, H, F = 7.0, 10.0, 0.75, 4.5, 9.0
+    corps(m, rng, ORIGINE, W, D, B, H, F, av=[("p", 0, B + 0.02, 1.5, 2.4), ("o", -2.3, 1.7, 0.85, 2.3), ("o", 2.3, 1.7, 0.85, 2.3), ("o", 0, 5.3, 1.0, 1.8)],
+          ar=[("o", 0, 2.2, 1.2, 2.6)], dr=[("o", x, 1.7, 0.85, 2.3) for x in (-3.2, 0, 3.2)], ga=[("o", x, 1.7, 0.85, 2.3) for x in (-3.2, 0, 3.2)])
+    # Auvent à pignon sur la porte, perron à rampes.
+    sous(m, ORIGINE, (0, 0, D / 2))
+    for s in (-1, 1):
+        pan(m, (0, 4.35), (s * 1.35, 3.5), 0.0, 1.1, rng, rang=0.3)
+        m.boite("cadre", (0.09, 0.9, 0.09), (s * 1.05, 3.2, 0.36), (42, 0, 0))
+    m.boite("plancher", (2.6, 0.12, 1.3), (0, B - 0.06, 0.65))
+    m.boite("socle", (2.4, B - 0.12, 1.2), (0, (B - 0.12) / 2, 0.6))
+    marches(m, 0, 1.3, 2.4, B, 4)
+    for s in (-1, 1):
+        x = s * 1.25
+        for z, y in ((1.2, B), (2.45, 0.05)):
+            m.boite("cadre", (0.13, 1.05, 0.13), (x, y + 0.5, z))
+        m.boite("cadre", (0.09, 0.08, 1.45), (x, 1.35, 1.83), (30.5, 0, 0))
+        m.boite("cadre", (0.09, 0.08, 1.2), (x, B + 0.95, 0.6))
+        for z in (0.2, 0.5, 0.8):
+            m.boite("barreau", (0.05, 0.9, 0.05), (x, B + 0.45, z))
+    # Clocheton : étage bardé, étage ouvert à arcades, petit toit très pentu, croix.
+    zc, y = 3.3, 7.4
+    for rot, dx, dz in ((0, 0, 1.05), (180, 0, -1.05), (90, 1.05, 0), (-90, -1.05, 0)):
+        sous(m, ORIGINE, (dx, 0, zc + dz), rot)
+        clins(m, y - 0.4, y + 2.35, lambda yy: (-1.05, 1.05), [], rng)
+        m.boite("cadre", (2.2, 0.16, 0.14), (0, y + 2.35, 0.03))
+        ouverture_arc(m, 0, y + 2.45, 1.15, 1.75, cols=1, rangs=1, pointe=True)
+        m.boite("mur", (0.3, 1.9, 0.1), (-0.9, y + 3.35, -0.05))
+        m.boite("mur", (0.3, 1.9, 0.1), (0.9, y + 3.35, -0.05))
+    sous(m, ORIGINE, (0, 0, zc))
+    m.boite("mur", (1.95, 2.9, 1.95), (0, y + 0.95, 0))
+    m.boite("vitre", (1.5, 1.9, 1.5), (0, y + 3.35, 0))
+    ye, yf = y + 4.35, y + 6.4
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            m.boite("cadre", (0.2, 4.6, 0.2), (sx * 1.0, y + 2.05, sz * 1.0))
+    extrusion(m, "mur", [(-1.0, ye - 0.1), (1.0, ye - 0.1), (0, yf - 0.05)], -1.05, 1.05)
+    for s in (-1, 1):
+        pan(m, (0, yf + 0.05), (s * 1.35, ye - 0.35), -1.35, 1.35, rng, rang=0.3)
+        m.boite("cadre", (0.1, 0.8, 0.06), (0, yf - 0.75, s * 1.08))
+    m.boite("croix", (0.13, 1.9, 0.13), (0, yf + 1.0, 0))
+    m.boite("croix", (0.13, 0.13, 0.9), (0, yf + 1.35, 0))
+    m.boite("croix", (0.9, 0.13, 0.13), (0, yf + 1.35, 0))
+    cheminee(m, 1.6, -3.4, 6.6, 9.4, 0.7)
+    return m
+
+
+def banque(L, P):
+    """La banque (references/lieux/rue-principale/photo-tv-banque) : cube à toit plat, frise, grandes fenêtres à fronton pointu. Façade +z."""
+    m = Maillage()
+    rng = random.Random(77)
+    B, H = 0.5, 7.0
+    m.boite("fondation", (L + 0.2, B, P + 0.2), (0, B / 2, -P / 2))
+    m.boite("mur", (L - 2 * EP, H + 0.9 - B, P - 2 * EP), (0, (H + 0.9 + B) / 2, -P / 2))
+    for pos, rot, l, face in (((0, 0, 0), 0, L, 1), ((0, 0, -P), 180, L, 0), ((L / 2, 0, -P / 2), 90, P, 2), ((-L / 2, 0, -P / 2), -90, P, 2)):
+        sous(m, ORIGINE, pos, rot)
+        trous = []
+        n = 3
+        for i in range(n):
+            x = (i - 1) * l / 3.05
+            for e, y0 in enumerate((1.25, 4.35)):
+                if face == 1 and e == 0 and i == 1:
+                    trous.append(ouvrir(m, ("p", 0, B + 0.02, 1.6, 2.5)))
+                    continue
+                w, h = 1.05, 1.8
+                fenetre_polly(m, x, y0 + h / 2, w, h, False, (4, 5))
+                extrusion(m, "cadre", [(x - w / 2 - 0.24, y0 + h + 0.1), (x + w / 2 + 0.24, y0 + h + 0.1), (x, y0 + h + 0.55)], -0.06, 0.12)
+                extrusion(m, "fin", [(x - w / 2 + 0.05, y0 + h + 0.16), (x + w / 2 - 0.05, y0 + h + 0.16), (x, y0 + h + 0.42)], 0.0, 0.14)
+                trous.append((x, y0 + h / 2 - 0.0, w + 0.16, h + 0.16))
+        clins(m, B, H - 0.05, lambda y: (-l / 2, l / 2), trous, rng)
+        m.boite("cadre", (l + 0.1, 0.18, 0.12), (0, 3.95, 0.03))
+        m.boite("panneau", (l, 0.95, 0.14), (0, H + 0.42, 0.0))
+        m.boite("cadre", (l + 0.35, 0.18, 0.34), (0, H - 0.08, 0.08))
+        m.boite("cadre", (l + 0.5, 0.2, 0.46), (0, H + 0.98, 0.10))
+        for i in range(int(l / 0.5)):
+            m.boite("cadre", (0.13, 0.2, 0.2), (-l / 2 + (i + 0.5) * l / int(l / 0.5), H - 0.26, 0.08))
+        for s in (-1, 1):
+            m.boite("cadre", (0.24, H - B, 0.2), (s * (l / 2 - 0.1), (H + B) / 2, 0.0))
+    sous(m, ORIGINE)
+    m.boite("toit", (L - 0.3, 0.1, P - 0.3), (0, H + 0.93, -P / 2))
+    cheminee(m, L * 0.28, -P * 0.7, H + 0.8, H + 2.6, 0.8)
+    trottoir(m, L, 2.2, rng)
+    marches(m, 0, 0.1, 2.0, 0.5, 2, "fondation")
+    return m
+
+
+def maison_village():
+    """Petite maison du village, pignon sur la rue (+z), porche devant, appentis derrière."""
+    m = Maillage()
+    rng = random.Random(21)
+    corps(m, rng, ORIGINE, 6.0, 7.5, 0.5, 3.25, 6.6, av=[("p", 0.9, 0.52, 0.95, 2.1), ("f", -1.3, 1.25, 1.1, 1.4, 3, 4), ("f", 0, 4.1, 0.9, 1.25, 2, 4)],
+          ar=[("f", 0, 4.1, 0.9, 1.25, 2, 4), ("f", 1.4, 1.25, 1.0, 1.3)], dr=[("f", x, 1.25, 1.0, 1.4) for x in (-2.0, 1.4)], ga=[("f", x, 1.25, 1.0, 1.4) for x in (-1.4, 2.0)])
+    veranda(m, sous(m, ORIGINE, (0, 0, 3.75)), 6.0, 1.9, 0.5, 2.75, [-2.85, -0.4, 1.9, 2.85], 0.9)
+    sous(m, ORIGINE)
+    cheminee(m, 0.5, -1.6, 5.6, 7.7, 0.7)
+    return m
+
+
+def maison_etage():
+    """Maison à étage, faîte parallèle à la rue, véranda sur toute la façade (+z), deux lucarnes."""
+    m = Maillage()
+    rng = random.Random(22)
+    base = sous(m, ORIGINE, (0, 0, 0), 90)
+    # Repère tourné : le côté « ga » (-x local) regarde +z.
+    v = True
+    corps(m, rng, base, 6.0, 9.0, 0.5, 5.75, 8.2, av=[("f", x, y, 0.95, 1.4) for x in (-1.4, 1.4) for y in (1.3, 3.95)], ar=[("f", x, y, 0.95, 1.4) for x in (-1.4, 1.4) for y in (1.3, 3.95)],
+          ga=[("p", 0, 0.52, 1.05, 2.15)] + [("f", x, 1.2, 1.0, 1.5, 3, 4) for x in (-3.0, 3.0)] + [("f", x, 4.05, 0.95, 1.35) for x in (-3.0, 0, 3.0)],
+          dr=[("f", x, y, 0.95, 1.4) for x in (-2.8, 0.4, 2.8) for y in (1.3, 3.95)])
+    veranda(m, sous(m, ORIGINE, (0, 0, 3.0)), 9.0, 2.0, 0.5, 2.75, [-4.35, -1.5, 1.5, 4.35], 0.0)
+    sous(m, ORIGINE)
+    cheminee(m, -3.3, -0.5, 7.0, 9.4, 0.75)
+    cheminee(m, 3.3, -0.5, 7.0, 9.4, 0.75)
+    return m
+
+
+def cabane():
+    """La cabane de Huck (references/lieux/cabane-de-huck) : plate-forme de rondins et de planches dans l'arbre, murs de planches grises,
+    fenêtre à carreaux, porte entrouverte, toit de planches écaillé. Origine : pied du tronc ; le fleuve est vers -z, l'accès vers -x."""
+    m = Maillage()
+    rng = random.Random(6)
+    h = 4.6
+    # Rondins croisés qui dépassent, jambes de force depuis le tronc.
+    for x in (-1.9, -0.75, 0.85, 2.0):
+        m.cylindre("rondin", 0.11, 0.10, 5.1 + rng.uniform(-0.3, 0.3), (x, h - 0.28, -1.5 + rng.uniform(-0.1, 0.1)), n=8, rot=(90, 0, 0))
+    for z in (-3.5, 0.5):
+        m.cylindre("rondin", 0.13, 0.12, 5.4, (0, h - 0.48, z), n=8, rot=(0, 0, 90))
+    for x, z in ((-1.7, -3.2), (1.7, -3.2), (-1.8, 0.4), (1.8, 0.4)):
+        a, b = Vector((x * 0.2, h - 2.6, z * 0.12)), Vector((x, h - 0.5, z))
+        d = b - a
+        q = Vector((0, 1, 0)).rotation_difference(d.normalized()).to_matrix()
+        R, t = m.R.copy(), m.t.copy()
+        m.R, m.t = q, (a + b) / 2
+        m.cylindre("rondin", 0.10, 0.09, d.length, (0, 0, 0), n=8)
+        m.R, m.t = R, t
+    n = 19
+    for i in range(n):
+        z = -3.75 + i * 0.245
+        l = 4.7 + rng.uniform(-0.25, 0.25)
+        m.boite("planche_a" if rng.random() < 0.6 else "planche_b", (l, 0.07, 0.232), (rng.uniform(-0.08, 0.08), h - 0.13 + rng.uniform(-0.008, 0.008), z), (0, rng.uniform(-0.8, 0.8), 0))
+    # Murs de planches verticales : la cabane occupe x -1,2..2,1 et z -3,3..-0,9 ; faîte le long de x.
+    x0, x1, z0, z1, hm, hf = -1.2, 2.1, -3.3, -0.9, h + 2.1, h + 3.15
+    def mur(pos, rot, larg, haut_fn, trous):
+        sous(m, ORIGINE, pos, rot)
+        nb = int(round(larg / 0.27))
+        for i in range(nb):
+            a = -larg / 2 + i * larg / nb
+            c = a + larg / nb / 2
+            morceaux = [(h - 0.08, None)]
+            for ox, y0, y1, ol in trous:
+                if abs(c - ox) < ol / 2:
+                    morceaux = [(h - 0.08, y0), (y1, None)]
+            for ya, yb in morceaux:
+                yb = haut_fn(c) if yb is None else yb
+                if yb - ya > 0.03:
+                    m.boite("planche_a" if rng.random() < 0.55 else "planche_b", (larg / nb - 0.012, yb - ya, 0.06), (c, (ya + yb) / 2, rng.uniform(-0.008, 0.008)))
+    prof, larg = z1 - z0, x1 - x0
+    xm, zm = (x0 + x1) / 2, (z0 + z1) / 2
+    pign = lambda u: hm + (1 - abs(u) / (prof / 2)) * (hf - hm)
+    mur((x0, 0, zm), -90, prof, pign, [(0.25, h - 0.08, h + 1.85, 0.85)])
+    mur((x1, 0, zm), 90, prof, pign, [(0, h + 0.75, h + 1.75, 1.0)])
+    mur((xm, 0, z1), 0, larg, lambda u: hm, [(0.1, h + 0.6, h + 1.8, 1.35)])
+    mur((xm, 0, z0), 180, larg, lambda u: hm, [(0.1, h + 0.6, h + 1.8, 1.35)])
+    for pos, rot, ox, y0, y1, ol in (((xm, 0, z1), 0, 0.1, h + 0.6, h + 1.8, 1.35), ((xm, 0, z0), 180, 0.1, h + 0.6, h + 1.8, 1.35), ((x1, 0, zm), 90, 0, h + 0.75, h + 1.75, 1.0)):
+        sous(m, ORIGINE, pos, rot)
+        fenetre_polly(m, ox, (y0 + y1) / 2, ol - 0.12, y1 - y0 - 0.12, False, (4, 4))
+    # Intérieur sombre et porte entrouverte.
+    sous(m, ORIGINE)
+    m.boite("ombre", (0.04, 1.95, 0.9), (x0 + 0.12, h + 0.9, zm + 0.25))
+    a = Matrix.Rotation(math.radians(-62), 3, 'Y')
+    for i in range(3):
+        c = a @ Vector((0, 0, -0.14 - i * 0.27))
+        m.boite("planche_b", (0.05, 1.85, 0.26), (x0 - 0.04 - abs(c.x), h + 0.86, zm + 0.66 + c.z), (0, 62, 0))
+    # Toit : planches à recouvrement, bouts inégaux, plaques de peinture jaune restante.
+    for s in (-1, 1):
+        lon = math.hypot(prof / 2 + 0.35, (hf - hm) * (prof / 2 + 0.35) / (prof / 2))
+        pente = math.degrees(math.atan2(hf - hm, prof / 2))
+        for i in range(6):
+            d = (i + 0.5) * lon / 6
+            y, z = hf + 0.09 - d * math.sin(math.radians(pente)), zm + s * d * math.cos(math.radians(pente))
+            l = larg + 0.7 + rng.uniform(-0.18, 0.18)
+            m.boite("planche_b", (l, 0.045, lon / 6 * 1.16), (xm + rng.uniform(-0.06, 0.06), y, z), (s * (pente - 4), 0, 0))
+            for k in range(2):
+                if rng.random() < 0.6:
+                    m.boite("ecaille", (rng.uniform(0.3, 0.8), 0.012, lon / 6 * rng.uniform(0.5, 0.95)), (xm + rng.uniform(-1.4, 1.4), y + 0.028, z), (s * (pente - 4), rng.uniform(-6, 6), 0))
+    # Garde-corps de rondins ligaturés, côté chemin et côté fleuve.
+    for x, z in ((-2.15, -3.6), (-2.15, -1.6), (-2.15, 0.55), (2.15, 0.55), (0.3, 0.55)):
+        m.cylindre("rondin", 0.07, 0.06, 1.25, (x, h + 0.45, z), n=7, rot=(rng.uniform(-3, 3), 0, rng.uniform(-3, 3)))
+        m.cylindre("corde", 0.095, 0.095, 0.1, (x, h + 0.88, z), n=8)
+    m.cylindre("rondin", 0.055, 0.05, 4.5, (-2.15, h + 0.88, -1.5), n=7, rot=(90, 0, 0))
+    m.cylindre("rondin", 0.055, 0.05, 2.8, (1.0, h + 0.88, 0.55), n=7, rot=(0, 0, 90))
+    # Marches clouées sur le tronc, et échelle de rondins jusqu'à la trappe.
+    for i in range(10):
+        m.boite("planche_b", (0.75 + rng.uniform(-0.08, 0.08), 0.09, 0.09), (-1.35, 0.4 + i * 0.45, 1.2 - i * 0.055), (0, 0, rng.uniform(-3, 3)))
+    for s in (-1, 1):
+        m.cylindre("rondin", 0.06, 0.05, h + 0.9, (-1.35 + s * 0.33, (h + 0.8) / 2, 0.95), n=7, rot=(-7, 0, 0))
+    return m
+
+
+def entrepot():
+    """Entrepôt du débarcadère : planches brunes, grande porte à deux battants vers le fleuve (+x), poulie de chargement."""
+    m = Maillage()
+    rng = random.Random(9)
+    corps(m, rng, ORIGINE, 7.0, 11.0, 0.5, 4.25, 6.9, av=[("f", x, 1.5, 0.9, 1.1, 2, 3) for x in (-1.8, 1.8)] + [("f", 0, 4.7, 0.8, 1.0, 2, 3)], ar=[("f", x, 1.5, 0.9, 1.1, 2, 3) for x in (-1.8, 1.8)] + [("f", 0, 4.7, 0.8, 1.0, 2, 3)],
+          dr=[("v", 0, 0.5, 3.5, 3.0), ("f", -3.8, 1.5, 0.9, 1.1, 2, 3), ("f", 3.8, 1.5, 0.9, 1.1, 2, 3)], ga=[("f", x, 1.5, 0.9, 1.1, 2, 3) for x in (-3.4, 0, 3.4)])
+    sous(m, ORIGINE, (3.5, 0, 0), 90)
+    for s in (-1, 1):
+        for i in range(6):
+            m.boite("porte", (0.27, 2.9, 0.06), (s * (0.16 + i * 0.285), 1.95, -0.03))
+        for y in (0.9, 3.0):
+            m.boite("cadre", (1.68, 0.18, 0.05), (s * 0.87, y, 0.03))
+        m.boite("cadre", (0.16, 2.55, 0.045), (s * 0.87, 1.95, 0.03), (0, 0, s * 33))
+        m.boite("cadre", (0.16, 3.1, 0.18), (s * 1.82, 2.0, 0.02))
+    m.boite("cadre", (4.0, 0.2, 0.22), (0, 3.6, 0.03))
+    m.boite("ferrure", (4.2, 0.07, 0.1), (0, 3.45, 0.12))
+    marches(m, 0, 0.05, 3.2, 0.5, 3)
+    return m
+
+
+def manoir():
+    """Le manoir de la veuve Douglas (references/lieux/maison-veuve-douglas) : brique rouge, corniche blanche à denticules, toit vert à la
+    Mansart avec lucarnes et balustrade, avant-corps central, portique à colonnes. Façade +z."""
+    m = Maillage()
+    L, P, B, H = 16.0, 10.0, 1.2, 7.6
+
+    def bloc(cx, cz, l, p):
+        m.boite("socle", (l + 0.2, B, p + 0.2), (cx, B / 2, cz))
+        m.boite("cadre", (l + 0.3, 0.12, p + 0.3), (cx, B, cz))
+        m.boite("mur", (l, H - B, p), (cx, (H + B) / 2, cz))
+        m.boite("cadre", (l + 0.12, 0.2, p + 0.12), (cx, 4.35, cz))
+        m.boite("cadre", (l + 0.3, 0.35, p + 0.3), (cx, H - 0.1, cz))
+        m.boite("cadre", (l + 1.0, 0.2, p + 1.0), (cx, H + 0.32, cz))
+        # Denticules sous la corniche.
+        for lg, rot, dx, dz in ((l, 0, 0, p / 2), (l, 180, 0, -p / 2), (p, 90, l / 2, 0), (p, -90, -l / 2, 0)):
+            sous(m, ORIGINE, (cx + dx, 0, cz + dz), rot)
+            n = int(lg / 0.45)
+            for i in range(n):
+                m.boite("cadre", (0.17, 0.24, 0.34), (-lg / 2 + (i + 0.5) * lg / n, H + 0.12, 0.26))
+        sous(m, ORIGINE)
+        # Toit : grand pan raide, puis terrasse.
+        y0, y1, e = H + 0.42, H + 3.3, 1.25
+        pts = [(cx + sx * (l / 2 + 0.35 - k * e), y, cz + sz * (p / 2 + 0.35 - k * e)) for y, k in ((y0, 0), (y1, 1)) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        m._ajouter("toit", pts, [(0, 1, 2, 3), (4, 5, 6, 7)] + [(i, (i + 1) % 4, 4 + (i + 1) % 4, 4 + i) for i in range(4)])
+        for i in range(4):
+            a, b = Vector(pts[i]), Vector(pts[4 + i])
+            d = b - a
+            R, t = m.R.copy(), m.t.copy()
+            m.R, m.t = Vector((0, 1, 0)).rotation_difference(d.normalized()).to_matrix(), (a + b) / 2
+            m.boite("cadre", (0.16, d.length, 0.16), (0, 0, 0))
+            m.R, m.t = R, t
+        # Balustrade du toit : lisses, poteaux à pointe, treillis.
+        lx, lz = l + 0.7 - 2 * e, p + 0.7 - 2 * e
+        m.boite("cadre", (lx + 0.3, 0.16, lz + 0.3), (cx, y1 + 0.05, cz))
+        for lg, rot, dx, dz in ((lx, 0, 0, lz / 2), (lx, 180, 0, -lz / 2), (lz, 90, lx / 2, 0), (lz, -90, -lx / 2, 0)):
+            sous(m, ORIGINE, (cx + dx, y1 + 0.1, cz + dz), rot)
+            for y in (0.12, 0.72):
+                m.boite("cadre", (lg, 0.07, 0.07), (0, y, 0))
+            n = max(2, int(round(lg / 1.3)))
+            for i in range(n + 1):
+                x = -lg / 2 + i * lg / n
+                m.boite("cadre", (0.1, 0.85, 0.1), (x, 0.42, 0))
+                if i < n:
+                    for s in (-1, 1):
+                        m.boite("barreau", (math.hypot(lg / n, 0.55), 0.035, 0.03), (x + lg / n / 2, 0.42, 0), (0, 0, s * math.degrees(math.atan2(0.55, lg / n))))
+        sous(m, ORIGINE)
+        for sx in (-1, 1):
+            for sz in (-1, 1):
+                m.cylindre("cadre", 0.09, 0.0, 0.55, (cx + sx * lx / 2, y1 + 1.2, cz + sz * lz / 2), n=6)
+
+    def baie(x, y0, w, h, z=0.0):
+        """Fenêtre sur la brique : posée en saillie."""
+        for s in (-1, 1):
+            m.boite("cadre", (0.12, h + 0.2, 0.14), (x + s * (w / 2 + 0.05), y0 + h / 2, z + 0.04))
+        m.boite("cadre", (w + 0.44, 0.2, 0.2), (x, y0 + h + 0.14, z + 0.06))
+        m.boite("cadre", (w + 0.44, 0.12, 0.24), (x, y0 - 0.06, z + 0.07))
+        m.boite("vitre", (w, h, 0.03), (x, y0 + h / 2, z + 0.012))
+        for i in range(1, 3):
+            m.boite("fin", (0.035, h, 0.03), (x - w / 2 + i * w / 3, y0 + h / 2, z + 0.035))
+        for j in range(1, 5):
+            m.boite("fin", (w, 0.035, 0.03), (x, y0 + j * h / 5, z + 0.035))
+
+    def lucarne(x, z):
+        y = H + 0.75
+        m.boite("cadre", (1.15, 1.75, 1.6), (x, y + 0.87, z - 0.8))
+        extrusion(m, "cadre", [(x - 0.75, y + 1.7), (x + 0.75, y + 1.7), (x, y + 2.65)], z - 1.5, z + 0.12)
+        baie(x, y + 0.3, 0.62, 1.2, z - 0.0)
+
+    bloc(0, 0, L, P)
+    bloc(0, P / 2 + 0.6, 5.4, 2.6)
+    zf = P / 2 + 1.9
+    for x in (-6.4, -4.3, 4.3, 6.4):
+        for y, h in ((1.75, 2.1), (4.95, 1.9)):
+            baie(x, y, 1.05, h, P / 2)
+    for x in (-5.4, 5.4):
+        lucarne(x, P / 2 + 0.05)
+    lucarne(0, zf + 0.05)
+    for x in (-1.75, 0, 1.75):
+        baie(x, 4.95, 1.05, 1.9, zf)
+    for x in (-1.9, 1.9):
+        baie(x, 1.75, 0.75, 2.1, zf)
+    for rot, dx in ((90, L / 2), (-90, -L / 2)):
+        sous(m, ORIGINE, (dx, 0, 0), rot)
+        for x in (-3.2, 0, 3.2):
+            for y, h in ((1.75, 2.1), (4.95, 1.9)):
+                baie(x, y, 1.05, h)
+    sous(m, ORIGINE, (0, 0, -P / 2), 180)
+    for x in (-6, -3, 0, 3, 6):
+        for y, h in ((1.75, 2.1), (4.95, 1.9)):
+            baie(x, y, 1.05, h)
+    # Porte vitrée cintrée, portique à colonnes, balcon, grand perron.
+    sous(m, ORIGINE, (0, 0, zf + 0.09))
+    ouverture_arc(m, 0, B, 1.5, 2.7, porte=True, cols=3, rangs=5)
+    sous(m, ORIGINE, (0, 0, zf))
+    m.boite("socle", (4.6, B - 0.08, 2.0), (0, (B - 0.08) / 2, 1.0))
+    m.boite("fondation", (4.8, 0.1, 2.15), (0, B - 0.04, 1.05))
+    for x in (-1.95, -1.25, 1.25, 1.95):
+        m.cylindre("cadre", 0.16, 0.13, 2.75, (x, B + 1.45, 1.75), n=12)
+        m.boite("cadre", (0.42, 0.14, 0.42), (x, B + 0.07, 1.75))
+        m.boite("cadre", (0.4, 0.14, 0.4), (x, B + 2.85, 1.75))
+    m.boite("cadre", (4.9, 0.32, 2.3), (0, B + 3.06, 1.1))
+    m.boite("cadre", (5.1, 0.1, 2.5), (0, B + 3.25, 1.15))
+    for x in [-2.35 + i * 0.235 for i in range(21)]:
+        m.boite("barreau", (0.06, 0.7, 0.06), (x, B + 3.65, 2.2))
+    m.boite("cadre", (4.9, 0.09, 0.12), (0, B + 4.02, 2.2))
+    for s in (-1, 1):
+        m.boite("cadre", (0.12, 0.09, 2.1), (s * 2.4, B + 4.02, 1.15))
+        for i in range(8):
+            m.boite("barreau", (0.06, 0.7, 0.06), (s * 2.4, B + 3.65, 0.25 + i * 0.25))
+    marches(m, 0, 2.0, 3.4, B, 6, "fondation")
+    for s in (-1, 1):
+        m.boite("socle", (0.6, 0.95, 0.6), (s * 2.25, 0.47, 3.9))
+        m.boite("fondation", (0.72, 0.1, 0.72), (s * 2.25, 1.0, 3.9))
+        m.cylindre("pot", 0.17, 0.34, 0.5, (s * 2.25, 1.3, 3.9), n=12)
+    sous(m, ORIGINE)
+    for x in (-6.2, 6.2):
+        for z in (-2.0,):
+            cheminee(m, x, z, H + 2.0, H + 5.4, 0.95)
+    return m
+
+
+def anneau(m, mat, cx, cy, r, ep=0.05, n=10, a0=0.0, a1=360.0):
+    pts = [(cx + r * math.cos(math.radians(a0 + (a1 - a0) * i / n)), cy + r * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
+    for (xa, ya), (xb, yb) in zip(pts, pts[1:]):
+        m.boite(mat, (math.hypot(xb - xa, yb - ya) + ep * 0.5, ep, ep), ((xa + xb) / 2, (ya + yb) / 2, 0), (0, 0, math.degrees(math.atan2(yb - ya, xb - xa))))
+
+
+def grille_douglas():
+    """Un pan (3 m) de la grille de fer forgé du manoir, avec son pilier de brique à gauche."""
+    m = Maillage()
+    m.boite("socle", (3.0, 0.35, 0.3), (0, 0.17, 0))
+    m.boite("brique", (0.55, 2.1, 0.55), (-1.5, 1.05, 0))
+    m.boite("fondation", (0.7, 0.14, 0.7), (-1.5, 2.15, 0))
+    m.cylindre("fondation", 0.24, 0.05, 0.35, (-1.5, 2.4, 0), n=8)
+    for y in (0.45, 1.75):
+        m.boite("fer", (2.5, 0.06, 0.05), (0, y, 0))
+    for i in range(6):
+        x = -1.1 + i * 0.44
+        m.boite("fer", (0.055, 1.75, 0.055), (x, 1.2, 0))
+        m.cylindre("fer", 0.06, 0.0, 0.2, (x, 2.17, 0), n=4)
+        if i < 5:
+            anneau(m, "fer", x + 0.22, 1.42, 0.15)
+            anneau(m, "fer", x + 0.22, 0.75, 0.15)
+    return m
+
+
 def lire_grange():
     """Dimensions de la grange : la constante GRANGE de village.gd."""
     src = open(os.path.join(RACINE, "game", "scripts", "village.gd"), encoding="utf-8").read()
@@ -968,6 +1668,10 @@ gw, gd, gh = lire_grange()
 travaux.append(("grange", gw, lambda: grange(gw, gd, gh)))
 travaux.append(("puits", 4.0, puits))
 travaux.append(("maison_polly", 10.0, maison_polly))
+travaux.append(("maison_thatcher", 12.5, maison_thatcher))
+travaux.append(("portail_thatcher", 4.0, portail_thatcher))
+travaux += [("ecole", 14.0, ecole), ("eglise", 10.0, eglise), ("maison_village", 7.0, maison_village), ("maison_etage", 9.0, maison_etage),
+            ("cabane_huck", 6.0, cabane), ("entrepot", 11.0, entrepot), ("manoir_douglas", 16.0, manoir), ("grille_douglas", 3.0, grille_douglas)]
 travaux = [t for t in travaux if not ids_voulus or t[0] in ids_voulus]
 for id_, _, fabrique in travaux:
     bpy.ops.wm.read_factory_settings(use_empty=True)  # (le Maillage crée ses objets au moment de l'export)
@@ -980,7 +1684,7 @@ if apercu:
                 "boiserie": (0.3, 0.22, 0.16), "porte": (0.45, 0.28, 0.18), "brique": (0.6, 0.25, 0.2), "fondation": (0.55, 0.52, 0.48),
                 "plancher": (0.55, 0.42, 0.28), "planches": (0.5, 0.38, 0.25), "pave": (0.5, 0.5, 0.52), "bois": (0.5, 0.36, 0.22),
                 "embleme": (0.2, 0.3, 0.55), "cadre": (0.8, 0.8, 0.76), "fin": (0.8, 0.8, 0.78), "barreau": (0.85, 0.85, 0.8), "toit_clair": (0.62, 0.5, 0.4),
-                "socle": (0.4, 0.3, 0.25), "volet_fin": (0.3, 0.3, 0.2), "ferrure": (0.2, 0.2, 0.2)}
+                "socle": (0.4, 0.3, 0.25), "volet_fin": (0.3, 0.3, 0.2), "ferrure": (0.2, 0.2, 0.2), "mur_vertical": (0.7, 0.55, 0.36), "pot": (0.7, 0.35, 0.2)}
     os.makedirs(apercu, exist_ok=True)
     for id_, largeur, _ in travaux:
         lieu = {"id": id_, "L": largeur}

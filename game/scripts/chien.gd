@@ -28,7 +28,7 @@ var face_camera := false
 func _ready() -> void:
 	floor_snap_length = 0.6  # colle au sol dans les descentes (collines)
 	collision_layer = 4
-	collision_mask = 1
+	collision_mask = 1 | 8  # 8 : bords du quai
 	var forme := CapsuleShape3D.new()
 	forme.radius = 0.18
 	forme.height = 0.5

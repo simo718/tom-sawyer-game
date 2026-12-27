@@ -20,6 +20,51 @@ def perpendiculaire(d):
     return d.cross(a).normalized()
 
 
+def racines(o, graine, pts):
+    """Racines qui sortent du tronc, courent au ras du sol et plongent : des tubes effilés enfoncés dans le tronc
+    (faites avec le modificateur « peau », elles déchiraient le pied de l'arbre)."""
+    de = random.Random(graine * 31 + 5)
+    v, f = [], []
+    nb = 6
+    for k in range(nb):
+        a = math.tau * k / nb + de.uniform(-0.3, 0.3)
+        long, tourne = de.uniform(1.2, 1.95), de.uniform(-0.45, 0.45)
+        ep = de.uniform(0.85, 1.15)
+        axe = []
+        for t, z, larg, haut in ((0.10, 1.35, 0.03, 0.05), (0.21, 0.70, 0.20, 0.30), (0.38, 0.27, 0.22, 0.27), (0.58, 0.08, 0.17, 0.18),
+                                 (0.78, 0.01, 0.115, 0.115), (0.93, -0.04, 0.07, 0.07), (1.0, -0.12, 0.03, 0.03)):
+            b = a + tourne * t * t + 0.10 * math.sin(t * 9 + k)
+            u = min(max((z - 0.15) / 0.75, 0.0), 1.6)      # le tronc penche : la racine suit son axe en montant
+            c = pts[0].lerp(pts[1], u) if u <= 1.0 else pts[1].lerp(pts[2], (u - 1.0) / 1.2)
+            axe.append((Vector((c.x + math.cos(b) * long * t, c.y + math.sin(b) * long * t, z)), larg * ep, haut * ep))
+        depart = len(v)
+        for n, (p, larg, haut) in enumerate(axe):
+            d = (axe[min(n + 1, 6)][0] - axe[max(n - 1, 0)][0]).normalized()
+            cote = Vector((-d.y, d.x, 0)).normalized()
+            dessus = cote.cross(d) * -1.0
+            for m in range(8):
+                q = math.tau * m / 8
+                v.append(p + cote * math.cos(q) * larg + dessus * math.sin(q) * haut)
+        for n in range(6):
+            for m in range(8):
+                b0, b1 = depart + n * 8 + m, depart + n * 8 + (m + 1) % 8
+                f.append((b0, b1, b1 + 8, b0 + 8))
+    me = bpy.data.meshes.new("racines")
+    me.from_pydata([tuple(p) for p in v], [], f)
+    r = bpy.data.objects.new("racines", me)
+    bpy.context.scene.collection.objects.link(r)
+    bpy.ops.object.select_all(action='DESELECT')
+    r.select_set(True)
+    bpy.context.view_layer.objects.active = r
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.mesh.normals_make_consistent(inside=False)
+    bpy.ops.object.mode_set(mode='OBJECT')
+    o.select_set(True)
+    bpy.context.view_layer.objects.active = o
+    bpy.ops.object.join()
+
+
 def fabriquer(graine):
     rng = random.Random(graine * 7919 + 13)
     sommets, aretes, rayons, bouts = [], [], [], []
@@ -71,10 +116,9 @@ def fabriquer(graine):
     d = (pts[3] - pts[2]).normalized()
     croitre(i, pts[3], d, 2.9, 0.42, 0.31, 3, 0.16)
     # Racines évasées qui plongent dans l'herbe.
+    # (Tirages d'un autre dé : celui des branches et des paquets de feuilles ne doit pas bouger.)
     for k in range(5):
-        a = math.tau * k / 5 + rng.uniform(-0.3, 0.3)
-        j = ajouter(Vector((math.cos(a) * 0.95, math.sin(a) * 0.95, -0.35)), 0.2)
-        aretes.append((1, j))
+        rng.uniform(-0.3, 0.3)
 
     me = bpy.data.meshes.new("tronc")
     me.from_pydata([tuple(v) for v in sommets], aretes, [])
@@ -90,6 +134,9 @@ def fabriquer(graine):
         sv.use_root = (n == 0)
     sub = o.modifiers.new("lisse", 'SUBSURF')
     sub.levels = 1
+    for mod in list(o.modifiers):
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+    racines(o, graine, pts)
     # Écorce un peu noueuse.
     tex = bpy.data.textures.new("noeuds", 'CLOUDS')
     tex.noise_scale = 0.35
