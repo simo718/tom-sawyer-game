@@ -34,11 +34,11 @@ const LIEUX := [
 	{id = "ile", nom = "Île Jackson", x = -58.0, z = -74.0, cote = "C", L = 0.0, P = 0.0, etages = 0, icone = "arbre", sans_plan = true},
 	# Maisons du village (quartier_maisons.gd) : `modele` = .glb, `rot` = degrés (0 = façade vers +z), `teinte` = palette.
 	{id = "maison_a", nom = "Maison des Harper", x = 13.0, z = 26.5, cote = "C", L = 9.0, P = 6.0, etages = 2, icone = "", modele = "maison_etage", rot = 180.0, teinte = 0},
-	{id = "maison_b", nom = "Maison de Mme Watson", x = -13.6, z = 25.5, cote = "C", L = 6.0, P = 7.5, etages = 1, icone = "", modele = "maison_village", rot = 180.0, teinte = 1},
-	{id = "maison_c", nom = "Maison des Rogers", x = -20.0, z = -1.0, cote = "C", L = 7.5, P = 6.0, etages = 1, icone = "", modele = "maison_village", rot = 90.0, teinte = 2},
-	{id = "maison_d", nom = "Maison des Lawrence", x = 29.0, z = 25.5, cote = "C", L = 6.0, P = 7.5, etages = 1, icone = "", modele = "maison_village", rot = 180.0, teinte = 3},
-	{id = "maison_e", nom = "Maison à étage", x = -22.0, z = 40.0, cote = "C", L = 6.0, P = 9.0, etages = 2, icone = "", modele = "maison_etage", rot = 90.0, teinte = 4},
-	{id = "maison_f", nom = "Maison du chemin", x = 9.5, z = 41.0, cote = "C", L = 7.5, P = 6.0, etages = 1, icone = "", modele = "maison_village", rot = -90.0, teinte = 5},
+	{id = "maison_b", nom = "Maison de Mme Watson", x = -13.6, z = 25.5, cote = "C", L = 6.0, P = 7.5, etages = 1, icone = "", modele = "maison_l", rot = 180.0, teinte = 1},
+	{id = "maison_c", nom = "Maison des Rogers", x = -20.0, z = -1.0, cote = "C", L = 7.5, P = 6.0, etages = 1, icone = "", modele = "maison_l", rot = 90.0, teinte = 2},
+	{id = "maison_d", nom = "Maison des Lawrence", x = 29.0, z = 25.5, cote = "C", L = 6.0, P = 7.5, etages = 1, icone = "", modele = "maison_l", rot = 180.0, teinte = 3},
+	{id = "maison_e", nom = "Maison à étage", x = -22.0, z = 44.5, cote = "C", L = 6.0, P = 9.0, etages = 2, icone = "", modele = "maison_etage", rot = 90.0, teinte = 4},
+	{id = "maison_f", nom = "Maison du chemin", x = 9.5, z = 41.0, cote = "C", L = 7.5, P = 6.0, etages = 1, icone = "", modele = "maison_l", rot = -90.0, teinte = 5},
 	{id = "douglas", nom = "Manoir Douglas", x = 42.0, z = 58.0, cote = "C", L = 16.0, P = 10.0, etages = 2, icone = ""},
 	{id = "thatcher", nom = "Maison de Becky", x = -76.5, z = 62.0, cote = "C", L = 8.0, P = 15.5, etages = 2, icone = ""},
 ]

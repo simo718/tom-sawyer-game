@@ -16,17 +16,19 @@ const JARDINS := {
 		["billot", -4.4, 2.6, 20.0, Vector3(0.6, 0.6, 0.6)], ["buches", -3.75, 0.6, 90.0, Vector3(1.7, 0.8, 0.6)]],
 }
 const COUR := {maison_f = -10.5}
+## Les cours de travail de l'animé : terre battue, haute palissade de planches brutes et remise rouge-brun (ép. 1, 1879).
+const COURS_DE_TERRE := ["maison_b", "maison_d", "maison_e"]
 ## Poulailler au bord du chemin de l'école, et ses poules (poules.gd).
 const POULAILLER := Vector2(-7.6, 43.4)
 
 ## Murs, toit, boiseries, porte. Toits sombres, brun-violet : ceux de l'animé (audit du 28/12/2026) ; un seul rouge brique.
 const TEINTES := [
-	[Color(0.72, 0.74, 0.66), Color(0.33, 0.25, 0.25), Color(0.90, 0.88, 0.80), Color(0.30, 0.42, 0.44)],
+	[Color(0.72, 0.74, 0.66), Color(0.33, 0.25, 0.25), Color(0.90, 0.88, 0.80), Color(0.22, 0.46, 0.33)],
 	[Color(0.92, 0.90, 0.82), Color(0.30, 0.23, 0.25), Color(0.40, 0.56, 0.44), Color(0.36, 0.52, 0.42)],
 	[Color(0.83, 0.68, 0.46), Color(0.34, 0.25, 0.23), Color(0.92, 0.87, 0.72), Color(0.46, 0.28, 0.20)],
-	[Color(0.64, 0.70, 0.73), Color(0.29, 0.24, 0.27), Color(0.92, 0.91, 0.85), Color(0.56, 0.26, 0.20)],
+	[Color(0.64, 0.70, 0.73), Color(0.29, 0.24, 0.27), Color(0.92, 0.91, 0.85), Color(0.24, 0.50, 0.34)],
 	[Color(0.90, 0.82, 0.60), Color(0.50, 0.27, 0.21), Color(0.94, 0.92, 0.84), Color(0.33, 0.44, 0.34)],
-	[Color(0.80, 0.76, 0.66), Color(0.32, 0.24, 0.24), Color(0.90, 0.86, 0.75), Color(0.48, 0.32, 0.21)],
+	[Color(0.80, 0.76, 0.66), Color(0.32, 0.24, 0.24), Color(0.90, 0.86, 0.75), Color(0.30, 0.48, 0.30)],
 ]
 
 
@@ -91,7 +93,16 @@ static func _maison(c, l: Dictionary, graine: int) -> void:
 	var j: StaticBody3D = c._groupe("Jardin_" + l.id, Vector3.ZERO, 0.0)
 	var wy := W * 0.5 + 1.7
 	var zf := avant + 2.1
-	if l.id != "maison_c":  # la maison des Rogers touche au jardin de Polly : pas de clôture
+	if l.id in COURS_DE_TERRE:
+		var fond := -D * 0.5 - 2.6
+		_palissade_haute(c, j, [w.call(-wy, zf - 2.4), w.call(-wy, fond), w.call(wy, fond), w.call(wy, zf - 2.4)], graine)
+		Relief.route(c, j, [w.call(-wy + 1.6, avant + 0.9), w.call(wy - 1.6, avant + 0.9)], 2.8)
+		Relief.route(c, j, [w.call(-W * 0.5 - 0.9, fond + 1.2), w.call(W * 0.5 + 0.9, fond + 1.2)], 2.2)
+		var r: Vector2 = w.call(-W * 0.5 + 0.9, fond + 1.0)
+		var remise: StaticBody3D = c._maison("Remise_" + l.id, Vector3(r.x, 0, r.y), l.rot, 2.4, 1.6, 2.0,
+				Village._planches(Color(0.55, 0.28, 0.20), 0.2), Materiaux.decor(Color(0.26, 0.20, 0.21), {force_pinceau = 0.12, motif = 1, pas_motif = 0.2, motif_partout = true}), c.m.boiserie)
+		c._porte(remise, Vector3(0.4, 0.0, 0.8), 0.0)
+	elif l.id != "maison_c":  # la maison des Rogers touche au jardin de Polly : pas de clôture
 		var xg: float = COUR.get(l.id, -wy)
 		Abords.cloture(c, j, [w.call(xg, -D * 0.5), w.call(xg, zf), w.call(porte_x - 0.9, zf)], 1.05)
 		Abords.cloture(c, j, [w.call(porte_x + 0.9, zf), w.call(wy, zf), w.call(wy, -D * 0.5)], 1.05)
@@ -111,6 +122,27 @@ static func _maison(c, l: Dictionary, graine: int) -> void:
 	Abords.herbe_au_pied(c, "HerbeJardin_" + l.id, [w.call(-wy, -D * 0.5), w.call(-wy, zf), w.call(wy, zf), w.call(wy, -D * 0.5)], 0.35, graine * 10 + 2, libre, 7.0)
 	var arbre: Vector2 = w.call(W * 0.5 + 2.6 if graine % 2 == 0 else -W * 0.5 - 2.6, -D * 0.5 - 1.5)
 	c._arbre(j, Vector3(arbre.x, 0, arbre.y), 1.05 + (graine % 3) * 0.12, 820 + graine)
+
+
+## Palissade de planches brutes, plus haute qu'un adulte, aux planches inégales.
+static func _palissade_haute(c, g: Node3D, points: Array, graine: int) -> void:
+	var opt := {force_pinceau = 0.22, taille_pinceau = 0.4, force_taches = 0.2, teinte_ombre = c.OMBRE_CHAUDE, ligne = 0.014}
+	var bois := [Materiaux.decor(Color(0.58, 0.47, 0.34), opt), Materiaux.decor(Color(0.50, 0.40, 0.30), opt), Materiaux.decor(Color(0.62, 0.52, 0.40), opt)]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 900 + graine
+	for k in points.size() - 1:
+		var a: Vector2 = points[k]
+		var b: Vector2 = points[k + 1]
+		var d := b - a
+		var cap := rad_to_deg(-d.angle())
+		var n := int(d.length() / 0.25)
+		for i in n:
+			var q := a.lerp(b, (i + 0.5) / n)
+			var h := rng.randf_range(1.85, 2.15)
+			c._boite(g, Vector3(0.23, h, 0.05), Vector3(q.x, h * 0.5, q.y), bois[rng.randi() % 3], Vector3(0, cap, rng.randf_range(-1.2, 1.2)))
+		var m := (a + b) * 0.5
+		c._boite(g, Vector3(d.length(), 0.09, 0.11), Vector3(m.x, 1.5, m.y), bois[1], Vector3(0, cap, 0))
+		c._collision(g, Vector3(d.length(), 2.2, 0.14), Vector3(m.x, 1.1, m.y), Vector3(0, cap, 0))
 
 
 static func _objets(c, j: Node3D, liste: Array, w: Callable, rot: float, graine: int) -> void:

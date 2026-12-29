@@ -1885,6 +1885,24 @@ def maison_village():
     return m
 
 
+def maison_l():
+    """La maison haute de l'animé (ép. 1, plans 1877 et 1879) : grand pignon pointu à un étage, aile plus basse sur le côté,
+    grosse cheminée de brique sur toute la hauteur du pignon. Même emprise et même porche que maison_village."""
+    global RIDEAUX
+    RIDEAUX = True
+    m = Maillage()
+    rng = random.Random(23)
+    corps(m, rng, sous(m, ORIGINE, (-1.2, 0, 0)), 3.6, 7.5, 0.5, 4.5, 7.7,
+          av=[("v", 0, 1.2, 1.0, 1.5, 3, 4), ("v", 0, 3.2, 0.9, 1.2, 2, 4), ("f", 0, 5.4, 0.7, 0.9, 2, 2)],
+          ar=[("f", 0, 1.25, 1.0, 1.3), ("f", 0, 3.3, 0.9, 1.2, 2, 4)], ga=[("v", x, 1.2, 1.0, 1.4, 3, 4) for x in (-2.0, 2.0)], deb=0.3)
+    corps(m, rng, sous(m, ORIGINE, (1.8, 0, 0), 90), 7.5, 2.4, 0.5, 3.3, 5.5,
+          ga=[("p", -1.05, 0.52, 0.95, 2.1), ("v", 0.45, 1.25, 0.8, 1.4, 2, 4)], dr=[("f", 0, 1.25, 0.9, 1.3)], av=[("v", x, 1.25, 1.0, 1.4, 3, 4) for x in (-1.6, 1.6)], deb=0.3)
+    veranda(m, sous(m, ORIGINE, (0, 0, 3.75)), 6.0, 1.9, 0.5, 2.75, [-2.85, -0.4, 1.9, 2.85], 0.9)
+    sous(m, ORIGINE)
+    cheminee(m, -3.2, -0.4, 0.0, 8.6, 0.8)
+    return m
+
+
 def maison_etage():
     """Maison à étage, faîte parallèle à la rue, véranda sur toute la façade (+z), deux lucarnes."""
     global RIDEAUX
@@ -2608,7 +2626,7 @@ travaux.append(("maison_polly", 10.0, maison_polly))
 travaux.append(("maison_thatcher", 12.5, maison_thatcher))
 travaux.append(("maison_becky", 16.0, maison_becky))
 travaux.append(("portail_thatcher", 4.0, portail_thatcher))
-travaux += [("ecole", 14.0, ecole), ("eglise", 10.0, eglise), ("maison_village", 7.0, maison_village), ("maison_etage", 9.0, maison_etage),
+travaux += [("ecole", 14.0, ecole), ("eglise", 10.0, eglise), ("maison_village", 7.0, maison_village), ("maison_l", 8.0, maison_l), ("maison_etage", 9.0, maison_etage),
             ("entrepot", 11.0, entrepot), ("manoir_douglas", 16.0, manoir), ("grille_douglas", 3.0, grille_douglas), ("portail_douglas", 2.0, portail_douglas)]
 travaux += [("cabane_huck_" + p, 6.0, lambda p=p: cabane(p)) for p in ("base", "o", "n", "e", "s", "toit")]  # un fichier par mur
 travaux += [("entrepot_rouge_a", 8.0, lambda: entrepot_rouge(True)), ("entrepot_rouge_b", 8.0, lambda: entrepot_rouge(False)),
