@@ -38,6 +38,8 @@ uniform float force_ombre_portee : hint_range(0.0, 1.0) = 1.0;
 // --- Coups de pinceau ---
 uniform float force_pinceau : hint_range(0.0, 0.5) = 0.08;
 uniform float taille_pinceau = 1.0;
+// Vrai : le fil du bois monte (poteaux, piquets) au lieu de courir à l'horizontale.
+uniform bool fil_vertical = false;
 // Touches de gouache à bord net (plus sombres et plus claires).
 uniform float force_taches : hint_range(0.0, 0.5) = 0.06;
 
@@ -68,6 +70,11 @@ uniform float hauteur_pied = 1.3;
 uniform sampler2D matiere : hint_default_black, filter_linear_mipmap, repeat_enable;
 uniform int motif = 0;
 uniform float pas_motif = 0.2;
+// Hauteur du premier joint : les lignes dessinées tombent sur les vraies planches du modèle.
+uniform float phase_motif = 0.0;
+// Bois peint patiné (motif 1) : chaque planche a sa teinte, la peinture s'écaille, le haut de la planche est dans l'ombre
+// de celle du dessus. 0 = peinture neuve.
+uniform float usure : hint_range(0.0, 1.0) = 0.0;
 uniform float force_motif : hint_range(0.0, 1.0) = 0.35;
 // Vrai : le motif s'applique aussi aux surfaces penchées (rangs de bardeaux sur un toit).
 uniform bool motif_partout = false;
@@ -110,6 +117,22 @@ vec3 herbe_peinte(vec2 p, vec3 v, float w) {
 		c *= 1.0 - brin * net * mix(0.07, 0.22, touffe);
 		c *= 1.0 + clair * net * 0.10 * (1.0 - touffe);
 	}
+	// Hors de la cour de Polly (réglée sur l'image de gameplay) : vert plus doux et herbe en relief.
+	// Chaque touffe a un côté au soleil et un côté à l'ombre.
+	float ailleurs = smoothstep(16.0, 28.0, distance(p, vec2(13.0, 1.0)));
+	if (ailleurs > 0.0) {
+		vec3 d = c * mix(vec3(0.80, 0.80, 0.74), vec3(1.12, 1.02, 0.86), smoothstep(0.40, 0.62, bruit2(p * 0.21 + 9.0 + moyen * 0.5)));
+		float net2 = clamp(1.4 - w * 5.0, 0.0, 1.0);
+		if (net2 > 0.0) {
+			vec2 q = p * 4.4 + moyen * 1.5;
+			float relief_h = bruit2(q) - bruit2(q + vec2(0.30, -0.22));
+			vec2 q2 = p * vec2(9.0, 6.0) + grand * 4.0;
+			float fin = bruit2(q2) - bruit2(q2 + vec2(0.35, -0.30));
+			d *= 1.0 + net2 * (smoothstep(0.04, 0.10, relief_h) * 0.17 - smoothstep(0.04, 0.11, -relief_h) * 0.18);
+			d *= 1.0 + net2 * (smoothstep(0.05, 0.11, fin) * 0.16 - smoothstep(0.05, 0.12, -fin) * 0.18);
+		}
+		c = mix(c, d, ailleurs);
+	}
 	return c;
 }
 
@@ -147,7 +170,7 @@ void fragment() {
 		col = herbe_peinte(pos_monde.xz, couleur.rgb, w_sol);
 	} else {
 		// Coups de pinceau : grandes taches étirées + petites traces.
-		vec2 q = p / taille_pinceau;
+		vec2 q = (fil_vertical && an.y < 0.6 ? p.yx : p) / taille_pinceau;
 		float taches = fbm2(vec2(q.x * 0.7, q.y * 1.6));
 		float traces = bruit2(q * vec2(2.4, 10.0));
 		float variation = (taches - 0.5) * 2.0 + (traces - 0.5) * 0.6;
@@ -170,13 +193,45 @@ void fragment() {
 	// Motif dessiné.
 	float face_ombre = 0.0;   // écorce : les plaques creuses passent à l'ombre plus tôt (bord net, pas de dégradé)
 	if (motif == 1 && (an.y < 0.6 || motif_partout)) {
-		col *= 1.0 - lignes(pos_monde.y / pas_motif) * force_motif;
+		float rang_p = (pos_monde.y - phase_motif) / pas_motif;
+		if (usure > 0.0 && an.y < 0.6) {
+			float r_p = floor(rang_p);
+			float h_p = hash2(vec2(r_p, 3.0));
+			float bout = le_long / 3.4 + h_p * 5.0;
+			float teinte_p = hash2(vec2(r_p, floor(bout)));
+			col *= mix(1.0, mix(0.86, 1.10, teinte_p), usure);
+			float net_p = clamp(1.3 - fwidth(rang_p) * 3.0, 0.0, 1.0);
+			// Grain du bois, puis écailles : la planche grise réapparaît, surtout en bas des murs et au bord des planches.
+			float grain = bruit2(vec2(le_long * 1.3 + h_p * 31.0, pos_monde.y * 34.0));
+			col *= 1.0 - smoothstep(0.62, 0.74, grain) * 0.12 * usure * net_p;
+			float ecaille = bruit2(vec2(le_long * 2.1 + h_p * 47.0, pos_monde.y * 16.0)) + (bruit2(vec2(le_long * 0.5, pos_monde.y * 0.6) + 9.0) - 0.5) * 0.5
+				+ 0.10 * (1.0 - smoothstep(0.4, 1.8, pos_monde.y));
+			vec3 bois = mix(vec3(0.36, 0.28, 0.21), couleur.rgb, 0.45) * mix(0.9, 1.08, grain);
+			col = mix(col, bois, smoothstep(0.85, 0.90, ecaille) * usure * 0.7 * net_p);
+			col *= 1.0 - smoothstep(0.70, 0.98, fract(rang_p)) * 0.20 * usure * net_p;
+			col *= 1.0 - lignes(bout) * 0.35 * net_p * step(0.02, fwidth(bout) + 0.02);
+		}
+		col *= 1.0 - lignes(rang_p) * force_motif;
 	} else if (motif == 2 && an.y < 0.6) {
 		col *= 1.0 - lignes(le_long / pas_motif) * force_motif;
+	} else if (motif == 7) {
+		// Bardeaux de toit : largeurs inégales, un ton par bardeau, joints courts.
+		float rang = pos_monde.y / pas_motif;
+		float h_r = hash2(vec2(floor(rang), 5.0));
+		float bout = (an.x > an.z ? pos_monde.z : pos_monde.x) / (pas_motif * 1.35) + h_r * 9.0;
+		bout += 0.32 * sin(bout * 2.7 + h_r * 40.0);
+		float net_b = clamp(1.4 - fwidth(bout) * 2.2, 0.0, 1.0);
+		float ton = hash2(vec2(floor(bout), floor(rang)));
+		col *= mix(vec3(1.0), mix(vec3(0.78, 0.77, 0.79), vec3(1.20, 1.17, 1.10), ton), net_b * 0.9);
+		col *= 1.0 - smoothstep(0.62, 1.0, fract(rang)) * 0.20 * net_b;
+		col *= 1.0 - max(lignes(rang), lignes(bout)) * force_motif * net_b;
 	} else if (motif == 4 && an.y < 0.6) {
 		// Briques : rangs horizontaux et joints verticaux décalés d'un rang à l'autre.
 		float rang = pos_monde.y / pas_motif;
 		float joint = lignes(le_long / (pas_motif * 2.5) + 0.5 * mod(floor(rang), 2.0));
+		// Chaque brique a son ton ; au loin les tons se fondent.
+		float ton = fract(sin(dot(vec2(floor(rang), floor(le_long / (pas_motif * 2.5) + 0.5 * mod(floor(rang), 2.0))), vec2(12.9898, 78.233))) * 43758.5453);
+		col *= mix(vec3(1.0), mix(vec3(0.80, 0.76, 0.76), vec3(1.16, 1.12, 1.04), ton), clamp(1.5 - fwidth(rang) * 2.0, 0.0, 1.0));
 		col *= 1.0 - max(lignes(rang), joint) * force_motif;
 	} else if (motif == 3) {
 		// Écorce dessinée à la plume (outils/dessiner_matieres.py). On tourne autour du tronc avec l'angle de la normale.
@@ -217,12 +272,43 @@ void fragment() {
 		float fente = abs(bruit2(pc * 1.25 + onde * 0.5) - 0.5);
 		float large_px = fwidth(fente);
 		float zone = bruit2(pc * 0.55 + 40.0);
-		float fissure = (1.0 - smoothstep(0.006, 0.014 + large_px, fente)) * smoothstep(0.58, 0.68, zone * 0.6 + onde * 0.4) * clamp(1.4 - large_px * 22.0, 0.0, 1.0);
-		col *= 1.0 - 0.38 * fissure;
+		float fissure = (1.0 - smoothstep(0.006, 0.014 + large_px, fente)) * smoothstep(0.64, 0.74, zone * 0.6 + onde * 0.4) * clamp(1.4 - large_px * 22.0, 0.0, 1.0);
+		col *= 1.0 - (bord_uv && UV2.y > 2.6 ? 0.06 : 0.26) * fissure;
 		col *= mix(vec3(1.0), vec3(0.90, 0.85, 0.78), smoothstep(0.42, 0.72, onde * 0.45 + zone * 0.55));
 		// Deux ornières brunes, qui s'effacent par endroits.
 		float orniere = abs(ecart / max(bord_uv ? UV2.y : bord_demi_largeur, 0.1) - 0.42 - (zone - 0.5) * 0.25);
-		col *= mix(vec3(1.0), vec3(0.84, 0.78, 0.70), (1.0 - smoothstep(0.07, 0.17, orniere)) * smoothstep(0.30, 0.55, bruit2(pc * 0.8 + 70.0)));
+		col *= mix(vec3(1.0), vec3(0.84, 0.78, 0.70), (bord_uv && UV2.y > 2.6 ? 0.0 : 1.0) * (1.0 - smoothstep(0.07, 0.17, orniere)) * smoothstep(0.30, 0.55, bruit2(pc * 0.8 + 70.0)));
+		// Chemins du village : les deux ornières sont creusées et continues.
+		if (bord_uv && UV2.y < 2.6 && UV2.y > 1.2) {
+			float creux = abs(abs(UV2.x + (bruit2(pc * 0.10 + 5.0) - 0.5) * 0.25) - UV2.y * 0.42);
+			col *= mix(vec3(1.0), vec3(0.84, 0.77, 0.68), (1.0 - smoothstep(0.05, 0.20 + w_sol, creux)) * smoothstep(0.25, 0.5, bruit2(pc * 0.6 + 21.0)));
+			col *= 1.0 + 0.08 * (1.0 - smoothstep(0.03, 0.08, abs(creux - 0.23)));
+		}
+		// Grande rue (plus de 5 m) : traces de roues continues, une sombre et son bourrelet clair de chaque côté.
+		if (bord_uv && UV2.y > 2.6) {
+			float derive = 0.45 * sin(pc.x * 0.071) + 0.18 * sin(pc.x * 0.19 + 1.0);
+			for (int k = 0; k < 2; k++) {
+				float ra = abs(pos_monde.z - 13.0 - derive * (k == 0 ? 1.0 : -0.6) + (k == 0 ? 0.35 : -0.5));
+				float trace = abs(ra - 0.74) + (bruit2(pc * 3.1 + float(k) * 9.0) - 0.5) * 0.05;
+				float force_t = smoothstep(0.25, 0.5, bruit2(vec2(pc.x * 0.23, float(k) * 5.0 + 1.0)));
+				col *= mix(vec3(1.0), vec3(0.88, 0.83, 0.76), (1.0 - smoothstep(0.05, 0.12, trace)) * force_t);
+				col *= 1.0 + 0.07 * (1.0 - smoothstep(0.02, 0.05, abs(trace - 0.13))) * force_t;
+			}
+		}
+		// Cailloux peints : une petite pierre claire et son ombre, une case sur trois.
+		if (w_sol < 0.035) {
+			vec2 cs = pc * 2.6;
+			vec2 ci = floor(cs);
+			float hc = hash2(ci);
+			if (hc > 0.78) {
+				vec2 centre = vec2(0.3) + 0.4 * vec2(hash2(ci + 7.0), hash2(ci + 13.0));
+				vec2 dc = (fract(cs) - centre) * vec2(1.0, 1.35);
+				float rc = mix(0.035, 0.11, hash2(ci + 21.0) * hash2(ci + 2.0));
+				float bc = 0.012 + w_sol;
+				col *= 1.0 - 0.30 * (1.0 - smoothstep(rc, rc + bc * 2.0, length(dc - vec2(-0.025, 0.03))));
+				col = mix(col, col * mix(1.03, 1.12, hc) + 0.01, 1.0 - smoothstep(rc - bc, rc + bc, length(dc)));
+			}
+		}
 		// Bord : l'herbe rase gagne peu à peu sur la terre, par taches, au lieu d'une ligne découpée.
 		float melange = (ecart - limite) * 1.1 + (onde - 0.5) * 0.55 + (bruit2(pc * 9.0) - 0.5) * 0.45 + (bruit2(pc * 23.0) - 0.5) * 0.30;
 		if (melange > -0.30) {

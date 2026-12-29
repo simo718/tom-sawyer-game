@@ -102,6 +102,23 @@ static func decor(couleur: Color, options := {}) -> ShaderMaterial:
 	return m
 
 
+## Même matériau, mais qui s'efface en pointillé tout près de la caméra (poteaux, lanternes : ils bouchaient la vue).
+## Shader à part : un « discard » dans decor.gdshader ralentirait tout le décor. Pas de trait gonflé (il resterait seul).
+static var _shader_effacable: Shader
+
+static func effacable(m: ShaderMaterial) -> ShaderMaterial:
+	if _shader_effacable == null:
+		_shader_effacable = Shader.new()
+		_shader_effacable.code = SHADER_DECOR.code.replace("void fragment() {", """void fragment() {
+	if (-VERTEX.z < 3.6 && PROJECTION_MATRIX[3][3] < 0.5) {
+		float vu = max(smoothstep(2.1, 3.5, length(VERTEX)), smoothstep(0.5, 0.75, abs(VERTEX.x / VERTEX.z)));  // au bord de l'image, un poteau ne gêne pas
+		if (vu < fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))))) discard;
+	}""")
+	m.shader = _shader_effacable
+	m.next_pass = null
+	return m
+
+
 static func ombre(opacite := 0.4) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = SHADER_OMBRE

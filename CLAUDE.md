@@ -12,8 +12,17 @@ le chef de projet, explique simplement chaque étape et écrit le code.
   - `references/concept/gameplay-imagine.jpg` : interface et scène de gameplay voulues ;
   - `references/concept/charadesign-imagine.jpg` : design de Tom, Huck et du chien.
     Ce design **prime sur l'animé** pour ces personnages.
-- Pour les décors, la fidélité à l'animé reste exigée : les formes grossières sont refusées.
-  Comparer avec les captures de `references/` avant de modéliser un lieu.
+- **L'animé est LA référence des lieux et des personnages** (rappelé par l'auteur le 28/12/2026) : formes, couleurs, objets, disposition.
+  Exceptions déjà tranchées : la vue de départ, l'interface, Tom, Huck, le chien et la maison de Polly suivent l'image de gameplay.
+- **SOURCE PRINCIPALE : les 49 épisodes en VF, sur la clé USB de l'auteur** (« Simo USB », `Tom Sawyer VF/`, donnée le 28/12/2026 : « hyper important, ce sera ta source principale »).
+  Avant tout lieu, personnage, objet, animation ou quête : `docs/11-index-episodes.md` (qui dit où regarder), puis les images `references/episodes/plans/` (une par plan, sur le PC, jamais publiées).
+  Outil : `python game/outils/episodes.py image <épisode> MM:SS [lieu] [nom]` (pleine qualité, clé branchée) ; `plans` et `planches` refont l'extraction. La clé est seulement lue, jamais modifiée.
+  Les exceptions déjà tranchées (vue de départ, interface, Tom, Huck, chien, Polly et sa maison, Marie) restent valables.
+- **Agent permanent `auditeur-anime`** (`.claude/agents/auditeur-anime.md`, demandé par l'auteur le 28/12/2026) : l'appeler AVANT de faire un lieu ou un
+  personnage, puis APRÈS, et avant chaque publication. Registre : `docs/10-audit-anime.md`, à mettre à jour après chaque passage. Aucun lieu n'est fini sans lui.
+  Planche de preuves : `python game/outils/planche_audit.py <lieu>`. Si le type d'agent n'est pas reconnu, donner sa fiche à lire à un agent `Explore`.
+- **Une image Gemini n'est JAMAIS une référence** : repeinte à partir d'une capture du jeu, elle garde les erreurs du jeu. Elle ne sert qu'à compléter un angle que
+  l'animé ne montre pas, et on lui donne alors les captures de l'animé, pas celles du jeu.
 - **Tranché le 01/12/2026 :** la maison de Polly suit l'image de gameplay (plain-pied, planches gris-beige,
   véranda blanche côté chemin, volets vert olive), pas celle de l'animé. L'auteur veut avant tout le rendu de l'image.
 - Objectif de vitesse : **jamais sous 30 images/s**.
@@ -525,6 +534,52 @@ le chef de projet, explique simplement chaque étape et écrit le code.
   - Pour la suivante : monter `file_version` / `product_version` dans `export_presets.cfg`, lancer `game/outils/exporter.ps1`, décompresser le zip dans un dossier vide et lancer l'exe
     (`-- --capture=...`, puis avec `--rendering-method gl_compatibility`), puis `gh release create`. `--essai=` ne marche pas dans l'exe (`outils/` n'est pas exporté). Linux jamais testé.
   - Avant de publier : regarder chaque image nouvelle (`docs/bible-da/comparaison-temoin-v5.png` contenait une capture de l'animé). Restent sur le PC : skills Blender (pas de nous) et `.mcp.json`.
+
+- **Refonte d'après des images Gemini faites par Claude, et chasse aux bugs** (27/12/2026, l'auteur : « la 0.2.0 est pleine de bugs, pas très jolie ; crée tes images de référence avec Gemini ») ;
+  `docs/captures/lieux-2712-avant-cible-apres.jpg` (0.2.0 / cible / maintenant), `-nouveaux.jpg`. Rien de payant.
+  - **Méthode ABANDONNÉE le 28/12/2026 (elle garde les erreurs du jeu ; partir de l'animé, voir en haut)** : capture du jeu (`--essai=lieux --lieu=x`) + `gameplay-imagine.jpg` envoyées à Gemini (« repeins l'image 2 dans le style de l'image 1, même caméra »)
+    → `references/concept/lieux/{rue-enfilade,quai-ponton,cabane-huck,ecole,eglise}.jpg`. `gameplay-imagine.jpg` reste prioritaire.
+  - **Deux robots** : `--essai=audit` (ce qui se voit contre ce qui arrête Tom) et `--essai=errance --graine=1..6` (Tom court au hasard depuis 38 endroits : chute, eau, sortie du monde, blocage). Les lancer après tout changement de décor.
+  - **Piège trouvé** : Godot ignore SANS RIEN DIRE une forme de collision qui n'est pas l'enfant direct d'un corps : on traversait balles de coton, caisses, tonneaux. `_collision()` remonte maintenant jusqu'au corps.
+    Bords du monde fermés par des murs sur la couche 8 (`BordDuMonde*`, `BoutsDePlage`).
+  - **Résolution 3D automatique** (`_regler_echelle`, `jeu.gd`) : 1,0 → 0,7 sous 31,5 i/s, l'interface reste nette. Coupée par les options de test, sauf `--echelle-auto`.
+    Rue vers l'est : 27 à 28 i/s en pleine résolution, 31 à 32 avec. Départ 37. Toujours aucune marge dans la rue.
+  - `accessoires.py` → `game/modeles/accessoires/` (tonneaux, étals, charrette, lanternes, stèles, balançoire, bûches, clôture...), posés par `Village.accessoire()`. Étalages dans les vitrines, saloon à battants.
+    `Materiaux.effacable()` : un poteau collé à la caméra s'efface. `Abords.rocher()`. `m.feuilles_soleil` et `m.tronc_soleil` : bois, église, école (la cour de Polly garde ses couleurs mesurées).
+  - Quai : marches, ponton usé, roseaux, reflets sombres près de la rive. Cabane : bardeaux, linge, corde, fougères. École : cloche, clôture, balançoire. Église : clocher ouvert, stèles moussues ; un arbre était au milieu de son chemin.
+  - **Herbe en relief** (`herbe_peinte`, `decor.gdshader`, hors de la cour de Polly : `ailleurs`) et `m.coeur_soleil` (coeurs de feuillage plus clairs et plus petits) : le plus gros gain visuel de la passe, presque gratuit.
+    **Piège** : une couleur écrite en dur dans un shader (`vec3(0.3)`) est en LINÉAIRE et s'affiche bien plus claire ; l'eau sombre sortait laiteuse. Seuls les uniformes `source_color` sont convertis.
+  - `critique-visuelle` : rue 6,5 ; quai 6 puis 6,5 ; cabane 7,5 puis 6,5 ; école 7,5 deux fois ; église 6,5 deux fois ; puis fougères, rochers, bout du ponton ouvert, murs crème, vitres grises corrigés (pas renoté).
+    Restent : plage et chemin à droite du quai, reflets dans l'eau, troncs trop unis à la cabane, collines nues de l'autre rive, cimetière caché vu du bas du chemin, socle de l'école caché par la pente, cheval pour la charrette.
+
+- **L'auditeur, et la maison de Becky refaite d'après l'animé** (28/12/2026 ; commité le 29/12, pas publié) ; `docs/captures/becky-anime-2812.jpg` (avant / après) :
+  - Premier passage de `auditeur-anime` sur tout le jeu : école 7, manoir 6, église 6, rue 5, quai 5, cabane 5, maisons 4, nature 4, île 4, Becky 3,5. Registre `docs/10-audit-anime.md`, rapports avec mesures `docs/audits/`.
+    Son avis : les bâtiments se reconnaissent, pas l'endroit (trop de vert, de fleurs et de rangement ; ni grands vides, ni terre battue, ni foule).
+  - Images de l'animé cherchées sur internet : planches d'épisodes dans `references/episodes/planches/` (sources dans `references/SOURCES.md`, jamais publiées). Les titres des planches ep10 et ep13 sont intervertis à la source.
+  - **La maison ocre était très probablement celle d'une voisine** : `maison_becky()` (`devanture.py`) → `maison_becky.glb`, bleu-vert, étage en débord sur une baie, porche et galerie à arches. `quartier_thatcher.gd` refait
+    (jardin vidé, allée en biais, haie). L'ancienne `maison_thatcher.glb` n'est plus posée : à confirmer avec l'auteur (voisine ou suppression). Note 3,5 → 7,5 → 8 ; dernières retouches pas renotées.
+  - Couleurs de l'animé partout : toits brun-violet sombre (rue, maisons, église, école), école ocre-olive, plus de mousse pendante. `Abords.haie()` est taillée au carré (`m.haie_dessus`). `usure` à 0 supprime le damier des planches.
+  - Avant l'audit, le même jour : Becky, manoir, maisons, île et quai avaient été repris d'après des images Gemini ; c'est cette méthode que l'auteur a refusée.
+  - Essais : `--essai=becky` monte sous le porche, longe la galerie et regarde Becky faire un aller-retour. Tous réussis (16 essais et 6 graines d'errance, habitants avec fenêtre).
+  - Vitesse 1600×900, pleine résolution : départ 36, Becky 32 à 39, manoir 37, rue 30 à 34 ; sous 30 : rue vers l'est 26 (31 avec la résolution automatique, celle du jeu normal), croisement est 29. AUCUNE marge dans la rue.
+  - À faire, dans l'ordre conseillé : port (entrepôts rouges, vapeur à quai, foule) ; place du puits (alléger la rue AVANT) ; cimetière agrandi ; pont couvert ; île ; jardin et grille du manoir ; maison en L et cours de terre ;
+    grand pré et colline fleurie. Chez Becky : son chien Caesar et la servante (nouveaux personnages, accord de l'auteur).
+
+- **Cabane de Huck refaite d'après l'animé, avec un intérieur** (28/12/2026, commité le 29/12, pas publié ; `docs/captures/cabane-huck-2812.jpg`, rapport `docs/audits/2026-12-28-cabane-apres.md`) :
+  - Dans la fourche, à 4,3 m : `BRANCHES_CABANE`, `PLATE_FORME`, `PIECE`, `OUVERTURE` dans `quartier_bois.gd` sont la SEULE source des mesures, lue aussi par `arbre_huck.py` (→ `arbres/arbre_huck.glb`)
+    et `devanture.py` (`cabane()`, un fichier par mur : `cabane_huck_{base,o,n,e,s,toit}`). `rue/cabane_huck.glb` ne sert plus. Place : `ARBRE_CABANE` (85, -18), à recopier dans `Village.LIEUX`.
+  - `scripts/cabane_huck.gd` : E pour grimper et descendre (trajet guidé, `en_trajet`), Huck suit puis s'assied contre le tronc, le chien attend en bas, les murs entre la caméra et Tom s'effacent,
+    `limite` et `cap_voulu` de la caméra. La quête se termine quand Tom et Huck sont en haut. Animations `grimper` (Tom, Huck) et `assis` (Huck) dans `animer_enfant.py`.
+  - Cachée : jeunes arbres, `_noisetier()` (feuillu depuis le sol), écorce gris-violet `m.tronc_bois`. Une seule lisière à l'est (celle du village et celle du bois se doublaient).
+  - Pièges : un essai qui marche tout droit se bloque dans un tonneau selon la vitesse de la machine (`_aller` dit maintenant contre quoi Tom bute) ; mesurer `becky-portail` comme témoin avant d'accuser une baisse de vitesse.
+  - Essais `--essai=cabane`, et `sauver_cabane` puis `relire_cabane` avec `--partie=essaicab` (vraie sauvegarde faite dans la pièce). 16 essais, habitants du chemin et 6 graines d'errance réussis. Vitesse 1600×900 (ordinateur 8 % plus lent que le matin, mesuré sur le témoin) : bois 30 à 31, clairière 31, sentier 31,
+    ponton 28 à 30 (30,5 le matin). Meilleure série : départ 38,7, bois 35,3, clairière 35,1, ponton 32,6. Manoir vers le bois (`est-manoir`) : 28. AUCUNE marge.
+  - Auditeur 5 → 6,5 → 7,5, dernières retouches pas renotées. Restent : clairière trop rase, troncs couchés et foyer trop simples, ciel ouvert à gauche.
+
+- **Les 49 épisodes indexés** (28/12/2026, rien de changé dans le jeu, commité le 29/12, pas publié) : `docs/11-index-episodes.md` (lieu → épisode et temps).
+  - Pièges de la clé : images **~30 % trop sombres** (formes oui, couleurs non : prendre les images carrées `references/episodes/epNN-*.jpg`) et **coupées en haut et en bas** (série en 4:3).
+  - `planche_audit.py` prend aussi les nouvelles images en pleine qualité (`debarcadere`, `puits`, `cimetiere`, `pont-couvert`, `ile-jackson`, `cabane-de-huck`).
+  - Écarts trouvés avec le jeu : tableau dans `docs/10-audit-anime.md`. Le plus gros : la cabane de Huck (murs évasés, toit en pyramide, bois jaune-ocre, grande clairière) et le port (entrepôts rouges, estacade).
 
 ## PC Windows (depuis le 01/12/2026)
 - Xeon E3-1245 v5, 8 Go, GPU intégré **Intel HD P530** (pas une vraie carte graphique).

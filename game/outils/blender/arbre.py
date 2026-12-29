@@ -65,6 +65,54 @@ def racines(o, graine, pts):
     bpy.ops.object.join()
 
 
+def raccords(o, sommets, aretes, rayons):
+    """Le modificateur « peau » laisse parfois un trou à une fourche : la branche flotte. Là où l'axe d'une branche sort du bois,
+    on remet un tronçon plein, enfoncé dans les deux morceaux. Rend les tronçons (à souder au tronc)."""
+    bpy.context.view_layer.update()
+    def dedans(p):
+        ok, q, n, _ = o.closest_point_on_mesh(p)
+        return ok and (p - q).dot(n) < 0
+    v, f, nb = [], [], 0
+    for a, b in aretes:
+        A, B = sommets[a], sommets[b]
+        if A.z < 1.5 or all(dedans(A.lerp(B, k / 8)) for k in range(9)):
+            continue
+        nb += 1
+        d = (B - A).normalized()
+        x = perpendiculaire(d)
+        y = d.cross(x)
+        ra, rb = min(rayons[a], rayons[b] * 1.35) * 0.66, rayons[b] * 0.68
+        dep = len(v)
+        for p, r in ((A - d * ra * 0.9, ra * 0.55), (A - d * ra * 0.3, ra * 0.95), (A.lerp(B, 0.5), (ra + rb) / 2), (B, rb), (B + d * rb * 1.2, rb * 0.6)):
+            for m in range(8):
+                q = math.tau * m / 8
+                v.append(p + (x * math.cos(q) + y * math.sin(q)) * r)
+        for n in range(4):
+            for m in range(8):
+                i, j = dep + n * 8 + m, dep + n * 8 + (m + 1) % 8
+                f.append((i, j, j + 8, i + 8))
+        f += [tuple(reversed(range(dep, dep + 8))), tuple(range(dep + 32, dep + 40))]
+    print("RACCORDS", nb)
+    return v, f
+
+
+def souder(o, v, f):
+    me = bpy.data.meshes.new("raccords")
+    me.from_pydata([tuple(p) for p in v], [], f)
+    r = bpy.data.objects.new("raccords", me)
+    bpy.context.scene.collection.objects.link(r)
+    bpy.ops.object.select_all(action='DESELECT')
+    r.select_set(True)
+    bpy.context.view_layer.objects.active = r
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.mesh.normals_make_consistent(inside=False)
+    bpy.ops.object.mode_set(mode='OBJECT')
+    o.select_set(True)
+    bpy.context.view_layer.objects.active = o
+    bpy.ops.object.join()
+
+
 def fabriquer(graine):
     rng = random.Random(graine * 7919 + 13)
     sommets, aretes, rayons, bouts = [], [], [], []
@@ -136,7 +184,10 @@ def fabriquer(graine):
     sub.levels = 1
     for mod in list(o.modifiers):
         bpy.ops.object.modifier_apply(modifier=mod.name)
+    v, f = raccords(o, sommets, aretes, rayons)
     racines(o, graine, pts)
+    if v:
+        souder(o, v, f)
     # Écorce un peu noueuse.
     tex = bpy.data.textures.new("noeuds", 'CLOUDS')
     tex.noise_scale = 0.35

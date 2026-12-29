@@ -101,13 +101,13 @@ static func _travers(t: int, ruban: float) -> float:
 	return lerpf(e, 1.0 - e, float(t - 1) / (COLONNES - 2))
 
 
-## Une bande de terre qui suit le relief le long de `points` (courbe adoucie).
-static func route(c, g: Node3D, points: Array, largeur := 3.4, depart_enfoui := false, y_max := 0.07) -> void:
+## Une bande de terre qui suit le relief le long de `points` (courbe adoucie). `largeurs` : une largeur par point (chemin qui s'évase).
+static func route(c, g: Node3D, points: Array, largeur := 3.4, depart_enfoui := false, y_max := 0.07, largeurs: Array = []) -> void:
 	# Le ruban est plus large que le chemin : le shader peint l'herbe sur ses bords (UV2.x = écart au centre, en mètres).
-	var ruban := largeur + 1.6
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var pts: Array[Vector2] = []
+	var larg: Array[float] = []
 	for k in points.size() - 1:
 		var p0: Vector2 = points[maxi(k - 1, 0)]
 		var p1: Vector2 = points[k]
@@ -116,9 +116,12 @@ static func route(c, g: Node3D, points: Array, largeur := 3.4, depart_enfoui := 
 		var n := maxi(int(p1.distance_to(p2) * 2.5), 1)
 		for s in n:
 			pts.append(p1.cubic_interpolate(p2, p0, p3, float(s) / n))
+			larg.append(lerpf(largeurs[k], largeurs[k + 1], float(s) / n) if largeurs else largeur)
 	pts.append(points[points.size() - 1])
+	larg.append(largeurs[-1] if largeurs else largeur)
 	var rangs: Array = []
 	for k in pts.size():
+		var ruban := larg[k] + 1.6
 		var av: Vector2 = pts[maxi(k - 1, 0)]
 		var ap: Vector2 = pts[mini(k + 1, pts.size() - 1)]
 		var nor := Vector2(-(ap - av).normalized().y, (ap - av).normalized().x) * ruban * 0.5
@@ -132,14 +135,15 @@ static func route(c, g: Node3D, points: Array, largeur := 3.4, depart_enfoui := 
 		var rang: Array[Vector3] = []
 		for t in COLONNES + 1:
 			var p := pg.lerp(pd, _travers(t, ruban))
-			rang.append(Vector3(p.x, hauteur(p.x, p.y) + (y if t > 0 and t < COLONNES else -0.03), p.y))  # bords enfouis : sinon un trait d'encre dans l'herbe
+			rang.append(Vector3(p.x, hauteur(p.x, p.y) + (-0.03 if t == 0 or t == COLONNES else y * (0.3 if t == 1 or t == COLONNES - 1 else 1.0)), p.y))  # bords enfouis en pente douce : sinon un trait d'encre dans l'herbe
 		rangs.append(rang)
 	for k in rangs.size() - 1:
 		for t in COLONNES:
 			var quad := [rangs[k][t], rangs[k][t + 1], rangs[k + 1][t], rangs[k][t + 1], rangs[k + 1][t + 1], rangs[k + 1][t]]
 			for i in 6:
 				st.set_normal(normale(quad[i].x, quad[i].z))
-				var u := _travers(t + (1 if i in [1, 3, 4] else 0), ruban)
-				st.set_uv2(Vector2((0.5 - u) * ruban, largeur * 0.5))
+				var l := larg[k + 1 if i in [2, 4, 5] else k]
+				var u := _travers(t + (1 if i in [1, 3, 4] else 0), l + 1.6)
+				st.set_uv2(Vector2((0.5 - u) * (l + 1.6), l * 0.5))
 				st.add_vertex(quad[i])
 	c._mesh(g, st.commit(), c.m.terre_ruban, Vector3.ZERO)

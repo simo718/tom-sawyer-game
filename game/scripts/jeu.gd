@@ -25,6 +25,7 @@ extends Node3D
 var _etiquette_fps: Label
 var _hud: Hud
 var _huck: Pnj
+var _cabane: CabaneHuck
 var _pnjs: Array[Pnj] = []
 ## Ce que Tom peut faire en appuyant sur E / ✕ : {type: "pnj"|"palissade", cible}
 var _cible := {}
@@ -141,7 +142,40 @@ func _alleger_habitants() -> void:
 					v.set_surface_override_material(k, avant[2 + k])
 
 
-func _process(_delta: float) -> void:
+## Résolution de l'image 3D réglée toute seule (l'interface reste nette) : jamais sous 30 images/s, même au bout de la rue
+## sur une petite carte graphique. Coupée pendant les essais et les photos, sauf avec --echelle-auto.
+const ECHELLES := [1.0, 0.9, 0.8, 0.7]
+var echelle_auto := true
+var _echelle := 0
+var _temps_echelle := 0.0
+var _images_echelle := 0
+var _calme := 0
+
+func _regler_echelle(delta: float) -> void:
+	if delta > 0.25:
+		return  # chargement ou fenêtre réduite : ne rien en conclure
+	_temps_echelle += delta
+	_images_echelle += 1
+	if _temps_echelle < 1.0:
+		return
+	var i_s := _images_echelle / _temps_echelle
+	_temps_echelle = 0.0
+	_images_echelle = 0
+	_calme = _calme + 1 if i_s > 39.0 else 0
+	var voulu := _echelle
+	if i_s < 31.5:
+		voulu = mini(_echelle + 1, ECHELLES.size() - 1)
+	elif _calme >= 4:
+		voulu = maxi(_echelle - 1, 0)
+	if voulu != _echelle:
+		_echelle = voulu
+		_calme = 0
+		get_viewport().scaling_3d_scale = ECHELLES[_echelle]
+
+
+func _process(delta: float) -> void:
+	if echelle_auto:
+		_regler_echelle(delta)
 	if Engine.get_process_frames() % 15 == 0:
 		_alleger_habitants()
 	_placer_huck()
@@ -274,6 +308,8 @@ func _ajouter_personnages() -> void:
 			v.visibility_range_end = 50.0
 	# Les habitants de la rue principale (habitants_rue.gd) : certains restent devant leur boutique, d'autres se promènent.
 	if not OS.get_cmdline_user_args().has("--sans-habitants"):
+		var pb := QuartierMaisons.POULAILLER + Vector2(2.6, 0.6)
+		add_child(Poules.new(Abords.sol(pb.x, pb.y), 6, _tom))
 		for h in HabitantsRue.liste():
 			var lignes_rue: Array[String] = []
 			lignes_rue.assign(h.lignes)
@@ -313,6 +349,15 @@ func _ajouter_interface() -> void:
 	_quete.name = "QueteHuck"
 	_quete.tom = _tom
 	_quete.huck = _huck
+	_cabane = CabaneHuck.new()
+	_cabane.name = "CabaneHuck"
+	_cabane.tom = _tom
+	_cabane.huck = _huck
+	_cabane.chien = $Chien
+	_cabane.camera = _camera
+	_cabane.cour = _cour
+	add_child(_cabane)
+	_quete.cabane = _cabane
 	_quete.ouvrir_dialogue = _ouvrir_dialogue
 	_quete.add_to_group("touchables")
 	_quete.avancee.connect(_quete_avance)
@@ -413,8 +458,14 @@ func _chercher_cible() -> void:
 			if note < meilleur or (meilleur == note_huck and note < 1.7):
 				meilleur = note
 				_cible = {type = "palissade", cible = i}
+	# Au pied et en haut des marches de la cabane : grimper passe avant parler à Huck, qui suit Tom partout.
+	var marches := _cabane.invite()
+	if not marches.is_empty() and (_cible.is_empty() or _cible.get("cible") == _huck):
+		_cible = {type = "cabane"}
 	if _cible.is_empty():
 		_hud.invite = {}
+	elif _cible.type == "cabane":
+		_hud.invite = marches
 	elif _cible.type == "pnj":
 		var p: Pnj = _cible.cible
 		_hud.invite = {texte = "Parler", position = p.global_position + Vector3(0, p.hauteur_tete + 0.12, 0)}
@@ -428,7 +479,7 @@ func _chercher_cible() -> void:
 func _note_cible(pos: Vector3, portee: float) -> float:
 	var d := (pos - _tom.global_position) * Vector3(1, 0, 1)
 	var dist := d.length()
-	if dist > portee:
+	if dist > portee or absf(pos.y - _tom.global_position.y) > 2.0:  # pas à travers le plancher de la cabane
 		return INF
 	var devant: float = _tom.direction_regard().dot(d / maxf(dist, 0.01))
 	return dist + (1.0 - devant) * 1.5
@@ -460,6 +511,8 @@ func _interagir() -> void:
 		_ouvrir_dialogue(_cible.cible)
 	elif _cible.type == "peche":
 		_peche.ferrer()
+	elif _cible.type == "cabane":
+		_cabane.agir()
 	elif _cour.peindre_section(_cible.cible, 1.9):
 		# Il se place juste devant, du côté où il se trouve, puis donne deux coups de brosse.
 		var c: Vector3 = _cour.sections_a_peindre[_cible.cible].centre
@@ -613,6 +666,8 @@ func _charger_partie() -> void:
 			_tom.global_position = Vector3(p[0], maxf(p[1], Relief.hauteur(p[0], p[2])) + 0.1, p[2])
 			_huck.global_position = _tom.global_position + Vector3(-0.7, 0, 0.6)
 			$Chien.global_position = _tom.global_position + Vector3(0.9, 0, 0.6)
+			_cabane.reprendre()
+			_degager_tom()
 		_camera.lacet = float(d.get("lacet", 0.0))
 		_camera.tangage = float(d.get("tangage", _camera.tangage))
 		_camera.placer_immediatement()
@@ -624,6 +679,23 @@ func _charger_partie() -> void:
 		horloge.autostart = true
 		horloge.timeout.connect(_sauver_partie)
 		add_child(horloge)
+
+
+## Partie enregistrée avant que les bois changent (28/12/2026) : si Tom se retrouve dans un tronc, on le pose sur le sentier.
+func _degager_tom() -> void:
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var forme: CollisionShape3D = _tom.find_children("*", "CollisionShape3D", true, false)[0]
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = forme.shape
+	q.transform = forme.global_transform.translated(Vector3(0, 0.25, 0))
+	q.collision_mask = 1 | 8
+	q.exclude = [_tom.get_rid()]
+	if Rect2(30, -23, 70, 60).has_point(Vector2(_tom.global_position.x, _tom.global_position.z)) and not _cabane.sur_le_plancher(_tom.global_position) \
+			and not get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
+		var s: Vector2 = QuartierBois.SENTIER[3]
+		_tom.global_position = Vector3(s.x, 0.1, s.y)
+		_camera.placer_immediatement()
 
 
 func _nouvelle_partie() -> void:
@@ -756,6 +828,7 @@ func _options_de_test() -> void:
 		var kv := a.trim_prefix("--").split("=", true, 1)
 		args[kv[0]] = kv[1] if kv.size() > 1 else ""
 	_activer_projection(args)
+	echelle_auto = args.is_empty() or args.has("echelle-auto") or (args.size() == 1 and args.has("sans-manette"))
 	# Pas de son pendant les captures d'écran (sauf pour le test du son).
 	if not args.has("sans-son") and (not args.has("capture") or args.has("tester-son")):
 		_ajouter_sons()
@@ -790,7 +863,7 @@ func _options_de_test() -> void:
 	if args.has("carte-ombre"):
 		RenderingServer.directional_shadow_atlas_set_size(int(args["carte-ombre"]), true)
 	if args.has("echelle-3d"):
-		get_viewport().scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
+		get_viewport().scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if args.has("fsr") else Viewport.SCALING_3D_MODE_BILINEAR
 		get_viewport().scaling_3d_scale = float(args["echelle-3d"])
 	if args.has("cacher-mat"):
 		# Mesure : cacher tout ce qui porte un matériau du décor (noms de cour_polly.gd, m.xxx).

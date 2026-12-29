@@ -33,7 +33,7 @@
 - **Saint-Petersburg** : petite ville rurale du Missouri, au bord du Mississippi, dans les années 1840.
 - **Le Mississippi** : bateaux à vapeur, radeaux, pêche au poisson-chat.
 - **L'île Jackson** : le repaire des « pirates ».
-- **La cabane dans l'arbre de Huck**, dans les bois (série ✅, épisode 6).
+- **La cabane dans l'arbre de Huck**, dans les bois (série ✅, épisode 6) : dans une fourche, une grosse branche traverse la pièce, hautes fenêtres à petits carreaux, grande porte à deux traverses, paille et couverture grise, cachée par le feuillage.
 - **Le cimetière** : le meurtre du Dr Robinson.
 - **La maison hantée.**
 - **La grotte McDougal.**
@@ -255,14 +255,14 @@
 - **Le saloon** : « **SALOON & HOTEL** », un grand bâtiment rouge sur deux étages avec une enseigne en arc, une grande véranda verte à balustres et des portes battantes (ép. 10). Muff Potter y traîne.
 - **Le bureau du shérif** : enseigne « SHERIFF OFFICE », porche en bois. À l'intérieur, murs vert olive, râtelier de fusils, avis de recherche, bureau et canapé. La **cellule** a des barreaux, et à l'arrière un **mur de brique avec une fenêtre grillée** donne sur une ruelle avec un tonneau et un cheval attaché : c'est par là qu'on ravitaille Muff (ép. 39).
 - **La rue principale** : maisons à étage, auvents et trottoirs en planches, cheminées de brique, beaucoup de passants.
-- **La maison Thatcher** : maison **verte** à deux niveaux, grandes fenêtres jaunes, véranda, jardin avec une table, des massifs et de la glycine, portail blanc encadré de **piliers de brique avec des fleurs rouges**, haute palissade en bois au fond.
-- **La maison de la veuve Douglas** : un **manoir en brique rouge** de style victorien, toit **mansardé vert** avec balustrade blanche, colonnes, **grille en fer forgé**. Jardin à la française avec buissons taillés et dallage, perron monumental avec des vasques fleuries, un balcon d'où Huck s'échappe la nuit (ép. 49).
+- **La maison Thatcher** (corrigé le 28/12/2026 par l'auditeur, preuves : ép. 3 à 11:24, ép. 5 à 7:35, `jardin-caesar`) : planches **bleu-vert**, boiseries crème, toit brun-violet sombre. À gauche, un étage en débord sur une grande baie à petits carreaux ; la fenêtre du dessus a des volets et des **pots de fleurs jaunes**. À droite, un porche puis une **galerie à arches** avec balustrade, une porte brun-mauve (mur gauche du porche) et une porte jaune (galerie, en retrait). Allée de briques, pelouse dégagée avec un gros arbre, une table et une chaise brunes, haie taillée au carré, portail blanc encadré de **piliers de brique à fleurs rouges**, haute palissade en bois de l'autre côté du chemin.
+- **La maison de la veuve Douglas** : un **manoir en brique rouge** de style victorien, toit **mansardé vert** avec balustrade blanche, colonnes, **grille en fer forgé**. Jardin à la française avec haies au carré, **boules taillées** et grandes dalles irrégulières. **Deux façades** : côté grille, une porte vitrée presque au niveau du sol ; sur l'autre, un grand escalier autour d'une **fontaine murale en niche**, deux vases de terre cuite et un bassin. Une **tour arrondie** porte le balcon courbe d'où Huck s'échappe la nuit (ép. 49).
 - **La vue sur le fleuve** : une colline fleurie avec un grand arbre, d'où Tom et Becky regardent passer les vapeurs.
 
 ### Confirmé par toi ✅
 - **La maison de tante Polly** est **jaune clair**, en planches, sur deux étages. Elle a des **volets rouges**, une **cheminée en brique**, une véranda à colonnes blanches à l'entrée, et elle est entourée d'une **palissade blanche** (`maison-polly-facade-crepuscule.png`, `ep01-1883-…`). L'église se voit au loin depuis le chemin.
   - Ça ne colle pas tout à fait avec d'autres images : la pochette du DVD (maison blanche avec escalier extérieur et porte rose) est une illustration, pas une image de la série, et la vignette de l'ép. 2 montre peut-être un autre pan de la maison ou la maison voisine. **Pour le jeu, la référence est la maison jaune aux volets rouges.**
-- **La maison Thatcher** : vue du chemin, c'est une maison **brune ou ocre** avec deux pignons et une cheminée en brique, au bord d'un chemin de terre qui descend vers le fleuve, derrière une palissade blanche. Le côté jardin paraît **vert** sur les autres captures, à cause de l'ombre et de la végétation. À modéliser comme une seule maison avec un grand jardin.
+- ~~La maison Thatcher est ocre~~ **À reconfirmer avec toi (28/12/2026)** : la maison **ocre** à deux pignons de `maison-thatcher-vue-du-chemin.png` est très probablement celle d'une **voisine**. Les plans rapprochés de la maison de Becky la montrent bleu-vert, avec des arches.
 
 ---
 *Sources : [Wikipédia japonais](https://ja.wikipedia.org/wiki/%E3%83%88%E3%83%A0%E3%83%BB%E3%82%BD%E3%83%BC%E3%83%A4%E3%83%BC%E3%81%AE%E5%86%92%E9%99%BA_(%E3%82%A2%E3%83%8B%E3%83%A1)) · [Wikipédia anglais](https://en.wikipedia.org/wiki/The_Adventures_of_Tom_Sawyer_(1980_TV_series)) · [Nautiljon](https://www.nautiljon.com/animes/tom+sawyer+no+bouken.html)*

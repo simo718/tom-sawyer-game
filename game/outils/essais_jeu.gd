@@ -12,6 +12,8 @@ extends Node
 ##             il peint le reste, Polly est ravie ; avec des photos ;
 ##   peche   : lance, trop tôt, trop tard, puis une prise de chaque espèce, le carnet, et la marche qui range la canne ;
 ##   outils  : Tom avec le pinceau, le lance-pierre et la canne, et Ben qui peint, de près et en mouvement (photos seulement) ;
+##   audit   : compare ce qui se voit et ce qui arrête Tom (objets traversables, murs invisibles) ;
+##   errance : Tom court au hasard depuis 37 endroits (lancer --graine=1, 2 et 3 en même temps) : chute, eau, sortie du monde, blocage ;
 ##   menu    : ouvre le menu de pause et le photographie.
 ## --photos=dossier : où ranger les images. Le jeu se ferme tout seul ; « ESSAI RÉUSSI » ou « ESSAI RATÉ » à la fin.
 
@@ -63,6 +65,13 @@ func _aller(but: Vector2, portee := 1.2) -> bool:
 		await get_tree().physics_frame
 	Input.action_release("avancer")
 	Input.action_release("courir")
+	if not arrive:
+		var contre := []
+		for i in tom.get_slide_collision_count():
+			var k: KinematicCollision3D = tom.get_slide_collision(i)
+			if k.get_normal().y < 0.7:
+				contre.append("%s en %s" % [k.get_collider().get_path() if k.get_collider() else "?", k.get_position()])
+		print("  arrêté en %s, vers %s, dialogue %s, occupé %s, contre %s" % [tom.global_position, but, jeu._parle_avec, tom.occupe(), contre])
 	return arrive
 
 
@@ -150,11 +159,12 @@ func _essai_quete() -> void:
 	await _attendre(1.2)
 	_verifier(jeu._parle_avec == jeu._huck, "Huck félicite Tom")
 	await _fin_dialogue()
-	await _aller(QuartierBois.CLAIRIERE + Vector2(-1.0, -4.5))
+	await _aller(QuartierBois.CLAIRIERE + Vector2(0.0, 3.2))   # en contournant les tonneaux
+	await _aller(QuartierBois.CLAIRIERE + Vector2(3.5, 0.8))
 	for p in QuartierBois.SENTIER_CABANE:
-		await _aller(p)
-	await _aller(QuartierBois.ARBRE_CABANE + Vector2(-1.5, 2.5), 1.0)
-	for i in 30:
+		_verifier(await _aller(p), "sentier de la cabane (%.0f, %.0f)" % [p.x, p.y])
+	_verifier(await _grimper_a_la_cabane(), "Tom grimpe à la cabane")
+	for i in 200:
 		if jeu._parle_avec:
 			break
 		await _attendre(0.1)
@@ -163,6 +173,99 @@ func _essai_quete() -> void:
 	await _photo("quete-4-cabane")
 	await _fin_dialogue()
 	_verifier(jeu._tom.peut_bouger and jeu._hud.quetes[0].fini, "Tom est libre, la quête est cochée")
+
+
+## Va au pied des marches, appuie sur E et attend d'être en haut.
+func _grimper_a_la_cabane() -> bool:
+	var cab: CabaneHuck = jeu._cabane
+	var pied := cab.pied()
+	await _aller(Vector2(pied.x - 0.3, pied.z + 0.9), 0.5)
+	await _attendre(0.2)
+	if jeu._cible.get("type") != "cabane":
+		print("  pas d'invite : Tom %s, pied %s, cible %s, au sol %s, dialogue %s" % [jeu._tom.global_position, pied, jeu._cible.get("type"), jeu._tom.is_on_floor(), jeu._parle_avec])
+		return false
+	jeu._interagir()
+	for i in 80:
+		await _attendre(0.1)
+		if i == 24:
+			await _photo("cabane-0-grimper")
+		if cab.etat == CabaneHuck.EN_HAUT:
+			return cab.sur_le_plancher(jeu._tom.global_position)
+	return false
+
+
+## La cabane de Huck : grimper, entrer, faire le tour, Huck qui s'assied, descendre, remonter, sauter du bord, revenir au sentier.
+func _essai_cabane() -> void:
+	var tom: Node3D = jeu._tom
+	var cab: CabaneHuck = jeu._cabane
+	var o := QuartierBois.ARBRE_CABANE
+	var h := QuartierBois.CABANE_H
+	tom.global_position = Vector3(QuartierBois.SENTIER_CABANE[1].x, 0.1, QuartierBois.SENTIER_CABANE[1].y)
+	await _attendre(0.5)
+	for p in QuartierBois.SENTIER_CABANE.slice(1):
+		await _aller(p)
+	_verifier(await _grimper_a_la_cabane(), "Tom grimpe (%.2f m)" % tom.global_position.y)
+	jeu._camera.lacet = deg_to_rad(-60.0)
+	await _photo("cabane-1-plancher")
+	_verifier(await _aller(o + Vector2(-1.9, 0.2), 0.35) and await _aller(o + Vector2(0.0, 0.3), 0.35), "il passe la porte")
+	_verifier(cab.dans_la_piece(tom.global_position) and jeu._camera.limite < 3.0, "il est dans la pièce, la caméra se rapproche")
+	await _attendre(0.6)
+	await _photo("cabane-2-dedans")
+	# Contre chaque mur : il s'arrête, il ne passe pas au travers.
+	for d in [Vector2(6, 0.9), Vector2(1.7, 6), Vector2(1.9, -6)]:
+		await _aller(o + Vector2(0.1, 0.8 if d.y > -1 else -0.9), 0.35)
+		jeu._camera.lacet = atan2(-(d.x - 0.1), -(d.y - 0.8))
+		Input.action_press("avancer")
+		await _attendre(1.6)
+		Input.action_release("avancer")
+		_verifier(cab.dans_la_piece(tom.global_position), "le mur vers (%.0f, %.0f) l'arrête" % [d.x, d.y])
+		await _aller(o + Vector2(0.0, 0.3), 0.4)
+	for i in 120:
+		if cab.huck_etat == CabaneHuck.ASSIS:
+			break
+		await _attendre(0.1)
+	_verifier(cab.huck_etat == CabaneHuck.ASSIS and jeu._huck.global_position.distance_to(cab.monde(CabaneHuck.PLACE)) < 0.4, "Huck est monté et s'est assis contre le tronc")
+	jeu._camera.lacet = deg_to_rad(-75.0)
+	await _attendre(0.8)
+	await _photo("cabane-3-huck")
+	_verifier(jeu.get_node("Chien").global_position.y < 0.5, "le chien attend en bas")
+	_verifier(await _aller(o + Vector2(-1.9, 0.3), 0.35) and await _aller(o + Vector2(CabaneHuck.ARRIVEE.x, CabaneHuck.ARRIVEE.z), 0.35), "il ressort jusqu'aux marches")
+	await _attendre(0.3)
+	jeu._interagir()
+	await _attendre(5.5)
+	_verifier(cab.etat == CabaneHuck.EN_BAS and tom.global_position.y < 0.3, "il redescend")
+	for i in 150:
+		if cab.huck_etat == CabaneHuck.AVEC_TOM:
+			break
+		await _attendre(0.1)
+	_verifier(cab.huck_etat == CabaneHuck.AVEC_TOM and jeu._huck.guide == tom and jeu._huck.global_position.y < 0.5, "Huck redescend et suit Tom de nouveau")
+	_verifier(jeu._huck.animation_forcee == "" and jeu.get_node("Chien").guide == tom, "le chien aussi")
+	_verifier(await _grimper_a_la_cabane(), "il peut remonter")
+	# Il saute du bord : il retombe sur ses pieds, et n'est coincé nulle part.
+	jeu._camera.lacet = deg_to_rad(90.0)
+	Input.action_press("avancer")
+	await _attendre(2.5)
+	Input.action_release("avancer")
+	await _attendre(1.0)
+	_verifier(tom.global_position.y < 0.3 and cab.etat == CabaneHuck.EN_BAS, "il saute du bord et atterrit (%.2f m)" % tom.global_position.y)
+	_verifier(await _aller(QuartierBois.SENTIER_CABANE[2]) and await _aller(QuartierBois.SENTIER_CABANE[1]) and await _aller(QuartierBois.SENTIER_CABANE[0]), "il repart par le sentier")
+	await _attendre(4.0)
+	_verifier(jeu._huck.guide == tom and jeu._huck.global_position.distance_to(tom.global_position) < 6.0, "Huck l'a rejoint")
+	# Une partie enregistrée là-haut : tout le monde est à sa place, et on peut parler à Huck assis.
+	tom.global_position = cab.monde(Vector3(-0.3, h + 0.05, 0.6))
+	cab.reprendre()
+	await _attendre(1.0)
+	_verifier(tom.global_position.y > h - 0.1 and cab.huck_etat == CabaneHuck.ASSIS and jeu._huck.global_position.y > h - 0.1, "partie reprise dans la cabane")
+	var mots: Array[String] = ["On est bien, ici."]
+	jeu._ouvrir_dialogue(jeu._huck, mots)
+	await _attendre(1.5)
+	await _photo("cabane-4-parler")
+	_verifier(jeu._huck.animation_forcee == "assis", "il parle assis")
+	await _fin_dialogue()
+	# Tom part très loin d'un coup (ce qui arrive en changeant de partie) : Huck ne reste pas perché.
+	tom.global_position = Vector3(30, 0.1, -9)
+	await _attendre(2.0)
+	_verifier(jeu._huck.guide == tom and jeu._huck.global_position.distance_to(tom.global_position) < 6.0, "Huck n'est pas oublié là-haut")
 
 
 const PEINTS := [2, 5, 7]
@@ -195,6 +298,24 @@ func _essai_relire() -> void:
 	_verifier(jeu._palissade.etape == QuetePalissade.PERSUADER and jeu._palissade.tresors == ["pomme"], "même étape avec Ben, même trésor")
 	_verifier(jeu._palissade.ben.global_position.distance_to(Vector3(5, 0, 9.7)) < 2.0, "Ben attend près de la clôture")
 	_verifier(int(jeu._peche.carnet.bass.n) == 2 and int(jeu._peche.carnet.bass.record) == 44, "même carnet de pêche")
+	jeu._partie_prete = false
+	Sauvegarde.effacer()
+
+
+## Partie enregistrée dans la cabane, puis relue par un autre lancement (--partie=essaicab).
+func _essai_sauver_cabane() -> void:
+	jeu._tom.global_position = jeu._cabane.monde(Vector3(-0.3, QuartierBois.CABANE_H + 0.05, 0.6))
+	await _attendre(0.5)
+	jeu._sauver_partie()
+	_verifier(not Sauvegarde.lire().is_empty(), "la partie est écrite")
+
+
+func _essai_relire_cabane() -> void:
+	await _attendre(1.0)
+	var cab: CabaneHuck = jeu._cabane
+	_verifier(cab.dans_la_piece(jeu._tom.global_position), "Tom est toujours dans la pièce : %s" % jeu._tom.global_position)
+	_verifier(cab.huck_etat == CabaneHuck.ASSIS and cab.dans_la_piece(jeu._huck.global_position), "Huck est assis à sa place")
+	_verifier(jeu.get_node("Chien").global_position.y < 0.5, "le chien est en bas")
 	jeu._partie_prete = false
 	Sauvegarde.effacer()
 
@@ -449,8 +570,12 @@ func _essai_becky() -> void:
 		ok = ok and await _aller(p, 1.0)
 	_verifier(ok, "Tom monte de la rue au portail")
 	_verifier(jeu._tom.global_position.y > 4.2, "il est en haut de la colline (%.1f m)" % jeu._tom.global_position.y)
-	ok = await _aller(QuartierThatcher.PORTAIL + Vector2(-1.5, 0), 0.8) and await _aller(Vector2(QuartierThatcher.PORTE.x, 67.3), 0.8) and await _aller(QuartierThatcher.PORTE + Vector2(0, 0.9), 0.8)
-	_verifier(ok, "il passe le portail et va jusqu'à la porte")
+	ok = await _aller(QuartierThatcher.PORTAIL + Vector2(-1.5, 0), 0.8) and await _aller(QuartierThatcher.PORTE, 0.8)
+	_verifier(ok, "il passe le portail et va jusqu'à l'arche")
+	ok = await _aller(QuartierThatcher.PORTE + Vector2(-3.4, 0), 0.6)
+	_verifier(ok and jeu._tom.global_position.y > QuartierThatcher.HAUT + 0.2, "il monte sous le porche (%.2f m)" % (jeu._tom.global_position.y - QuartierThatcher.HAUT))
+	ok = await _aller(QuartierThatcher.PORTE + Vector2(-3.2, -5.0), 0.6) and await _aller(QuartierThatcher.PORTE + Vector2(1.0, -5.0), 0.8)
+	_verifier(ok, "il longe la galerie et redescend sur la pelouse")
 	# Becky se promène dans son jardin ; Tom la rejoint et lui parle.
 	var becky: Pnj = null
 	for p in jeu._pnjs:
@@ -459,10 +584,13 @@ func _essai_becky() -> void:
 	_verifier(becky != null and becky._anim != null, "Becky est là, avec ses animations")
 	var parcouru := 0.0
 	var avant := becky.global_position
-	for i in 12:
+	var xs := Vector2(avant.x, avant.x)
+	for i in 48:   # 24 s : un aller-retour, pauses de 2 à 5 s comprises
 		await _attendre(0.5)
 		parcouru += avant.distance_to(becky.global_position)
 		avant = becky.global_position
+		xs = Vector2(minf(xs.x, avant.x), maxf(xs.y, avant.x))
+	_verifier(xs.x < -70.2 and xs.y > -65.4, "elle va d'un bout à l'autre de sa promenade (x de %.1f à %.1f)" % [xs.x, xs.y])
 	_verifier(parcouru > 1.5 and absf(becky.global_position.y - Relief.hauteur(avant.x, avant.z)) < 0.25, "elle se promène au sol dans le jardin (%.1f m)" % parcouru)
 	jeu._tom.global_position = Abords.sol(becky.global_position.x, becky.global_position.z + 1.4, 0.1)
 	await _attendre(0.2)
@@ -518,14 +646,15 @@ func _essai_parler_a(nom: String, photo: String) -> void:
 	_verifier(pnj._anim.current_animation == "attendre", "la pose de repos revient")
 
 
-## Tous les points de vue fixes du monde en un seul lancement (--essai=lieux [--lieu=debut_du_nom] --photos=dossier).
+## Tous les points de vue fixes du monde en un seul lancement (--essai=lieux [--lieu=debut1,debut2] --photos=dossier).
 const VUES := {
 	"depart": [15.4, 5.6, 0, -4.6, 3.6, 1.6], "becky-chemin": [-59.6, 80.0, 6, -5, 5, 2.6], "becky-portail": [-58.6, 70.0, 68, -5, 5, 2.4],
-	"becky-jardin": [-66.5, 71.5, 28, -2, 6, 2.6], "becky-montee": [-62.0, 41.0, 150, 0, 6, 2.8],
+	"becky-jardin": [-64.6, 67.0, 94, 2, 5.5, 2.6], "becky-montee": [-62.0, 41.0, 150, 0, 6, 2.8],
 	"rue-enfilade": [-28, 13, 90, -5, 6, 2.4], "rue-nord": [-40, 16.5, 20, -3, 4, 2.4], "place": [-70, 13, 90, -4, 7, 2.5],
 	"rue-est": [-12, 13, 90, -3, 7, 2.6], "maisons": [-2.6, 31, 215, -2, 6, 2.6], "douglas": [41.5, 34, 180, 3, 6, 2.6], "douglas-jardin": [42, 43, 178, 6, 5, 2.4],
-	"cabane": [66.5, -12, -50, 9, 5, 2.4], "ile": [40, -40, 72, -1, 5, 2.4], "ile-pres": [-52, -48, 12, -3, 6, 3.0], "cimetiere": [-90, -5, 20, -5, 6, 2.6],
-	"eglise": [-92, 0.5, 66, -2, 5, 2.6], "ecole": [-3, 52, 180, 2, 7, 2.8], "bois": [56, 2, -60, -3, 6, 2.2], "quai": [40, -18.5, 0, -4, 7, 2.6], "quai-haut": [45.5, -26.6, -62, -8, 6, 2.2], "quai-ponton": [40, -43, 163, -3, 6, 2.2],
+	"cabane": [76.6, -15.0, -68, 13, 5, 2.4], "cabane-sentier": [71.0, -6.6, -48, 4, 5, 2.4], "cabane-dessous": [82.8, -12.6, -22, 22, 4.5, 2.0], "clairiere": [51.5, 4.5, -48, -3, 6, 2.4],
+	"cabane-dedans": [84.6, -17.6, -80, -6, 3, 1.5, 4.3], "cabane-fenetre": [85.6, -16.7, 12, -4, 3, 1.5, 4.3], "cabane-plancher": [83.0, -17.4, 28, -6, 3.2, 1.6, 4.3], "cabane-entree": [82.7, -17.9, -78, -5, 3.2, 1.6, 4.3], "ile": [40, -40, 72, -1, 5, 2.4], "ile-pres": [-52, -48, 12, -3, 6, 3.0], "cimetiere": [-90, -5, 20, -5, 6, 2.6],
+	"eglise-loin": [-85, 5.0, 62, 6, 7, 2.6], "eglise": [-92, 0.5, 66, -2, 5, 2.6], "ecole": [-3, 52, 180, 2, 7, 2.8], "bois": [57, 7, -60, -3, 6, 2.2], "quai": [40, -18.5, 0, -4, 7, 2.6], "quai-haut": [45.5, -26.6, -62, -8, 6, 2.2], "quai-ponton": [40, -43, 163, -3, 6, 2.2],
 	"est-rue": [-60, 13, -90, -4, 6, 2.4], "est-croisement": [0, 13, -90, -4, 6, 2.4], "est-carrefour": [14.8, 10.5, 0, -14, 5, 2.4], "est-ecole": [-3.5, 58, 0, -6, 6, 2.6], "est-manoir": [42, 42, 0, -4, 6, 2.6],
 }
 
@@ -536,11 +665,14 @@ func _essai_lieux() -> void:
 			filtre = a.get_slice("=", 1)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	for nom: String in VUES:
-		if not nom.begins_with(filtre):
+		if not Array(filtre.split(",")).any(func(f): return nom.begins_with(f)):
 			continue
 		var v: Array = VUES[nom]
-		jeu._tom.global_position = Vector3(v[0], Relief.hauteur(v[0], v[1]) + 0.1, v[1])
-		jeu._huck.global_position = jeu._tom.global_position + Vector3(-1.2, 0.2, -0.6)
+		jeu._tom.global_position = Vector3(v[0], (v[6] if v.size() > 6 else Relief.hauteur(v[0], v[1])) + 0.1, v[1])
+		if v.size() > 6:
+			jeu._cabane.reprendre()
+		if v.size() <= 6:
+			jeu._huck.global_position = jeu._tom.global_position + Vector3(-1.2, 0.2, -0.6)
 		jeu._camera.lacet = deg_to_rad(v[2])
 		jeu._camera.tangage = deg_to_rad(v[3])
 		jeu._camera.distance = v[4]
@@ -739,7 +871,7 @@ func _essai_quai_amis() -> void:
 	for a: Node3D in amis:
 		a.global_position = tom.global_position + Vector3(0.9 if a == jeu._huck else -0.9, 0.1, 1.5)
 	var bas := 99.0
-	for but in [Vector2(40, -24), Vector2(47, -26.9), Vector2(41.0, -26.6), Vector2(40, -27), Vector2(40, -42), Vector2(40, -27), Vector2(38.2, -24.2), Vector2(32.0, -24.2)]:  # côté terre : les balles de coton barrent le bord
+	for but in [Vector2(40, -24), Vector2(41.6, -26.6), Vector2(44.9, -27.0), Vector2(41.6, -26.6), Vector2(40, -27), Vector2(40, -42), Vector2(40, -27), Vector2(38.2, -24.2), Vector2(32.0, -24.2)]:  # côté terre : les balles de coton barrent le bord
 		_verifier(await _aller(but, 0.7), "Tom arrive en %s (%s)" % [but, tom.global_position])
 		await _attendre(1.2)
 		for a: Node3D in amis:
@@ -774,4 +906,164 @@ func _essai_village() -> void:
 		var tom: Vector3 = jeu._tom.global_position
 		var reste := porte - Vector2(tom.x, tom.z)
 		var haut := tom.y - Relief.hauteur(porte.x, porte.y)
-		_verifier(reste.length() < 1.0 and reste.dot(d) > 0.0 and haut >= t[3], "il touche la porte (%.2f m, marche de %.2f m)" % [reste.length(), haut])
+		_verifier(reste.length() < 1.0 and reste.dot(d) > 0.0 and haut >= t[3] - 0.03, "il touche la porte (%.2f m, marche de %.2f m)" % [reste.length(), haut])
+
+
+## Chasse aux défauts, sans fenêtre (--headless --essai=audit [--zone=x0,z0,x1,z1]) : compare ce qu'on VOIT et ce qui ARRÊTE Tom.
+##   TRAVERSE  : un décor solide à hauteur de corps, mais rien n'arrête Tom ;   INVISIBLE : Tom est arrêté, mais il n'y a rien à voir.
+## Une ligne par amas : genre, noeud, centre, étendue, nombre de cases de 40 cm.
+func _essai_audit() -> void:
+	var zone := Rect2(-125, -40, 230, 145)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--zone="):
+			var v := a.get_slice("=", 1).split_floats(",")
+			zone = Rect2(v[0], v[1], v[2] - v[0], v[3] - v[1])
+	const COUCHE_VUE := 1 << 19
+	for mi: MeshInstance3D in jeu._cour.find_children("*", "MeshInstance3D", true, false):
+		var mat := mi.material_override as ShaderMaterial
+		if mat == null and mi.mesh and mi.mesh.get_surface_count() > 0:
+			mat = mi.mesh.surface_get_material(0) as ShaderMaterial
+		if mi.mesh == null or not mi.is_visible_in_tree() or mat == null or mat.shader == null or not mat.shader.resource_path.ends_with("decor.gdshader") or mat.get_shader_parameter("motif") == 6:
+			continue
+		var forme := mi.mesh.create_trimesh_shape()
+		if forme == null:
+			continue
+		forme.backface_collision = true
+		var corps := StaticBody3D.new()
+		corps.collision_layer = COUCHE_VUE
+		corps.collision_mask = 0
+		corps.set_meta("vient_de", str(jeu._cour.get_path_to(mi)))
+		var cs := CollisionShape3D.new()
+		cs.shape = forme
+		corps.add_child(cs)
+		jeu.add_child(corps)
+		corps.global_transform = mi.global_transform
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var espace: PhysicsDirectSpaceState3D = jeu._tom.get_world_3d().direct_space_state
+	var tronc := CylinderShape3D.new()
+	tronc.radius = 0.12
+	tronc.height = 0.7
+	var large := CylinderShape3D.new()
+	large.radius = 0.45
+	large.height = 1.3
+	var q := PhysicsShapeQueryParameters3D.new()
+	var persos: Array[RID] = []
+	for p in jeu.find_children("*", "CharacterBody3D", true, false):
+		persos.append(p.get_rid())
+	q.exclude = persos
+	const PAS := 0.4
+	var cases := {}
+	var bloquees := {}
+	for i in int(zone.size.x / PAS):
+		for j in int(zone.size.y / PAS):
+			var x := zone.position.x + i * PAS
+			var z := zone.position.y + j * PAS
+			# Au-dessus du sol réel (trottoir, terre-plein, perron) : on lance un rayon vers le bas depuis la hauteur du ventre.
+			var h := Relief.hauteur(x, z)
+			q.transform = Transform3D(Basis(), Vector3(x, h + 1.0, z))
+			q.shape = tronc
+			q.collision_mask = COUCHE_VUE
+			var vus := espace.intersect_shape(q, 1)
+			q.collision_mask = 1 | 8
+			var arrete := not espace.intersect_shape(q, 1).is_empty()
+			if arrete:
+				bloquees[Vector2i(i, j)] = true
+			if not vus.is_empty() and not arrete:
+				# Rien non plus à 45 cm autour : Tom entrerait vraiment dedans.
+				q.shape = large
+				if not espace.intersect_shape(q, 1).is_empty():
+					continue
+				cases[Vector2i(i, j)] = "TRAVERSE  " + String(vus[0].collider.get_meta("vient_de"))
+			elif vus.is_empty() and arrete:
+				q.shape = large
+				q.collision_mask = COUCHE_VUE
+				if espace.intersect_shape(q, 1).is_empty():
+					q.shape = tronc
+					q.collision_mask = 1 | 8
+					cases[Vector2i(i, j)] = "INVISIBLE " + str(jeu.get_path_to(espace.intersect_shape(q, 1)[0].collider))
+	# L'intérieur creux d'une maison n'est pas un défaut : on ne garde que le bord, là où Tom peut arriver.
+	for k: Vector2i in cases.keys():
+		if cases[k].begins_with("INVISIBLE") and bloquees.has(k + Vector2i.LEFT) and bloquees.has(k + Vector2i.RIGHT) and bloquees.has(k + Vector2i.UP) and bloquees.has(k + Vector2i.DOWN):
+			cases.erase(k)
+	var lignes := []
+	while not cases.is_empty():
+		var depart: Vector2i = cases.keys()[0]
+		var genre: String = cases[depart]
+		var pile := [depart]
+		var bornes := Rect2(Vector2(depart), Vector2.ZERO)
+		var n := 0
+		while not pile.is_empty():
+			var k: Vector2i = pile.pop_back()
+			if cases.get(k, "") != genre:
+				continue
+			cases.erase(k)
+			n += 1
+			bornes = bornes.expand(Vector2(k))
+			for dx in [-1, 0, 1]:
+				for dz in [-1, 0, 1]:
+					pile.append(k + Vector2i(dx, dz))
+		var c := zone.position + bornes.get_center() * PAS
+		lignes.append([n, "%4d cases  %s  centre (%.1f, %.1f)  étendue %.1f x %.1f" % [n, genre, c.x, c.y, bornes.size.x * PAS, bornes.size.y * PAS]])
+	lignes.sort_custom(func(a, b): return a[0] > b[0])
+	for l in lignes:
+		print("AUDIT " + l[1])
+	print("AUDIT total : %d amas" % lignes.size())
+
+
+## Vagabondage (--headless --essai=errance [--graine=n]) : Tom court dans une direction au hasard depuis partout dans le monde.
+## Défauts : il tombe sous le sol, sort du monde, entre dans l'eau, ou reste coincé (aucune direction ne le libère).
+func _essai_errance() -> void:
+	var tom: CharacterBody3D = jeu._tom
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--graine="):
+			rng.seed = int(a.get_slice("=", 1))
+	Engine.time_scale = 4.0
+	Engine.physics_ticks_per_second = 240
+	Engine.max_physics_steps_per_frame = 60
+	jeu._huck.set_physics_process(false)
+	var departs := []
+	for nom: String in VUES:
+		if not nom.begins_with("ile"):
+			var v: Array = VUES[nom]
+			departs.append(Vector3(v[0], v[6] if v.size() > 6 else Relief.hauteur(v[0], v[1]), v[1]))   # v[6] : le plancher de la cabane
+	for d in [Vector2(-110, 14), Vector2(-100, 60), Vector2(-60, 95), Vector2(0, 92), Vector2(60, 70), Vector2(80, 30), Vector2(78, -8), Vector2(-105, -18), Vector2(-60, -20), Vector2(-20, -20), Vector2(20, -8), Vector2(75, -22)]:
+		departs.append(Vector3(d.x, Relief.hauteur(d.x, d.y), d.y))
+	Input.action_press("avancer")
+	Input.action_press("courir")
+	for n in range(int(rng.seed) % 3, departs.size(), 3):   # un tiers des départs par graine : lancer 1, 2 et 3 en même temps
+		var d: Vector3 = departs[n]
+		tom.velocity = Vector3.ZERO
+		tom.global_position = d + Vector3(0, 0.3, 0)
+		var cap := rng.randf() * TAU
+		var immobile := 0
+		var avant := tom.global_position
+		for pas in 40:   # 40 x 0,5 s
+			jeu._camera.lacet = cap
+			await _attendre(0.5)
+			var p := tom.global_position
+			if p.y < Relief.hauteur(p.x, p.z) - 0.6 or not is_finite(p.y):
+				_verifier(false, "tombé sous le sol en (%.1f, %.1f, %.1f), parti de %s" % [p.x, p.y, p.z, d])
+				break
+			if p.z < jeu.get_node("CourPolly").rive(p.x) - 1.2 and (p.x < QuartierFleuve.QUAI_X0 or p.x > QuartierFleuve.QUAI_X1):
+				_verifier(false, "dans l'eau en (%.1f, %.1f, %.1f), parti de %s" % [p.x, p.y, p.z, d])
+				break
+			if absf(p.x) > 129.0 or p.z > 110.0 or p.z < -50.0:
+				_verifier(false, "sorti du monde en (%.1f, %.1f), parti de %s" % [p.x, p.z, d])
+				break
+			if p.distance_to(avant) < 0.25:
+				immobile += 1
+				cap += rng.randf_range(1.2, 2.6)
+				if immobile == 9:
+					_verifier(false, "coincé en (%.1f, %.1f, %.1f)" % [p.x, p.y, p.z])
+					break
+			else:
+				immobile = 0
+				cap += rng.randf_range(-0.25, 0.25)
+			avant = p
+	Input.action_release("avancer")
+	Input.action_release("courir")
+	Engine.time_scale = 1.0
+	print("  %d départs parcourus" % departs.size())

@@ -10,6 +10,10 @@ extends Node3D
 ## 3,95 m : Tom aussi loin de la caméra que sur l'image de gameplay.
 @export var distance := 3.6
 @export var hauteur_visee := 1.6
+## Distance à ne pas dépasser ici (la petite pièce de la cabane de Huck).
+var limite := INF
+## Direction vers laquelle la caméra se tourne doucement toute seule (NAN : aucune) : la montée à la cabane, Huck assis.
+var cap_voulu := NAN
 @export var sensibilite_souris := 0.0035
 @export var vitesse_manette := 2.5
 
@@ -57,7 +61,9 @@ func _process(delta: float) -> void:
 	lacet -= stick.x * vitesse_manette * delta
 	tangage -= stick.y * vitesse_manette * delta
 	tangage = clampf(tangage, -1.1, 0.35)
-	if interlocuteur:
+	if is_finite(cap_voulu):
+		lacet += wrapf(cap_voulu - lacet, -PI, PI) * (1.0 - exp(-3.0 * delta))
+	elif interlocuteur:
 		# Vu dans l'axe, Tom cache celui qui lui parle : la caméra glisse sur le côté jusqu'à les voir tous les deux.
 		var vers := interlocuteur.global_position - _cible.global_position
 		var ecart := wrapf(atan2(-vers.x, -vers.z) - lacet, -PI, PI)
@@ -70,4 +76,4 @@ func _process(delta: float) -> void:
 	if interlocuteur and interlocuteur.global_position.distance_to(_cible.global_position) < 6.0:
 		but = _cible.global_position.lerp(interlocuteur.global_position, 0.5) + Vector3.UP * (hauteur_visee - 0.45)
 	global_position = global_position.lerp(but, 1.0 - exp((-4.0 if interlocuteur else -10.0) * delta))
-	_bras.spring_length = lerpf(_bras.spring_length, distance, 1.0 - exp(-8.0 * delta))
+	_bras.spring_length = lerpf(_bras.spring_length, minf(distance, limite), 1.0 - exp(-8.0 * delta))

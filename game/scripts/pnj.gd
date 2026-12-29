@@ -21,6 +21,8 @@ var hauteur_tete := 1.6
 var animation_forcee := ""
 ## Vrai pendant un dialogue avec Tom (il joue « parler » s'il a des animations).
 var en_dialogue := false
+## Vrai quand un trajet guidé le déplace (marches de la cabane, cabane_huck.gd).
+var en_trajet := false
 
 var _pieces := {}
 var _tenue := {}
@@ -112,11 +114,16 @@ func arreter() -> void:
 
 ## Se tourner vers un point (par exemple quand Tom lui parle).
 func regarder(point: Vector3) -> void:
+	if animation_forcee == "assis":
+		return  # il tourne la tête, pas tout le corps
 	var d := point - global_position
 	_regard_cible = atan2(-d.x, -d.z)
 
 
 func _physics_process(delta: float) -> void:
+	if en_trajet:
+		ModelePersonnage.placer_ombre(self, _ombre)
+		return
 	# Coincé (arbre, palissade) ou semé : il réapparaît derrière son guide plutôt que de rester bloqué au loin.
 	if guide:
 		var loin := global_position.distance_to(guide.global_position)
@@ -173,7 +180,7 @@ func _physics_process(delta: float) -> void:
 	elif not is_nan(_regard_cible):
 		var angle := _regard_cible
 		var cam := get_viewport().get_camera_3d()
-		if en_dialogue and cam:
+		if en_dialogue and cam and animation_forcee != "assis":
 			# Comme au théâtre : il s'ouvre un peu vers la caméra, pour qu'on voie son visage.
 			var c := cam.global_position - global_position
 			angle += clampf(wrapf(atan2(-c.x, -c.z) - angle, -PI, PI), -0.6, 0.6)

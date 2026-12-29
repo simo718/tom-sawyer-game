@@ -155,9 +155,13 @@ func _separer_traits() -> void:
 
 func _limiter_vegetation() -> void:
 	# Petits bois des fenêtres, balustres, lames de volets : moins d'un pixel à 50 m. Clôtures des jardins : 80 m.
+	var petites := [m.feuilles_bas, m.fleur_rouge, m.fleur_jaune, m.fleur_rose, m.fleur_blanche, m.fleur_bleue, m.mousse_espagnole, m.terre_potager]
 	for g: GeometryInstance3D in find_children("*", "GeometryInstance3D", true, false):
 		if g.material_override != null and g.material_override.has_meta("piece_fine"):
 			g.visibility_range_end = 50.0
+			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		elif g.material_override in petites:   # massifs, plantes grimpantes, pots, mousse des chênes
+			g.visibility_range_end = 48.0
 			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		elif g.material_override != null and g.material_override.has_meta("sans_ombre"):
 			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -194,7 +198,7 @@ func _sans_ombre_projetee() -> void:
 				g.visible = false
 		elif mat == m.tronc and g.get_parent().position in ARBRES_SANS_OMBRE:
 			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		elif mat == m.coeur_arbre or (mat is ShaderMaterial and mat.shader == SHADER_FEUILLAGE):
+		elif mat == m.coeur_arbre or mat == m.coeur_soleil or (mat is ShaderMaterial and mat.shader == SHADER_FEUILLAGE):
 			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
@@ -247,6 +251,14 @@ func _preparer_materiaux() -> void:
 		force_motif = 0.62, peinture = TEX_PIERRE, force_peinture = 0.45, echelle_peinture = 1.2,
 		couleur_reflet = Color(0.62, 0.48, 0.33), force_reflet = 0.08, douceur = 0.02,
 		teinte_ombre = Color(0.62, 0.57, 0.60), assombrir_pied = 0.18, ligne = 0.032})
+	# Bois, église, école : écorce plus chaude, avec de larges plaques de soleil.
+	m.tronc_soleil = Materiaux.decor(Color(0.57, 0.45, 0.32), {force_pinceau = 0.14, taille_pinceau = 0.35, motif = 3, matiere = TEX_ECORCE,
+		force_motif = 0.62, peinture = TEX_PIERRE, force_peinture = 0.45, echelle_peinture = 1.2, couleur_reflet = Color(0.80, 0.64, 0.42), force_reflet = 0.30, douceur = 0.02,
+		teinte_ombre = Color(0.62, 0.57, 0.58), assombrir_pied = 0.15, ligne = 0.032})
+	# Les bois de Huck : écorce gris-violet des planches de l'épisode 6.
+	m.tronc_bois = Materiaux.decor(Color(0.61, 0.54, 0.48), {force_pinceau = 0.14, taille_pinceau = 0.35, motif = 3, matiere = TEX_ECORCE,
+		force_motif = 0.62, peinture = TEX_PIERRE, force_peinture = 0.45, echelle_peinture = 1.2, couleur_reflet = Color(0.80, 0.72, 0.60), force_reflet = 0.30, douceur = 0.02,
+		teinte_ombre = Color(0.68, 0.63, 0.69), assombrir_pied = 0.15, ligne = 0.032})
 	# Le chemin du fleuve : même terre, mais l'herbe en grignote les bords.
 	m.terre_chemin = Materiaux.decor(C_TERRE, {ligne = 0.0, force_pinceau = 0.05, taille_pinceau = 0.6, force_taches = 0.06,
 		teinte_ombre = Color(0.56, 0.56, 0.64), peinture = TEX_TERRE, force_peinture = 0.45, echelle_peinture = 3.5,
@@ -264,6 +276,7 @@ func _preparer_materiaux() -> void:
 	# La clôture à repeindre est toujours à l'ombre, côté rue : vieux bois gris-beige (série), pas lavande.
 	m.bois_cloture = Materiaux.decor(Color(0.76, 0.73, 0.64), {motif = 2, pas_motif = 0.055, force_motif = 0.6, force_pinceau = 0.30, taille_pinceau = 0.5,
 		teinte_ombre = Color(0.86, 0.84, 0.82)})
+	m.tige_verte = Materiaux.decor(Color(0.40, 0.55, 0.25), {ligne = 0.0})
 	m.terre_potager = Materiaux.decor(Color(0.47, 0.34, 0.27), {ligne = 0.0, force_pinceau = 0.14, taille_pinceau = 0.4, force_taches = 0.2})
 	m.plant = Materiaux.decor(Color(0.36, 0.60, 0.28), {relief = 0.4, frequence_relief = 4.0, couleur_reflet = C_REFLET_FEUILLE,
 		force_reflet = 0.5, ombre_irreguliere = 0.5, ligne = 0.01})
@@ -278,6 +291,9 @@ func _preparer_materiaux() -> void:
 		couleur_reflet = Color(0.64, 0.75, 0.33)})
 	# Ombre des feuillages (vraies ombres) : invisible, seulement projetée.
 	m.ombre_feuillage = Materiaux.decor(Color.BLACK, {ligne = 0.0})
+	# Bois, rue, quai : feuillage plus ensoleillé. La cour de Polly garde ses verts.
+	m.feuilles_soleil = _mat_feuillage(0, {couleur_lumiere = Color(0.49, 0.64, 0.26), couleur_ombre = Color(0.20, 0.37, 0.17),
+		couleur_reflet = Color(0.76, 0.79, 0.36)})
 	m.feuilles_buisson = _mat_feuillage(0, {couleur_lumiere = Color(0.38, 0.56, 0.23),
 		couleur_ombre = Color(0.17, 0.32, 0.16), couleur_reflet = Color(0.56, 0.69, 0.30), rangee_feuilles = 1})
 	m.herbe_haute = _mat_feuillage(1, {couleur_lumiere = Color(0.52, 0.64, 0.28),
@@ -295,11 +311,18 @@ func _preparer_materiaux() -> void:
 		trait_fin_distance = 25.0, rangee_feuilles = 2})
 	m.fleur_rouge = _mat_feuillage(2, {couleur_lumiere = Color(0.86, 0.22, 0.20), couleur_coeur = Color(0.95, 0.75, 0.25),
 		couleur_trait = Color(0.40, 0.10, 0.08)})
+	m.fleur_bleue = _mat_feuillage(2, {couleur_lumiere = Color(0.50, 0.60, 0.90), couleur_coeur = Color(0.95, 0.88, 0.45), couleur_trait = Color(0.22, 0.26, 0.48)})
+	m.terre_potager = Materiaux.decor(Color(0.45, 0.32, 0.22), {ligne = 0.0, force_pinceau = 0.25, taille_pinceau = 0.3, force_taches = 0.25, teinte_ombre = OMBRE_CHAUDE})
+	m.feuilles_saule = _mat_feuillage(0, {couleur_lumiere = Color(0.55, 0.69, 0.30), couleur_ombre = Color(0.25, 0.42, 0.20), couleur_reflet = Color(0.79, 0.83, 0.42)})
+	m.mousse_espagnole = Materiaux.decor(Color(0.60, 0.65, 0.52), {ligne = 0.0, force_pinceau = 0.3, taille_pinceau = 0.2, assombrir_pied = 0.0, seuil = -0.4})
 	m.fleur_rose = _mat_feuillage(2, {couleur_lumiere = Color(0.93, 0.48, 0.50), couleur_trait = Color(0.45, 0.18, 0.20)})
 	# Le coeur sombre des arbres : bouche les trous entre les paquets et porte l'ombre au sol.
 	m.coeur_arbre = Materiaux.decor(Color(0.15, 0.30, 0.15), {ligne = 0.0, motif = 6, matiere = TEX_FEUILLAGE, pas_motif = 2.4, force_motif = 0.45, relief = 0.6, frequence_relief = 1.4,
 		teinte_ombre = Color(0.70, 0.80, 0.74), force_pinceau = 0.12, taille_pinceau = 0.5})
-	m.haie = Materiaux.decor(Color(0.27, 0.43, 0.20), {ligne = 0.0, seuil = -0.4, teinte_ombre = Color(0.74, 0.80, 0.72), force_pinceau = 0.2, taille_pinceau = 0.3})
+	m.coeur_soleil = Materiaux.decor(Color(0.24, 0.41, 0.18), {ligne = 0.0, motif = 6, matiere = TEX_FEUILLAGE, pas_motif = 2.4, force_motif = 0.45, relief = 0.6, frequence_relief = 1.4,
+		teinte_ombre = Color(0.76, 0.84, 0.74), force_pinceau = 0.12, taille_pinceau = 0.5})
+	m.haie = Materiaux.decor(Color(0.28, 0.46, 0.25), {ligne = 0.012, seuil = -0.3, teinte_ombre = Color(0.74, 0.80, 0.76), force_pinceau = 0.28, taille_pinceau = 0.35, force_taches = 0.25})
+	m.haie_dessus = Materiaux.decor(Color(0.55, 0.66, 0.29), {ligne = 0.0, seuil = -0.3, teinte_ombre = Color(0.70, 0.78, 0.72), force_pinceau = 0.25, taille_pinceau = 0.3, force_taches = 0.2})
 	m.touffe = Materiaux.decor(Color(0.47, 0.70, 0.31), {ligne = 0.0, couleur_reflet = Color(0.70, 0.84, 0.42), force_reflet = 0.5, seuil = -0.9, force_pinceau = 0.1})
 
 
@@ -848,8 +871,48 @@ func _arbre(parent: Node3D, pos: Vector3, t: float, graine: int) -> void:
 			centre += n.position * t
 	modele.free()
 	centre /= maxf(lobes.size(), 1)
-	_collision(a, Vector3(0.7 * t, 4 * t, 0.7 * t), Vector3(0, 2.0 * t, 0))
-	_feuillage_en_paquets(a, lobes, centre, 0.85 * t, m.feuilles, rng)
+	_collision_tronc(a, t)
+	_feuillage_en_paquets(a, lobes, centre, 0.85 * t, m.get("feuilles_saule_ici", m.get("feuilles_arbre", m.feuilles)), rng)
+	# Saule : des guirlandes de feuilles qui tombent des branches. Mousse espagnole : mèches grises sous les gros chênes.
+	if m.has("feuilles_saule_ici"):
+		var guirlandes: Array = []
+		for lobe in lobes:
+			for k in 11:
+				var ang := rng.randf() * TAU
+				var d := Vector3(cos(ang), 0, sin(ang))
+				var p: Vector3 = lobe[0] + d * lobe[1] * rng.randf_range(0.75, 1.05)
+				var long := rng.randf_range(1.2, 2.7) * t
+				for j in int(long / (0.26 * t)):
+					guirlandes.append([p + Vector3(0, -j * 0.26 * t, 0) + d * 0.05 * sin(j * 0.9), (d + Vector3(0, 0.2, 0)).normalized(), t * lerpf(0.42, 0.20, j * 0.26 * t / long), rng.randf(), rng.randf()])
+		_cartes(a, guirlandes, m.feuilles_saule)
+	elif m.has("mousse_ici"):
+		for lobe in lobes:
+			for k in 3:
+				var o: Vector3 = lobe[0] + Vector3(rng.randf_range(-0.7, 0.7), -0.55, rng.randf_range(-0.7, 0.7)) * lobe[1]
+				for j in 4:
+					var h := rng.randf_range(0.5, 1.35) * t
+					_cylindre(a, 0.07, 0.008, h, o + Vector3(rng.randf_range(-0.2, 0.2), -h * 0.5, rng.randf_range(-0.2, 0.2)), m.mousse_espagnole, Vector3(rng.randf_range(-4, 4), 0, rng.randf_range(-4, 4)))
+
+
+## Collision taillée dans le vrai tronc (penché, évasé) : trois tranches convexes jusqu'à 4 m. La petite boîte droite d'avant
+## laissait Tom et la caméra traverser le bord des gros troncs (--essai=audit).
+func _collision_tronc(a: Node3D, t: float) -> void:
+	for bornes: Vector2 in [Vector2(0.2, 1.0), Vector2(1.0, 2.2), Vector2(2.2, 4.0)]:
+		var points := PackedVector3Array()
+		for mi in a.get_children():
+			if mi is MeshInstance3D and mi.material_override == m.tronc:
+				for s in mi.mesh.get_surface_count():
+					for v: Vector3 in mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+						var p: Vector3 = mi.transform * v
+						if p.y >= bornes.x - 0.1 * t and p.y <= bornes.y + 0.1 * t:
+							points.append(p)
+		if points.size() < 4:
+			continue
+		var forme := ConvexPolygonShape3D.new()
+		forme.points = points
+		var cs := CollisionShape3D.new()
+		cs.shape = forme
+		a.add_child(cs)
 
 
 ## Les deux gros arbres du premier plan mettaient tout le chemin à l'ombre : on ne voyait plus celles de Tom et Huck.
@@ -912,7 +975,7 @@ func _feuillage_en_paquets(parent: Node3D, lobes: Array, centre: Vector3, taille
 		var c: Vector3 = lobe[0]
 		var r: float = lobe[1]
 		# (0,62 : à 0,82 on voyait de grosses boules lisses dépasser entre les paquets, surtout sur les buissons.)
-		_mesh(parent, _sphere(r * (0.62 if taille > 0.6 else 0.44), 12, 6), m.coeur_arbre, c)
+		_mesh(parent, _sphere(r * ((0.62 if taille > 0.6 else 0.44) if not m.has("coeur") else 0.36), 12, 6), m.get("coeur", m.coeur_arbre), c)
 		var nb := int(ceil(r * r / (taille * taille) * 5.0))
 		for k in nb:
 			# Direction au hasard, plutôt vers le haut et vers l'extérieur.
@@ -1065,7 +1128,21 @@ func _buisson(parent: Node3D, pos: Vector3, t := 1.0) -> void:
 	rng.seed = hash(pos)
 	var lobes: Array = [[Vector3(0, 0.55, 0) * t, 0.75 * t], [Vector3(0.65, 0.42, 0.2) * t, 0.55 * t],
 		[Vector3(-0.6, 0.4, -0.1) * t, 0.5 * t], [Vector3(0.1, 0.9, 0.1) * t, 0.45 * t]]
-	_feuillage_en_paquets(b, lobes, Vector3(0, 0.4, 0) * t, 0.42 * t, m.feuilles_buisson, rng)
+	_feuillage_en_paquets(b, lobes, Vector3(0, 0.4, 0) * t, 0.42 * t, m.get("feuilles_arbre", m.feuilles_buisson), rng)
+	# Le coeur d'un gros buisson arrête Tom, Huck et le chien (couche 8), pas les cailloux ni la caméra : Tom y disparaissait.
+	if t >= 0.8:
+		var coeur := StaticBody3D.new()
+		coeur.collision_layer = 8
+		coeur.collision_mask = 0
+		coeur.position = parent.to_global(pos) if parent.is_inside_tree() else pos
+		var cs := CollisionShape3D.new()
+		var rond := CylinderShape3D.new()
+		rond.radius = 0.62 * t
+		rond.height = 1.4
+		cs.shape = rond
+		cs.position.y = 0.7
+		coeur.add_child(cs)
+		add_child(coeur)
 
 
 # --------------------------------------------------------------------------
@@ -1546,4 +1623,12 @@ func _collision(parent: Node3D, taille: Vector3, pos: Vector3, rot_deg := Vector
 	cs.shape = forme
 	cs.position = pos
 	cs.rotation_degrees = rot_deg
+	# Godot ignore sans rien dire une forme qui n'est pas l'enfant DIRECT d'un corps : posée sur un simple repère (balles de coton,
+	# caisses, tonneaux de Huck, troncs tombés), on passait au travers. On remonte jusqu'au corps en gardant la position.
+	var corps: Node = parent
+	while corps is Node3D and not corps is CollisionObject3D:
+		cs.transform = corps.transform * cs.transform
+		corps = corps.get_parent()
+	if corps is CollisionObject3D:
+		parent = corps
 	parent.add_child(cs)

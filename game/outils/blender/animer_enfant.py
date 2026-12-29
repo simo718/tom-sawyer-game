@@ -63,6 +63,8 @@ def repere(d, p):
 DEF = dict(hx=0, hy=0, hz=0, hp=0, hyaw=0, hr=0, cp=0, cyaw=0, cr=0, tp=0, tyaw=0, tr=0,
            # pieds : écart (vers l'extérieur), avance, hauteur, pointe (deg, + = orteils levés), ouverture (deg)
            ge=0, ga=0, gh=0, gp=0, go=0, de=0, da=0, dh=0, dp=0, do=0,
+           # genoux : poussés vers le haut (assis) et vers l'extérieur (en tailleur)
+           ku=0, ke=0,
            # bras : écart, balancement avant, coude, rentré (avant-bras vers l'intérieur), poignet
            Ge=9, Gs=2, Gc=16, Gi=12, Gw=4, De=9, Ds=2, Dc=16, Di=12, Dw=4)
 
@@ -133,7 +135,7 @@ def pose(c):
             MANQUE.append(dist - (l1 + l2) * 0.997)
             dist = (l1 + l2) * 0.997
         u = v.normalized()
-        pole = (ry @ AV) * 0.8 + (rh @ AV) * 0.4
+        pole = (ry @ AV) * 0.8 + (rh @ AV) * 0.4 + HA * c["ku"] + ext * c["ke"]
         pole = (pole - u * pole.dot(u)).normalized()
         ca = max(-1, min(1, (l1 * l1 + dist * dist - l2 * l2) / (2 * l1 * dist)))
         genou = hanche + u * (l1 * ca) + pole * (l1 * math.sqrt(max(0, 1 - ca * ca)))
@@ -481,6 +483,43 @@ def pecher_lancer(t, x):
     return debout(suite([(0, TIENT), (0.55, arme), (0.85, arme), (1.05, jette), (1.45, jette), (2.1, TIENT), (2.5, TIENT)], t))
 
 
+# ---------------------------------------------------------------- la cabane de Huck : grimper aux marches clouées, s'asseoir
+MONTE = 0.55       # hauteur gagnée par cycle (mètres du modèle) : deux marches de 42 cm dans le jeu
+
+
+def grimper(t, x):
+    """Boucle de 1 s, sur place (le jeu fait monter le corps) : main gauche et pied droit ensemble, puis l'inverse."""
+    c = dict(DEF)
+    for bras, pied_, ph in (("G", "d", x), ("D", "g", x + 0.5)):
+        ph %= 1.0
+        if ph < 0.56:                                 # la prise reste à sa place : elle descend par rapport au corps
+            k = ph / 0.56
+            haut, recul = 1 - k, 0.0
+        else:                                         # il lâche et va chercher la marche suivante
+            u = (ph - 0.56) / 0.44
+            haut, recul = lisse(u), sin(pi * u)
+        c[bras+"s"] = 98 + 62 * haut - 6 * recul
+        c[bras+"c"] = 78 - 60 * haut + 22 * recul
+        c[bras+"e"], c[bras+"i"], c[bras+"w"] = 14 + 6 * recul, 14, -10 + 18 * recul
+        c[pied_+"h"] = 0.015 + MONTE * 0.56 * haut
+        c[pied_+"a"], c[pied_+"p"] = 0.105 - 0.055 * recul, 6 - 26 * recul
+        c[pied_+"e"], c[pied_+"o"] = 0.004, 10
+    s = sin(2*pi*x)
+    c.update(hz=-0.022, hy=0.0, hp=5, hx=0.012 * s, hr=4 * s, cp=2, cr=-5 * s, cyaw=5 * s, tp=-20 + 2 * cos(4*pi*x), tyaw=-3 * s)
+    return c
+
+
+def assis(t, x):
+    """Assis en tailleur contre le tronc (épisodes 13 et 29) : il respire, tourne la tête, regarde passer le fleuve."""
+    H0 = T0["Hips"].z - SOL
+    r = sin(2*pi * t / 3.2)
+    reg = courbe([(0.05, 0), (0.2, 20), (0.34, 18), (0.5, -4), (0.66, -14), (0.85, 3)], x)
+    c = dict(hz=-(H0 - 0.105), hy=-0.04, hp=-12, cp=14 - 1.2 * r, tp=-6 + 1.0 * r, tyaw=reg, cyaw=reg * 0.15,
+             ga=0.185, da=0.125, ge=-0.095, de=-0.075, gh=0.018, dh=0.018, gp=-8, dp=-8, go=48, do=52, ku=0.75, ke=1.35,
+             Gs=30, Ds=26, Ge=20, De=22, Gc=58, Dc=66, Gi=36, Di=40, Gw=8, Dw=8)
+    return c
+
+
 def aisselle_douce():
     """Joe : manche et gilet sont soudés sous l'aisselle ; leurs poids y sont fondus avec ceux des voisins, sinon le bord se déchire en dents."""
     import numpy as np
@@ -509,7 +548,10 @@ def aisselle_douce():
 
 if QUI == "joe":
     aisselle_douce()
-if QUI in ("tom", "huck", "ben", "joe"):
+if QUI not in ("tom", "huck", "ben", "joe"):          # adultes et filles du village : profils et mouvements dans animer_adulte.py
+    exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "animer_adulte.py"), encoding="utf-8").read(),
+                 "animer_adulte.py", "exec"), globals())
+else:
     animation("attendre", 9.0, attendre, 3)
     animation("marcher", T_M, marcher)
     animation("courir", T_C, courir)
@@ -520,9 +562,10 @@ if QUI in ("tom", "huck", "ben", "joe"):
     animation("tirer", 1.2, tirer)
     animation("pecher_lancer", 2.5, pecher_lancer)
     animation("pecher_attendre", 8.0, pecher_attendre, 4)
-else:                                                 # adultes du village : profils et mouvements dans animer_adulte.py
-    exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "animer_adulte.py"), encoding="utf-8").read(),
-                 "animer_adulte.py", "exec"), globals())
+if QUI in ("tom", "huck"):
+    animation("grimper", 1.0, grimper)
+if QUI == "huck":
+    animation("assis", 9.6, assis, 4)
 
 arm.animation_data.action = None
 for nom, a in ACTIONS:

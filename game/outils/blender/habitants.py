@@ -56,7 +56,7 @@ HABITANTS = {
         jambes="long", chaussures=(0.22, 0.16, 0.12), humeur="surpris", sourcil_epais=2.5),
     "muff": dict(
         nom="Muff Potter", adulte=True, corpulence=0.94, visage_long=1.08, peau=(0.94, 0.70, 0.60), iris=(0.22, 0.20, 0.22),
-        cheveux=(0.24, 0.30, 0.46), coiffure="boucles", moustache=(0.24, 0.30, 0.46), moustache_taille=1.7,
+        cheveux=(0.12, 0.12, 0.17), coiffure="boucles", moustache=(0.12, 0.12, 0.17), moustache_taille=1.7,
         nez=1.6, haut=(0.80, 0.70, 0.20), manches="retroussees", bretelles=2, bretelles_couleur=(0.14, 0.14, 0.14),
         foulard=(0.78, 0.20, 0.28), paupieres=True, rides=True,
         bas=(0.28, 0.24, 0.22), jambes="long", chaussures=(0.20, 0.15, 0.12), chapeau="cabosse",

@@ -4,7 +4,7 @@ extends Node3D
 ##   PARLER  : Huck propose d'aller voir sa cachette ;
 ##   SENTIER : suivre le sentier jusqu'à la clairière des tonneaux ;
 ##   TIR     : renverser trois boîtes au lance-pierre ;
-##   CABANE  : rejoindre la cabane dans l'arbre, au bord du fleuve ;
+##   CABANE  : grimper à la cabane dans l'arbre, au bord du fleuve (cabane_huck.gd) ; Huck s'y assied et raconte ;
 ##   FINIE.
 ## Les lieux viennent de quartier_bois.gd. L'étape et les boîtes tombées sont dans la sauvegarde (sauvegarde.gd).
 
@@ -18,7 +18,8 @@ const REPLIQUES := {
 		"Le sentier part à droite du chemin, juste avant le fleuve. Et prends ton lance-pierre..."],
 	SENTIER: ["Le sentier est à droite du chemin, un peu avant le fleuve. Regarde ta carte, je te suis !"],
 	TIR: ["Vise les boîtes sur le tronc couché. Tourne-toi vers elles et tire !"],
-	CABANE: ["Ma cabane est de l'autre côté de la clairière, dans le grand arbre au bord de l'eau."],
+	CABANE: ["Ma cabane est au bout du sentier, cachée dans un grand arbre, au bord de l'eau.",
+		"Y a des marches clouées sur le tronc. Grimpe, je te suis !"],
 	FINIE: ["Ma cabane, c'est notre secret, hein ? Pas un mot à Sid !",
 		"La prochaine fois, on ira pêcher juste en dessous."],
 }
@@ -28,7 +29,7 @@ const ARRIVEE_CLAIRIERE: Array[String] = ["Voilà, c'est ici ! Les tonneaux, c'e
 const APRES_TIR: Array[String] = ["Les trois ! Même mon père ne tire pas aussi bien.",
 	"Allez, tu l'as mérité : je te montre ma cabane. C'est dans le grand arbre, au bord du fleuve."]
 const ARRIVEE_CABANE: Array[String] = ["Et voilà ma cabane ! Personne ne me dit de me laver, ici.",
-	"D'en haut, on voit passer tous les vapeurs du Mississippi.",
+	"Par la fenêtre, on voit passer tous les vapeurs du Mississippi.",
 	"C'est notre repaire maintenant. Juré, craché : pas un mot à Sid !"]
 
 ## Le tronc couché de la clairière qui porte les boîtes (quartier_bois.gd, _clairiere) : centre, angle.
@@ -44,6 +45,7 @@ var etape := PARLER
 var tombees: Array[int] = []
 var tom: Node3D
 var huck: Pnj
+var cabane: CabaneHuck
 ## Fonction de jeu.gd qui ouvre un dialogue : appeler(pnj, répliques).
 var ouvrir_dialogue: Callable
 var _boites: Array[StaticBody3D] = []
@@ -76,7 +78,7 @@ func texte() -> String:
 	match etape:
 		SENTIER: return TITRE + "\nPrends le sentier à droite"
 		TIR: return TITRE + "\nRenverse les boîtes (%d/%d)" % [tombees.size(), PLACES_BOITES.size()]
-		CABANE: return TITRE + "\nVa jusqu'à la cabane de Huck"
+		CABANE: return TITRE + "\nGrimpe dans la cabane de Huck"
 	return TITRE
 
 
@@ -104,17 +106,17 @@ func _passer(nouvelle: int, message: String) -> void:
 func _physics_process(_delta: float) -> void:
 	if not (etape == SENTIER or etape == CABANE) or not tom.peut_bouger or not tom.is_on_floor():
 		return
+	if etape == CABANE:
+		if cabane.reunis():
+			_passer(FINIE, "Quête terminée : Explorer la forêt avec Huck !")
+			ouvrir_dialogue.call(huck, ARRIVEE_CABANE)
+		return
 	var lieu: Vector2 = objectif()
-	var portee := 6.5 if etape == SENTIER else 5.0
-	if Vector2(tom.global_position.x, tom.global_position.z).distance_to(lieu) > portee \
+	if Vector2(tom.global_position.x, tom.global_position.z).distance_to(lieu) > 6.5 \
 			or huck.global_position.distance_to(tom.global_position) > 5.0:
 		return
-	if etape == SENTIER:
-		_passer(TIR, "La clairière de Huck !")
-		ouvrir_dialogue.call(huck, ARRIVEE_CLAIRIERE)
-	else:
-		_passer(FINIE, "Quête terminée : Explorer la forêt avec Huck !")
-		ouvrir_dialogue.call(huck, ARRIVEE_CABANE)
+	_passer(TIR, "La clairière de Huck !")
+	ouvrir_dialogue.call(huck, ARRIVEE_CLAIRIERE)
 
 
 # --------------------------------------------------------------------------

@@ -47,6 +47,8 @@ var vie := 0.85
 var endurance := 1.0
 ## Faux pendant un dialogue : Tom ne bouge plus.
 var peut_bouger := true
+## Vrai quand un trajet guidé le déplace (marches de la cabane, cabane_huck.gd) : ni gravité, ni commandes.
+var en_trajet := false
 ## Le pinceau, le lance-pierre ou la canne dans sa main (outils_main.gd).
 var outils: OutilsMain
 var _essouffle := false
@@ -67,6 +69,10 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
+		return
+	if en_trajet:
+		_en_l_air = false
+		ModelePersonnage.placer_ombre(self, _ombre)
 		return
 	var entree := Input.get_vector("gauche", "droite", "avancer", "reculer")
 	if not peut_bouger or _action_restante > 0.0:
@@ -214,7 +220,7 @@ func finir_action() -> void:
 
 ## Vrai pendant une action (peindre, tirer, pêcher) : on n'en commence pas une autre.
 func occupe() -> bool:
-	return _action_restante > 0.0 and _action != "atterrir"
+	return en_trajet or (_action_restante > 0.0 and _action != "atterrir")
 
 
 ## Se tourne doucement vers un point (celui à qui il parle, sa prise à montrer).
