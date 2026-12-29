@@ -52,9 +52,12 @@ func _ready() -> void:
 	_page.visible = false
 	cadre.add_child(_page)
 	_ecrit(_page, "Carnet de Tom", 34, true)
-	for t in ["Poissons du Mississippi", "Trésors"]:
+	for t in ["Poissons du Mississippi", "Trésors", "Aventures"]:
 		_ecrit(_page, t, 24, true).add_theme_color_override("font_color", Color(0.62, 0.30, 0.14))
-		_textes.append(_ecrit(_page, "", 21, false))
+		var l := _ecrit(_page, "", 21, false)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 620
+		_textes.append(l)
 	_retour = _bouton(_page, "Retour", _montrer_page.bind(false))
 
 

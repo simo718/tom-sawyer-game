@@ -934,6 +934,65 @@ func _essai_ile() -> void:
 	_verifier(tom.global_position.distance_to(Radeau.EMBARCADERE) < 1.5, "il est de retour au ponton (%s)" % tom.global_position)
 
 
+## Toutes les aventures, du début à la fin, avec la touche E.
+func _essai_aventures() -> void:
+	var tom: CharacterBody3D = jeu._tom
+	var av: Aventures = jeu._aventures
+	var aller_la := func(p: Vector2) -> void:
+		tom.global_position = Aventures.sol(p) + Vector3(0, 0.15, 0)
+		tom.velocity = Vector3.ZERO
+		await _attendre(0.5)
+	var parler := func(nom: String) -> void:
+		var pnj: Pnj = null
+		for h: Pnj in jeu._pnjs:
+			if h.nom == nom:
+				pnj = h
+		jeu._ouvrir_dialogue(pnj, av.repliques(nom))
+		await _fin_dialogue()
+		await _attendre(0.2)
+	# Les trouvailles : chacune se ramasse en passant dessus.
+	for i in Aventures.TROUVAILLES.size():
+		var p: Vector2 = Aventures.TROUVAILLES[i][1]
+		await aller_la.call(p)
+		_verifier(i in av.trouvees, "%s se ramasse (%s, Tom en %s)" % [Aventures.TROUVAILLES[i][0], p, tom.global_position])
+	# Le trésor.
+	await parler.call("Muff Potter")
+	_verifier(av.tresor == 1, "Muff lance le trésor")
+	for etape in range(1, Aventures.TRESOR_FINI):
+		await aller_la.call(Aventures._lieu_tresor(etape) + Vector2(0, 0.6))
+		_verifier(jeu._cible.get("type") == "aventure", "indice %d : E propose de chercher (%s, %s)" % [etape, tom.global_position, jeu._cible.get("type")])
+		jeu._interagir()
+		await _attendre(1.0)
+	_verifier(av.tresor == Aventures.TRESOR_FINI, "le trésor est trouvé")
+	# Les pirates.
+	await aller_la.call(Vector2(-50.0, 11.5))   # (Tom est resté sur l'île après le trésor)
+	await parler.call("Joe Harper")
+	_verifier(av.pirates == 1, "Joe lance les pirates")
+	await aller_la.call(Vector2(QuartierFleuve.crique().x, QuartierFleuve.crique().z))
+	_verifier(av.pirates == 2, "arrivée sur l'île")
+	await aller_la.call(Aventures.lieu_feu() + Vector2(0, 1.2))
+	_verifier(jeu._cible.get("type") == "aventure", "E propose d'allumer le feu")
+	jeu._interagir()
+	await _attendre(1.0)
+	await aller_la.call(QuartierFleuve.ILE + QuartierFleuve.SOMMET + Vector2(2, 1))
+	_verifier(av.pirates == 4, "le sommet est atteint (%.1f m)" % tom.global_position.y)
+	await parler.call("Joe Harper")
+	_verifier(av.pirates == Aventures.PIRATES_FINI, "les pirates sont terminés")
+	# La course.
+	await aller_la.call(Vector2(-20.0, 15.0))
+	await parler.call("John Rogers")
+	_verifier(av.course_reste > 10.0, "la course démarre (%.0f s)" % av.course_reste)
+	await aller_la.call(Aventures.ARRIVEE_COURSE)
+	_verifier(av.course_reste == 0.0 and av.course_record > 0.0, "la course se gagne")
+	# Sauvegarde : ce qui est écrit se relit.
+	var copie: Dictionary = JSON.parse_string(JSON.stringify(av.pour_sauvegarde()))
+	av.trouvees.clear()
+	av.tresor = 0
+	av.reprendre(copie)
+	_verifier(av.trouvees.size() == Aventures.TROUVAILLES.size() and av.tresor == Aventures.TRESOR_FINI, "la progression se relit")
+	await _photo("aventures")
+
+
 func _essai_quai_amis() -> void:
 	var tom: Node3D = jeu._tom
 	var amis := [jeu._huck, jeu.get_node("Chien")]

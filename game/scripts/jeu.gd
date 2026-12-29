@@ -35,6 +35,8 @@ var _portes: PortesPolly
 var _case_jim: CaseJim
 ## Le radeau vers l'île Jackson.
 var _radeau: Radeau
+## Ce qu'il y a à faire sur la carte (aventures.gd).
+var _aventures: Aventures
 ## --leger : les habitants lointains perdent contour et ombre, puis disparaissent (ancien réglage, pour la vitesse).
 var _leger := false
 var _pnjs: Array[Pnj] = []
@@ -432,11 +434,20 @@ func _ajouter_interface() -> void:
 	_peche.message.connect(func(t: String): _hud.annoncer(t, 2.5))
 	_peche.prise.connect(_poisson_pris)
 	add_child(_peche)
+	_aventures = Aventures.new()
+	_aventures.name = "Aventures"
+	_aventures.tom = _tom
+	_aventures.son = _son
+	_aventures.message.connect(func(t: String, d: float): _hud.annoncer(t, d))
+	_aventures.change.connect(func():
+		_maj_quetes()
+		_sauver_partie())
+	add_child(_aventures)
 	_maj_quetes()
 	_menu = MenuPause.new()
 	_menu.name = "MenuPause"
 	_menu.police = _hud._police_titre
-	_menu.carnet = func() -> Array: return [_peche.texte_carnet(), _palissade.texte_tresors()]
+	_menu.carnet = func() -> Array: return [_peche.texte_carnet(), _palissade.texte_tresors(), _aventures.texte_carnet()]
 	_menu.nouvelle_partie.connect(_nouvelle_partie)
 	_menu.quitter.connect(_quitter)
 	add_child(_menu)
@@ -462,11 +473,15 @@ func _maj_quetes() -> void:
 	var but = _quete.objectif()
 	if but == null and (_quete.etape == QueteHuck.FINIE or _peint > 0):
 		but = _palissade.objectif()
+	if _aventures and _aventures.objectif() != null:
+		but = _aventures.objectif()
 	_hud.objectif = but
 	_hud.quetes = [
 		{texte = _quete.texte(), fini = _quete.etape == QueteHuck.FINIE},
 		{texte = _palissade.texte(), optionnel = true, fini = _palissade.etape == QuetePalissade.FINIE},
 	]
+	if _aventures:
+		_hud.quetes.append({texte = _aventures.texte(), optionnel = true, fini = false})
 
 
 # --------------------------------------------------------------------------
@@ -521,8 +536,13 @@ func _chercher_cible() -> void:
 	var radeau := _radeau.invite()
 	if not radeau.is_empty() and (_cible.is_empty() or _cible.get("cible") == _huck):
 		_cible = {type = "radeau", aller = radeau.aller}
+	var geste := _aventures.invite()
+	if not geste.is_empty() and (_cible.is_empty() or _cible.get("cible") == _huck):
+		_cible = {type = "aventure", quoi = geste.quoi}
 	if _cible.is_empty():
 		_hud.invite = {}
+	elif _cible.type == "aventure":
+		_hud.invite = geste
 	elif _cible.type == "radeau":
 		_hud.invite = radeau
 	elif _cible.type == "porte":
@@ -571,7 +591,9 @@ func _interagir() -> void:
 	if _cible.is_empty():
 		return
 	if _cible.type == "pnj":
-		_ouvrir_dialogue(_cible.cible)
+		_ouvrir_dialogue(_cible.cible, _aventures.repliques(_cible.cible.nom))
+	elif _cible.type == "aventure":
+		_aventures.agir(_cible.quoi)
 	elif _cible.type == "peche":
 		_peche.ferrer()
 	elif _cible.type == "cabane":
@@ -645,6 +667,7 @@ func _fermer_dialogue() -> void:
 	if qui:
 		_quete.dialogue_fini(qui)
 		_palissade.dialogue_fini(qui)
+		_aventures.dialogue_fini(qui.nom)
 
 
 func _utiliser_outil() -> void:
@@ -707,7 +730,8 @@ func _sauver_partie() -> void:
 	var p := _tom.global_position
 	var d := {position = [p.x, p.y, p.z], lacet = _camera.lacet, tangage = _camera.tangage, outil = _hud.outil,
 		palissade = peintes, quete_huck = _quete.etape, boites = _quete.tombees,
-		quete_palissade = _palissade.etape, tresors = _palissade.tresors, poissons = _peche.carnet}
+		quete_palissade = _palissade.etape, tresors = _palissade.tresors, poissons = _peche.carnet,
+		aventures = _aventures.pour_sauvegarde()}
 	_portes.completer_sauvegarde(d)
 	_case_jim.completer_sauvegarde(d)
 	Sauvegarde.ecrire(d)
@@ -727,6 +751,7 @@ func _charger_partie() -> void:
 		var poissons = d.get("poissons", {})
 		if poissons is Dictionary:
 			_peche.carnet = poissons
+		_aventures.reprendre(d.get("aventures", {}))
 		_hud.outil = clampi(int(d.get("outil", 0)), 0, 1)
 		var p: Array = d.get("position", [])
 		# Jamais dans le vide : des coordonnées d'intérieur seules (loin du village) ramènent au pied du porche.
