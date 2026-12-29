@@ -186,7 +186,7 @@ static func _bords_de_rue(c) -> void:
 const TROUEE := Rect2(-150, 5, 45, 17)
 
 static func _lisieres(c) -> void:
-	Abords.lisiere(c, [Vector2(-128, 14), Vector2(-122, 60), Vector2(-104, 90), Vector2(-60, 104), Vector2(-10, 104), Vector2(30, 100), Vector2(66, 80), Vector2(98, 44)], 12.0, 301, 5.0, TROUEE)
+	Abords.lisiere(c, [Vector2(-128, 14), Vector2(-122, 60), Vector2(-104, 90), Vector2(-60, 104), Vector2(-10, 104), Vector2(30, 100), Vector2(66, 80), Vector2(98, 44)], 12.0, 301, 5.0, TROUEE, Rect2(84, 18, 60, 68))
 	# Au bout de la rue, on voit au loin : prairie puis collines boisées bleutées.
 	var g := Node3D.new()
 	g.name = "CollinesOuest"

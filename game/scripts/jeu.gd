@@ -481,7 +481,7 @@ func _maj_quetes() -> void:
 		{texte = _palissade.texte(), optionnel = true, fini = _palissade.etape == QuetePalissade.FINIE},
 	]
 	if _aventures:
-		_hud.quetes.append({texte = _aventures.texte(), optionnel = true, fini = false})
+		_hud.quetes.append({texte = _aventures.texte(), fini = false})
 
 
 # --------------------------------------------------------------------------

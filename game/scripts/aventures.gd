@@ -277,15 +277,29 @@ func _fin_course(gagnee: bool) -> void:
 # Affichage et sauvegarde
 # --------------------------------------------------------------------------
 
-## La ligne du suivi à l'écran.
+## La ligne du suivi à l'écran, coupée pour tenir dans le cadre.
 func texte() -> String:
+	var lignes: Array[String] = []
+	for ligne in _texte_entier().split("\n"):
+		var debut := ""
+		for mot in ligne.split(" "):
+			if debut != "" and (debut + " " + mot).length() > 27:
+				lignes.append(debut)
+				debut = mot
+			else:
+				debut = mot if debut == "" else debut + " " + mot
+		lignes.append(debut)
+	return "\n".join(lignes)
+
+
+func _texte_entier() -> String:
 	if course_reste > 0.0:
 		return "Course jusqu'au pont\nIl te reste %d s" % ceili(course_reste)
 	if suivie == "tresor" and tresor < TRESOR_FINI:
 		return "Le trésor des pirates\n" + TRESOR[tresor][0]
 	if suivie == "pirates" and pirates < PIRATES_FINI:
 		return "Les pirates de l'île\n" + PIRATES[pirates]
-	return "Trouvailles cachées : %d/%d" % [trouvees.size(), TROUVAILLES.size()]
+	return "Trouvailles : %d/%d" % [trouvees.size(), TROUVAILLES.size()]
 
 
 ## L'étoile de la carte (null = l'aventure n'en a pas : les indices du trésor sont des devinettes).

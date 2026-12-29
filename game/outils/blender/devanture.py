@@ -669,6 +669,51 @@ def grange(W, D, H):
     return m
 
 
+def ferme():
+    """La ferme du grand pré (ep. 10, 18:24) : grange basse rouge-brun à toit presque noir, une petite lucarne carrée
+    au pignon, une crête de bois en dents, et un appentis bas à côté. Repère : pignon sur +z."""
+    rng = random.Random(1018)
+    m = Maillage()
+    W, D, H = 9.0, 10.0, 2.7
+    pente = math.tan(math.radians(40))
+    for (cx, cz, w, d, h) in ((0.0, 0.0, W, D, H), (8.4, -6.5, 3.6, 4.2, 1.5)):
+        montee = w / 2 * pente
+        m.cadre((cx, 0, cz))
+        m.boite("fondation", (w + 0.15, 0.3, d + 0.15), (0, 0.15, 0))
+        m.boite("mur", (w - 0.2, h - 0.3, d - 0.2), (0, 0.3 + (h - 0.3) / 2, 0))
+        m.prisme("mur", w - 0.2, montee, d - 0.2, (0, h, 0))
+        pignon = lambda x, w=w, h=h, montee=montee: h + montee * (1 - 2 * abs(x) / w) - 0.12
+        for pos, rot, lng, haut in (((cx, 0, cz + d / 2), 0, w, pignon), ((cx, 0, cz - d / 2), 180, w, pignon),
+                                    ((cx - w / 2, 0, cz), -90, d, lambda x, h=h: h - 0.08), ((cx + w / 2, 0, cz), 90, d, lambda x, h=h: h - 0.08)):
+            m.cadre(pos, rot)
+            planches_verticales(m, lng, 0.3, haut, pas=0.32)
+        m.cadre((cx, 0, cz))
+        for sx in (-1, 1):
+            for sz in (-1, 1):
+                m.boite("poteau", (0.18, h - 0.3, 0.18), (sx * w / 2, 0.3 + (h - 0.3) / 2, sz * d / 2))
+        versant_z = [(-d / 2 - 0.4, d / 2 + 0.4, 0.5)]
+        for s in (-1, 1):
+            versant(m, s, 0.0, h + montee, w / 2, pente, versant_z, rng, rang=0.45)
+        rives(m, 0.0, h + montee, w / 2, pente, d / 2 + 0.42, 0.5)
+        if w > 5:
+            z = -d / 2
+            while z < d / 2:
+                m.boite("poteau", (0.1, 0.42, 0.12), (0, h + montee + 0.25, z), (rng.uniform(-8, 8), 0, 0))
+                z += 0.6
+            m.boite("poteau", (0.12, 0.1, d + 0.4), (0, h + montee + 0.14, 0))
+    m.cadre((0, 0, D / 2 + 0.03))
+    y = H + 1.5
+    m.boite("cadre", (0.78, 0.78, 0.08), (0, y, 0))
+    m.boite("salle", (0.56, 0.56, 0.1), (0, y, 0.01))
+    m.boite("cadre", (0.05, 0.56, 0.12), (0, y, 0.02))
+    # La porte basse sur le long côté.
+    m.cadre((-W / 2 - 0.04, 0, 1.5), -90)
+    m.boite("porte", (1.5, 2.0, 0.08), (0, 1.3, 0))
+    m.boite("poteau", (1.7, 0.14, 0.12), (0, 2.36, 0.02))
+    m.cadre((0, 0, 0))
+    return m
+
+
 # --------------------------------------------------------------------------
 # Puits de la place (ep01-1881-puits-place-du-village.png) : margelle de briques sous une pergola de bois à
 # contrefiches en Y et lattes, treuil à manivelle, pavage de galets. Repère : centre du puits.
@@ -2609,6 +2654,7 @@ travaux += [("ecole", 14.0, ecole), ("eglise", 10.0, eglise), ("maison_village",
 travaux += [("cabane_huck_" + p, 6.0, lambda p=p: cabane(p)) for p in ("base", "o", "n", "e", "s", "toit")]  # un fichier par mur
 travaux += [("entrepot_rouge_a", 8.0, lambda: entrepot_rouge(True)), ("entrepot_rouge_b", 8.0, lambda: entrepot_rouge(False)),
             ("estacade", 9.0, estacade), ("vapeur", 16.0, vapeur), ("passerelle", 5.0, passerelle), ("pont_couvert", 8.0, pont_couvert)]
+travaux += [("ferme", 9.0, ferme)]
 travaux = [t for t in travaux if not ids_voulus or t[0] in ids_voulus]
 for id_, _, fabrique in travaux:
     RIDEAUX, JOINTS = False, True

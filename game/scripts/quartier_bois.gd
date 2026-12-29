@@ -352,7 +352,7 @@ static func _sous_bois(c) -> void:
 			return false  # le chemin du quai
 		return not _sur_sentier(p, 1.1) and p.y > (-20.8 if p.x < 65.0 else -22.0) and p.distance_to(CLAIRIERE) > 2.6
 	# Rideau d'arbres à l'est : le bois ne laisse plus voir l'horizon.
-	Abords.lisiere(c, [Vector2(97, -20), Vector2(96, 9), Vector2(98, 46)], 8.0, 913, 4.0)
+	Abords.lisiere(c, [Vector2(97, -20), Vector2(96, 9), Vector2(98, 46)], 8.0, 913, 4.0, Rect2(85, 18, 60, 60))
 	Abords.lisiere(c, [Vector2(92, -20), Vector2(126, -21)], 5.0, 914, 5.0)  # sinon le bord du monde se voyait depuis le quai
 	# Le bord de la plage, tout droit, se voyait en enfilade depuis le quai : touffes et buissons.
 	Abords.herbe_au_pied(c, "PrairieBois4", [Vector2(63, -23.5), Vector2(98, -23.5)], 0.7, 915, func(p: Vector2) -> bool: return p.distance_to(ARBRE_CABANE) > 1.5, 7.0)

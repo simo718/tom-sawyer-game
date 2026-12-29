@@ -257,7 +257,7 @@ static func allee_briques(c, g: Node3D, a: Vector2, b: Vector2, largeur: float, 
 
 
 ## Lisière de forêt : rangée de grands arbres simplifiés (vus de loin), par groupes de huit pour que Godot cache les autres.
-static func lisiere(c, points: Array, profondeur: float, graine: int, pas := 5.0, trouee := Rect2()) -> void:
+static func lisiere(c, points: Array, profondeur: float, graine: int, pas := 5.0, trouee := Rect2(), trouee2 := Rect2()) -> void:
 	# `trouee` : aucun arbre là (une vue sur les collines) ; le mur du bord du monde reste.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = graine
@@ -286,7 +286,7 @@ static func lisiere(c, points: Array, profondeur: float, graine: int, pas := 5.0
 				n += 1
 				var p := a.lerp(b, (i + rng.randf()) * pas / a.distance_to(b)) + nor * (rang * profondeur * 0.5 + rng.randf_range(0, profondeur * 0.4))
 				var t := rng.randf_range(0.65, 1.35) + rang * 0.3
-				if trouee.has_point(p):
+				if trouee.has_point(p) or trouee2.has_point(p):
 					continue
 				var pied := sol(p.x, p.y)
 				c._cylindre(g, 0.22 * t, 0.38 * t, 4.5 * t, pied + Vector3(0, 2.2 * t, 0), c.m.tronc)
