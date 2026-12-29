@@ -201,7 +201,7 @@
 - **Le village** : des maisons en bois dans une vallée verte, des chemins de terre, et l'**église à clocher blanc** sur une hauteur.
 - **Le cimetière** : à côté de l'église, entouré d'une **palissade blanche**.
 - **La rue principale** : trottoirs en planches sous auvents, l'**épicerie « St. Petersburg Grocery »**, une grange rouge, un **puits sous une tonnelle en bois** sur la place, un vieil homme dans un rocking-chair.
-- **La maison de tante Polly** : à l'intérieur, une cuisine avec une **cuisinière en fonte**, une salle à manger, un escalier vers l'étage et une chambre aux murs verts. ❓ Dehors, une ruelle longe une maison mauve-gris aux volets verts : est-ce bien celle de Polly ? La pochette du DVD la montre blanche.
+- **La maison de tante Polly** : à l'intérieur, une cuisine avec une **cuisinière en fonte**, une salle à manger, un escalier vers l'étage et une chambre aux murs verts. En bas : un couloir en planches vertes, la cuisine, le salon rayé et la chambre de Polly ; à l'étage, au fond, la chambre de Tom et Sid.
 - **L'école** : grande bâtisse en bois de deux étages avec un **petit clocheton**, sur une colline. Dans la salle : boiseries bleues, poêle, tableau noir, drapeau.
 - **Les bois** : grands arbres, clairières, mares.
 - **Le vapeur *The Mississippi*** : deux cheminées noires, une **roue à aubes latérale** marquée de son nom, plusieurs ponts, une timonerie avec une grande barre en bois, une salle des chaudières avec des chauffeurs et des piles de bûches.
@@ -234,7 +234,7 @@
 
 ### Toujours à confirmer ❓
 - ~~Le garçon à casquette bleue est peut-être Joe Harper~~ → ✅ **c'est bien Joe Harper** : on le voit sortir de la boucherie de sa famille (voir section 9).
-- ~~La couleur de la maison de Polly~~ → ✅ **jaune avec des volets rouges** (voir section 9).
+- ~~La couleur de la maison de Polly~~ → ~~jaune avec des volets rouges~~ **blanche à volets brun-rouge** (revu le 29/12/2026 sur les épisodes en plein jour, voir section 9).
 
 ---
 
@@ -260,8 +260,8 @@
 - **La vue sur le fleuve** : une colline fleurie avec un grand arbre, d'où Tom et Becky regardent passer les vapeurs.
 
 ### Confirmé par toi ✅
-- **La maison de tante Polly** est **jaune clair**, en planches, sur deux étages. Elle a des **volets rouges**, une **cheminée en brique**, une véranda à colonnes blanches à l'entrée, et elle est entourée d'une **palissade blanche** (`maison-polly-facade-crepuscule.png`, `ep01-1883-…`). L'église se voit au loin depuis le chemin.
-  - Ça ne colle pas tout à fait avec d'autres images : la pochette du DVD (maison blanche avec escalier extérieur et porte rose) est une illustration, pas une image de la série, et la vignette de l'ép. 2 montre peut-être un autre pan de la maison ou la maison voisine. **Pour le jeu, la référence est la maison jaune aux volets rouges.**
+- **La maison de tante Polly** est **blanche**, en planches, sur deux étages (revu le 29/12/2026 : le « jaune clair » noté avant venait d'images au crépuscule). Elle a des **volets brun-rouge**, un escalier extérieur brun qui monte à un balcon à l'arrière, une **cheminée en brique**, une véranda à colonnes blanches à l'entrée, et elle est entourée d'une **palissade blanche** (`maison-polly-facade-crepuscule.png`, `ep01-1883-…`). L'église se voit au loin depuis le chemin.
+  - Ça ne colle pas tout à fait avec d'autres images : la pochette du DVD (maison blanche avec escalier extérieur et porte rose) est une illustration, pas une image de la série, et la vignette de l'ép. 2 montre peut-être un autre pan de la maison ou la maison voisine. **Pour le jeu (29/12/2026), la référence est la maison blanche aux volets brun-rouge et à l'escalier extérieur, d'après les épisodes ; à dire si tu la préfères jaune.**
 - ~~La maison Thatcher est ocre~~ **À reconfirmer avec toi (28/12/2026)** : la maison **ocre** à deux pignons de `maison-thatcher-vue-du-chemin.png` est très probablement celle d'une **voisine**. Les plans rapprochés de la maison de Becky la montrent bleu-vert, avec des arches.
 
 ---

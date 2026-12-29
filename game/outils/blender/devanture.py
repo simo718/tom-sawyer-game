@@ -769,18 +769,11 @@ def puits():
 
 
 # --------------------------------------------------------------------------
-# Maison de Tante Polly (references/concept/gameplay-imagine.jpg) : pignon asymétrique (faîte décalé vers le chemin,
-# toit « cassé » côté jardin), véranda sur toute la façade dont le toit prolonge celui de la maison, volets à panneaux.
-# Repère : centre de la maison, façade (véranda) vers +x, pignon visible vers +z. Dimensions LUES dans cour_polly.gd.
-# Matériaux : palette « maison » de cour_polly.gd (_palette_polly) ; « fin » = petits bois, sans trait d'encre.
+# Maison de Tante Polly, d'après l'animé (ép. 47 03:17, 32 22:53, 25 11:26, 26 02:11, 09 05:29) : bloc avant et aile
+# en T, toits croisés, fronton sur la façade, porche en croupe, porche de cuisine, annexe à terrasse, escalier, remise.
+# Repère : façade sur z = 0 vers +z, corps en z < 0, x vers la droite vu de face.
+# Cotes en dur : mêmes cotes dans cour_polly.gd (collisions). Changer les deux ensemble.
 # --------------------------------------------------------------------------
-
-def lire_polly():
-    src = open(os.path.join(RACINE, "game", "scripts", "cour_polly.gd"), encoding="utf-8").read()
-    return [float(re.search(r"const %s := ([-\d.]+)" % n, src).group(1))
-            for n in ("MAISON_LARGEUR", "MAISON_LONGUEUR", "Z_PERRON", "VERANDA_PROFONDEUR")] \
-        + [[float(v) for v in re.search(r"const VERANDA_POTEAUX := \[([^\]]*)\]", src).group(1).split(",")]]
-
 
 def extrusion(m, mat, poly, z0, z1):
     """Volume CONVEXE : polygone (x, y) étiré de z0 à z1."""
@@ -920,130 +913,347 @@ def fenetre_polly(m, cx, cy, w, h, volets=True, grille=(3, 4), seul=0):
     return (cx, cy, w + 2 * e - 0.04, h + 2 * e - 0.04)
 
 
+def entre(m, mat, a, b, l, h):
+    """Pièce de bois droite de a à b : largeur l (à plat), hauteur h."""
+    a, b = Vector(a), Vector(b)
+    d = (b - a).normalized()
+    u = d.cross(Vector((0, 1, 0)))
+    u = (u.normalized() if u.length > 0.01 else Vector((1, 0, 0))) * l / 2
+    v = u.cross(d).normalized() * h / 2
+    m._ajouter(mat, [p + s * u + t * v for p in (a, b) for t in (-1, 1) for s in (-1, 1)], FACES)
+
+
+def extrusion_x(m, mat, poly, x0, x1):
+    """Volume convexe : polygone (z, y) étiré de x0 à x1."""
+    n = len(poly)
+    m._ajouter(mat, [(x, y, z) for x in (x0, x1) for z, y in poly],
+               [tuple(range(n)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)])
+
+
+def fenetre_brune(m, cx, y0, w, h, volets=False):
+    """Fenêtre de l'animé : encadrement brun, 2 x 4 carreaux à petits bois ocre, volets persiennés si demandé."""
+    e, cy = 0.10, y0 + h / 2
+    for s in (-1, 1):
+        m.boite("encadrement", (e, h + 2 * e, 0.15), (cx + s * (w + e) / 2, cy, 0.0))
+        m.boite("encadrement", (w, e, 0.15), (cx, cy + s * (h + e) / 2, 0.0))
+    m.boite("encadrement", (w + 2 * e + 0.12, 0.08, 0.22), (cx, y0 + h + e + 0.03, 0.02))
+    m.boite("encadrement", (w + 2 * e + 0.12, 0.07, 0.24), (cx, y0 - e - 0.02, 0.03))
+    m.plan("vitre", w, h, (cx, cy, -EP + 0.03))
+    m.boite("fin", (0.05, h, 0.03), (cx, cy, -EP + 0.055))
+    for j in (1, 2, 3):
+        m.boite("fin" if j != 2 else "encadrement", (w, 0.08 if j == 2 else 0.05, 0.04), (cx, y0 + j * h / 4, -EP + 0.055))
+    if volets:
+        lv, hv = w * 0.47, h + 0.16
+        for s in (-1, 1):
+            x = cx + s * (w / 2 + e + lv / 2)
+            m.boite("volet", (lv, hv, 0.05), (x, cy, 0.06))
+            for k in (-1, 1):
+                m.boite("volet", (0.07, hv, 0.035), (x + k * (lv / 2 - 0.035), cy, 0.095))
+            for yy in (-hv / 2 + 0.05, 0.0, hv / 2 - 0.05):
+                m.boite("volet", (lv - 0.14, 0.10, 0.035), (x, cy + yy, 0.095))
+            for bloc in (-1, 1):
+                for k in range(5):
+                    m.boite("volet_fin", (lv - 0.14, 0.035, 0.02), (x, cy + bloc * hv / 4 + (k - 2) * (hv / 2 - 0.16) / 5, 0.09))
+    return (cx, cy, w + 2 * e - 0.04, h + 2 * e - 0.04)
+
+
+def persienne(m, cx, cy, w, h, n):
+    """Aération ou volet fermé : panneau brun à lames dans son encadrement, posé sur les planches."""
+    m.boite("encadrement", (w + 0.12, h + 0.12, 0.09), (cx, cy, 0.03))
+    m.boite("encadrement", (w + 0.24, 0.06, 0.15), (cx, cy + h / 2 + 0.07, 0.04))
+    m.boite("volet", (w, h, 0.03), (cx, cy, 0.075))
+    for k in range(n):
+        m.boite("volet_fin", (w - 0.04, 0.03, 0.02), (cx, cy + (k - (n - 1) / 2) * (h - 0.04) / n, 0.085))
+
+
+def porte_brune(m, cx, y0, w, h, mat="porte"):
+    """Porte à deux panneaux moulurés, encadrement brun."""
+    e = 0.11
+    for s in (-1, 1):
+        m.boite("encadrement", (e, h + e, 0.16), (cx + s * (w + e) / 2, y0 + (h + e) / 2, 0.0))
+    m.boite("encadrement", (w + 2 * e + 0.12, e, 0.2), (cx, y0 + h + e / 2, 0.02))
+    m.boite(mat, (w, h, 0.05), (cx, y0 + h / 2, -0.05))
+    for yy, hh in ((h * 0.23, h * 0.30), (h * 0.68, h * 0.46)):
+        lp = w - 0.3
+        m.boite(mat, (lp - 0.1, hh - 0.1, 0.03), (cx, y0 + yy, -0.015))
+        for s in (-1, 1):
+            m.boite("moulure", (0.025, hh, 0.012), (cx + s * lp / 2, y0 + yy, -0.02))
+            m.boite("moulure", (lp, 0.025, 0.012), (cx, y0 + yy + s * hh / 2, -0.02))
+    m.boite("ferrure", (0.06, 0.06, 0.08), (cx + w * 0.38, y0 + h * 0.44, 0.0))
+    return (cx, y0 + (h + e) / 2, w + 2 * e - 0.04, h + e)
+
+
+def versant(m, s, xf, yf, demi, pente, segments, rng, rang=0.34):
+    """Un pan de toit, faîte en (xf, yf) le long de z, qui descend vers s. segments = (z0, z1, débord) qui se suivent :
+    les rangs de bardeaux partent tous du faîte, donc ils restent alignés d'un segment à l'autre."""
+    a = math.atan(pente)
+    d, nrm, rz = Vector((s * math.cos(a), -math.sin(a), 0)), Vector((s * math.sin(a), math.cos(a), 0)), -s * math.degrees(a)
+    h = Vector((xf, yf + 0.07, 0))
+    lons = [(demi + deb) / math.cos(a) for _, _, deb in segments]
+    for (z0, z1, deb), lon in zip(segments, lons):
+        c = h + d * lon / 2 + nrm * 0.05
+        m.boite("toit", (lon, 0.10, z1 - z0), (c.x, c.y, (z0 + z1) / 2), (0, 0, rz))
+        if deb > 0:   # planche d'égout blanche
+            c = h + d * lon - nrm * 0.03
+            m.boite("cadre", (0.06, 0.18, z1 - z0), (c.x, c.y, (z0 + z1) / 2))
+    for i in range(int(math.ceil(max(lons) / rang))):
+        t0 = i * rang
+        plages = []   # segments voisins encore couverts à ce rang
+        for (z0, z1, _), lon in zip(segments, lons):
+            if lon - t0 < 0.08:
+                continue
+            t1 = min(t0 + rang * 1.12, lon + 0.03)
+            if plages and abs(plages[-1][1] - z0) < 0.001 and abs(plages[-1][2] - t1) < 0.001:
+                plages[-1][1] = z1
+            else:
+                plages.append([z0, z1, t1])
+        for z0, z1, t1 in plages:
+            z = z0
+            while z < z1 - 0.01:
+                lz = min(rng.uniform(0.9, 2.4), z1 - z)
+                if z1 - z - lz < 0.4:
+                    lz = z1 - z
+                p = h + d * ((t0 + t1) / 2 + rng.uniform(-0.01, 0.01)) + nrm * (0.125 + rng.uniform(-0.006, 0.006))
+                m.boite("toit_clair" if rng.random() < 0.18 else "toit", (t1 - t0, 0.045, lz - 0.012), (p.x, p.y, z + lz / 2), (0, 0, rz - s * 4.5))
+                z += lz
+
+
+def rives(m, xf, yf, demi, pente, z, deb=0.0):
+    """Les deux planches de rive blanches d'un pignon, jointes au faîte."""
+    for s in (-1, 1):
+        x = xf + s * (demi + deb)
+        yb = yf - (demi + deb) * pente
+        extrusion(m, "cadre", [(xf, yf + 0.13), (x, yb + 0.13), (x, yb - 0.15), (xf, yf - 0.19)], z - 0.05, z + 0.05)
+
+
+def garde_corps(m, a, b, y, mat, barreau, h=0.9, pas=0.2, ep=0.055):
+    """Main courante, lisse et barreaux entre a et b (x, z)."""
+    for yy, l, hh in ((h, 0.11, 0.08), (0.13, 0.08, 0.07)):
+        entre(m, mat, (a[0], y + yy, a[1]), (b[0], y + yy, b[1]), l, hh)
+    nb = max(2, int(round(math.hypot(b[0] - a[0], b[1] - a[1]) / pas)))
+    for i in range(1, nb):
+        t = i / nb
+        m.boite(barreau, (ep, h - 0.2, ep), (a[0] + (b[0] - a[0]) * t, y + (h + 0.13) / 2, a[1] + (b[1] - a[1]) * t))
+
+
 def maison_polly():
-    W, D, zp, prof, poteaux = lire_polly()
+    global JOINTS
+    JOINTS = False                             # longues planches d'un seul tenant, comme dans l'animé
     m = Maillage()
-    rng = random.Random(1876)
-    B = 0.5                                   # dessus du socle
-    xg, xd = -W / 2, W / 2
-    # Profil du pignon, mesuré sur l'image : égout du jardin, cassure, faîte, égout de la façade.
-    eg, cas, fa, ed = (xg, 3.05), (-1.6, 3.76), (0.42, 5.82), (xd, 3.5)
+    rng = random.Random(1980)
+    k, B, H = EP, 0.0, 5.9                     # B : les planches descendent jusqu'au sol ; H : égout
+    X, P, F = 3.8, 5.4, 8.2                    # bloc avant : demi-largeur, profondeur ; faîte (bloc et aile)
+    ag, ad, Z = -1.4, 3.65, 11.9               # aile : gauche, droite, fond
+    ac, ah = (ag + ad) / 2, (ad - ag) / 2
+    p1, p2 = (F - H) / (P / 2), (F - H) / ah
+    HC = 5.75                                  # les planches changent de forme ici (multiple de 0,25)
+    # Volumes pleins derrière les planches.
+    BLOC = sous(m, ORIGINE, (0, 0, -P / 2), 90)     # x local = -(z + P/2), z local = x
+    q = P / 2 - k
+    extrusion(m, "mur", [(-q, B), (q, B), (q, H), (0, F - 0.1), (-q, H)], -X + k, X - k)
+    sous(m, ORIGINE)
+    q = ah - k
+    extrusion(m, "mur", [(ac - q, B), (ac + q, B), (ac + q, H), (ac, F - 0.1), (ac - q, H)], -Z + k, -k)
+    pignon = lambda c, demi: (lambda y: (c - demi * min(1, (F - y) / (F - H)), c + demi * min(1, (F - y) / (F - H))))
+    droit = lambda a, b: (lambda y: (a, b))
+    bas, haut, hb, hh, lf = 1.0, 4.05, 1.65, 1.55, 0.95
 
-    def gauche(y):
-        if y <= eg[1]:
-            return xg
-        if y <= cas[1]:
-            return eg[0] + (y - eg[1]) * (cas[0] - eg[0]) / (cas[1] - eg[1])
-        return cas[0] + (y - cas[1]) * (fa[0] - cas[0]) / (fa[1] - cas[1])
+    # Façade : trois fenêtres à volets à l'étage, une de chaque côté de la porte, fronton.
+    o = [fenetre_brune(m, x, haut, lf, hh, True) for x in (-2.2, 0.27, 2.6)]
+    o += [fenetre_brune(m, x, bas, lf, hb, True) for x in (-2.2, 2.5)] + [porte_brune(m, 0.25, 0.5, 1.0, 2.35)]
+    clins(m, B, HC, droit(-X, X), o, rng)
+    clins(m, HC, F - 0.15, pignon(ac, ah), [], rng)
+    persienne(m, ac, 7.0, 0.36, 0.62, 7)
+    # Flancs du bloc avant : aveugles, une aération sous le faîte.
+    for x, r in ((X, 90), (-X, -90)):
+        sous(m, ORIGINE, (x, 0, -P / 2), r)
+        clins(m, B, HC, droit(-P / 2, P / 2), [], rng)
+        clins(m, HC, F - 0.15, pignon(0, P / 2), [], rng)
+        persienne(m, 0, 7.0, 0.36, 0.62, 7)
+    # Dos du bloc avant, dans le renfoncement (x local = -x).
+    sous(m, ORIGINE, (0, 0, -P), 180)
+    clins(m, B, H, droit(-ag, X), [], rng)
+    # Flanc droit de l'aile (x local = -z) : quatre fenêtres à volets sur la ruelle.
+    sous(m, ORIGINE, (ad, 0, 0), 90)
+    clins(m, B, H, droit(P, Z), [fenetre_brune(m, z, y, lf, h, True) for z in (7.3, 10.2) for y, h in ((bas, hb), (haut, hh))], rng)
+    # Côté cuisine (x local = z) : deux fenêtres en haut, une sous le porche, sans volets.
+    sous(m, ORIGINE, (ag, 0, 0), -90)
+    clins(m, B, H, droit(-Z, -P), [fenetre_brune(m, z, haut, lf, hh) for z in (-7.6, -10.2)] + [fenetre_brune(m, -10.2, bas, lf, hb)], rng)
+    # Pignon arrière (x local = -x) : porte d'étage sur la terrasse, fenêtres du côté de l'escalier.
+    sous(m, ORIGINE, (0, 0, -Z), 180)
+    clins(m, B, HC, droit(-ad, -ag), [porte_brune(m, -2.95, 2.97, 0.95, 2.2), fenetre_brune(m, 0.55, haut, lf, hh), fenetre_brune(m, 0.55, bas, lf, hb)], rng)
+    clins(m, HC, F - 0.15, pignon(-ac, ah), [], rng)
+    persienne(m, -ac + 0.35, 6.85, 0.36, 0.62, 7)
+    sous(m, ORIGINE)
+    # Planches d'angle blanches.
+    for x, z in ((-X, 0), (X, 0), (-X, -P), (X, -P), (ag, -Z), (ad, -Z)):
+        m.boite("cadre", (0.2, H - B, 0.2), (x - 0.05 * (1 if x > 0 else -1), (H + B) / 2, z - 0.05 * (1 if z == 0 else -1)))
+    m.boite("cadre", (0.12, H - B, 0.12), (ag - 0.04, (H + B) / 2, -P - 0.04))    # creux du renfoncement
 
-    def droite(y):
-        return xd if y <= ed[1] else ed[0] + (y - ed[1]) * (fa[0] - ed[0]) / (fa[1] - ed[1])
-
-    m.boite("socle", (W + 0.1, B, D + 0.1), (0, B / 2, 0))
-    k = EP
-    extrusion(m, "mur", [(xg + k, B), (cas[0], B), (cas[0], cas[1] - 0.03), (xg + k, eg[1] - 0.0)], -D / 2 + k, D / 2 - k)
-    extrusion(m, "mur", [(cas[0], B), (xd - k, B), (xd - k, ed[1]), (fa[0], fa[1] - 0.05), (cas[0], cas[1] - 0.03)], -D / 2 + k, D / 2 - k)
-
-    # Pignon côté rue (+z) : petite fenêtre près de l'angle, grande à volets, lucarne sous le faîte.
-    m.cadre((0, 0, D / 2))
-    o = [fenetre_polly(m, -1.72, 1.92, 0.42, 0.84, volets=False, grille=(3, 4)),
-         fenetre_polly(m, 0.68, 2.0, 0.64, 1.08),
-         fenetre_polly(m, fa[0] + 0.14, 4.52, 0.40, 0.66, volets=False, grille=(3, 4))]
-    clins(m, B, fa[1] - 0.12, lambda y: (gauche(y), droite(y)), o, rng)
-    # Pignon côté fleuve (repère retourné : la gauche devient la droite).
-    m.cadre((0, 0, -D / 2), 180)
-    o = [fenetre_polly(m, 0.6, 2.0, 0.64, 1.08), fenetre_polly(m, -fa[0], 4.52, 0.40, 0.66, volets=False)]
-    clins(m, B, fa[1] - 0.12, lambda y: (-droite(y), -gauche(y)), o, rng)
-    # Arrière (jardin).
-    m.cadre((xg, 0, 0), -90)
-    o = [fenetre_polly(m, x, 1.8, 0.64, 1.0) for x in (-2.6, 2.4)]
-    clins(m, B, eg[1], lambda y: (-D / 2, D / 2), o, rng)
-    # Façade sous la véranda. Dans ce repère, x local = -z : fenêtre, porte, fenêtre en s'éloignant de la rue.
-    m.cadre((xd, 0, 0), 90)
-    o = [fenetre_polly(m, -3.15, 1.78, 0.68, 1.16), fenetre_polly(m, 1.55, 1.78, 0.68, 1.16), fenetre_polly(m, 3.75, 1.78, 0.68, 1.16, seul=1)]
-    xp, lp, hp = -0.75, 0.95, 1.95
+    # Toits croisés. Là où un toit entre dans l'autre, pas de débord : sinon il dépasserait des pignons.
+    D = 0.3
+    sous(m, BLOC)
     for s in (-1, 1):
-        m.boite("cadre", (0.13, hp + 0.13, 0.16), (xp + s * (lp / 2 + 0.065), B + (hp + 0.13) / 2, 0.0))
-    m.boite("cadre", (lp, 0.13, 0.16), (xp, B + hp + 0.065, 0.0))
-    m.boite("cadre", (lp + 0.44, 0.08, 0.22), (xp, B + hp + 0.17, 0.02))
-    m.boite("volet", (lp, hp, 0.05), (xp, B + hp / 2, -0.05))
+        versant(m, s, 0, F, P / 2, p1, [(-X - D, ag, D), (ag, ad, -0.06), (ad, X + D, D)], rng)
+    for z in (-X - D + 0.03, X + D - 0.03):
+        rives(m, 0, F, P / 2, p1, z, D)
+    sous(m, ORIGINE)
     for s in (-1, 1):
-        m.boite("volet", (0.30, 1.0, 0.035), (xp + s * 0.2, B + 1.28, -0.015))
-        m.boite("volet", (0.30, 0.5, 0.035), (xp + s * 0.2, B + 0.42, -0.015))
-    m.boite("ferrure", (0.06, 0.06, 0.07), (xp + 0.39, B + 0.92, 0.0))
-    o.append((xp, B + (hp + 0.13) / 2, lp + 0.22, hp + 0.13))
-    clins(m, B, ed[1], lambda y: (-D / 2, D / 2), o, rng)
-    m.cadre((0, 0, 0))
+        versant(m, s, ac, F, ah, p2, [(-Z - D, -P, D), (-P, D, 0.0)], rng)
+    rives(m, ac, F, ah, p2, D - 0.02, 0.04)
+    rives(m, ac, F, ah, p2, -Z - D + 0.03, D)
+    for base, x, z0, z1, p in ((BLOC, 0, -X - D, X + D, p1), (ORIGINE, ac, -Z - D, D, p2)):
+        sous(m, base)
+        for s in (-1, 1):
+            m.boite("toit", (0.26, 0.07, z1 - z0), (x + s * 0.09, F + 0.19, (z0 + z1) / 2), (0, 0, -s * math.degrees(math.atan(p))))
+    sous(m, ORIGINE)
+    # Souches de brique toutes simples (ép. 32 22:53, ép. 47 03:17) : un fût droit, un rang de briques qui dépasse.
+    for x, z, y1, l in ((2.5, -P / 2, 9.7, 0.72), (ac, -9.2, 9.45, 0.68)):
+        m.boite("brique", (l, y1 - 7.5, l), (x, (y1 + 7.5) / 2, z))
+        m.boite("brique", (l + 0.09, 0.2, l + 0.09), (x, y1 - 0.02, z))
+        m.boite("ferrure", (l - 0.22, 0.02, l - 0.22), (x, y1 + 0.085, z))
 
-    # Planches d'angle.
-    for sz in (-1, 1):
-        for x, y in ((xg, eg[1]), (xd, ed[1])):
-            m.boite("cadre", (0.24, y - B, 0.24), (x + (0.06 if x < 0 else -0.06), (y + B) / 2, sz * (D / 2 - 0.05)))
+    # Porche avant : plancher, jupe de lattes blanches, poteaux, potelets, garde-corps, toit en croupe.
+    x0, x1, zp, S, T = -1.2, 3.7, 1.8, 0.5, 3.05
+    for i in range(20):
+        m.boite("plancher", ((x1 - x0) / 20 - 0.012, 0.08, zp + 0.05), (x0 + (i + 0.5) * (x1 - x0) / 20, S - 0.04, zp / 2))
+    m.boite("socle", (x1 - x0 - 0.2, S - 0.1, zp - 0.12), ((x0 + x1) / 2, (S - 0.1) / 2, zp / 2 - 0.02))
+    m.boite("cadre", (x1 - x0 + 0.02, 0.10, 0.05), ((x0 + x1) / 2, S - 0.13, zp))
+    for i in range(25):
+        x = x0 + 0.09 + i * (x1 - x0 - 0.18) / 24
+        if not -0.4 < x < 0.9:
+            m.boite("cadre", (0.15, S - 0.16, 0.04), (x, (S - 0.16) / 2, zp - 0.02))
+    for x in (x0 + 0.02, x1 - 0.02):
+        m.boite("cadre", (0.05, 0.10, zp), (x, S - 0.13, zp / 2))
+        for i in range(9):
+            m.boite("cadre", (0.04, S - 0.16, 0.15), (x, (S - 0.16) / 2, 0.1 + i * (zp - 0.2) / 8))
+    pg, pd, zz = x0 + 0.1, x1 - 0.1, zp - 0.1
+    for x in (pg, pd):
+        m.boite("cadre", (0.17, T - S, 0.17), (x, (T + S) / 2, zz))
+        m.boite("cadre", (0.24, 0.10, 0.24), (x, S + 0.05, zz))
+        m.boite("cadre", (0.26, 0.10, 0.26), (x, T - 0.24, zz))
+    for x in (-0.55, 1.05):
+        m.boite("cadre", (0.17, 1.08, 0.17), (x, S + 0.54, zz))
+        m.boite("cadre", (0.23, 0.06, 0.23), (x, S + 1.1, zz))
+        m.cylindre("cadre", 0.10, 0.03, 0.12, (x, S + 1.18, zz), n=6)
+    for a, b in (((pg, zz), (-0.55, zz)), ((1.05, zz), (pd, zz)), ((pg, 0), (pg, zz)), ((pd, 0), (pd, zz))):
+        garde_corps(m, a, b, S, "cadre", "barreau", h=0.95, pas=0.21, ep=0.075)
+    m.boite("cadre", (pd - pg + 0.2, 0.18, 0.16), ((pg + pd) / 2, T - 0.09, zz))
+    for x in (pg, pd):
+        m.boite("cadre", (0.16, 0.18, zz), (x, T - 0.09, zz / 2))
+    e0, e1, ez = x0 - 0.28, x1 + 0.22, zp + 0.28
+    m.boite("cadre", (e1 - e0, 0.10, ez), ((e0 + e1) / 2, T + 0.05, ez / 2))
+    t0, t1, yt, yb = e0 + 0.75, e1 - 0.75, 3.75, T + 0.10
+    m._ajouter("toit", [(e0 - 0.05, yb, 0), (e1 + 0.05, yb, 0), (e1 + 0.05, yb, ez + 0.05), (e0 - 0.05, yb, ez + 0.05), (t0, yt, 0), (t1, yt, 0)],
+               [(0, 1, 2, 3), (0, 1, 5, 4), (3, 2, 5, 4), (0, 3, 4), (1, 2, 5)])
 
-    # Toits. Débord de 35 cm sur les pignons ; le pan de la façade s'arrête juste au-dessus du toit de la véranda.
-    zd = D / 2 + 0.35
-    pente_v = math.tan(math.radians(17))
-    xf = xd + prof
-    ht = 0.07  # les pans reposent un peu au-dessus des murs
-    pan(m, (fa[0], fa[1] + ht), (xd + 0.16, ed[1] + ht - 0.16 * (fa[1] - ed[1]) / (ed[0] - fa[0]) + 0.04), -zd, zd, rng)
-    pan(m, (fa[0], fa[1] + ht), (cas[0] - 0.05, cas[1] + ht - 0.02), -zd, zd, rng)
-    pan(m, (cas[0], cas[1] + ht), (xg - 0.35, eg[1] + ht - 0.35 * (cas[1] - eg[1]) / (cas[0] - eg[0])), -zd, zd, rng)
-    m.boite("toit", (0.24, 0.07, 2 * zd), (fa[0] + 0.07, fa[1] + ht + 0.17, 0), (0, 0, -42))
-    m.boite("toit", (0.24, 0.07, 2 * zd), (fa[0] - 0.07, fa[1] + ht + 0.17, 0), (0, 0, 45))
-    yv = ed[1] - 0.10
-    yb = yv - (prof + 0.32) * pente_v
-    pan(m, (xd - 0.02, yv), (xf + 0.30, yb), -D / 2 - 0.12, D / 2 + 0.12, rng, rang=0.30)
+    def lame(mat, pts, dx=0.0):
+        """Lame de 4 cm d'épaisseur dont le dessus passe par quatre points."""
+        m._ajouter(mat, list(pts) + [(x + dx, y - 0.04, z) for x, y, z in pts],
+                   [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
 
-    # Véranda : plancher sur jupe de planches, poteaux carrés, poutre, triangles de planches aux deux bouts.
-    m.boite("plancher", (prof + 0.06, 0.09, D), (xd + prof / 2, B - 0.045, 0))
-    m.boite("socle", (prof - 0.12, B - 0.09, D - 0.12), (xd + prof / 2, (B - 0.09) / 2, 0))
-    m.boite("plancher", (0.05, 0.20, D), (xf - 0.0, B - 0.19, 0))
-    for sz in (-1, 1):
-        m.boite("plancher", (prof, 0.20, 0.05), (xd + prof / 2, B - 0.19, sz * D / 2))
-    xpo = xf - 0.12
-    y_pout = yv - (xpo - xd) * pente_v - 0.10     # dessus de la poutre
-    for z in poteaux:
-        m.boite("cadre", (0.21, y_pout - B - 0.1, 0.21), (xpo, (y_pout + B - 0.1) / 2, z))
-        m.boite("cadre", (0.27, 0.10, 0.27), (xpo, B + 0.05, z))
-    m.boite("cadre", (0.16, 0.24, D), (xpo, y_pout - 0.12, 0))
-    for sz in (-1, 1):
-        z = sz * (D / 2 - 0.12)
-        m.boite("cadre", (prof - 0.1, 0.16, 0.14), (xd + prof / 2, y_pout - 0.16, z))
-        extrusion(m, "mur", [(xd, y_pout - 0.1), (xpo, y_pout - 0.1), (xpo, y_pout), (xd, yv - 0.04)], z - 0.04, z + 0.04)
-    # Rambardes à barreaux, sauf devant les marches.
-    def rambarde(a, b):
-        ax, az = a
-        bx, bz = b
-        lon = math.hypot(bx - ax, bz - az)
-        ry = 0 if abs(bx - ax) > abs(bz - az) else 90
-        c = ((ax + bx) / 2, (az + bz) / 2)
-        m.boite("cadre", (lon, 0.08, 0.12), (c[0], B + 0.82, c[1]), (0, ry, 0))
-        m.boite("cadre", (lon, 0.07, 0.09), (c[0], B + 0.14, c[1]), (0, ry, 0))
-        nb = max(2, int(round(lon / 0.2)))
-        for i in range(1, nb):
-            t = i / nb
-            m.boite("barreau", (0.055, 0.64, 0.055), (ax + (bx - ax) * t, B + 0.48, az + (bz - az) * t))
-    for a, b in zip(poteaux, poteaux[1:]):
-        if not (min(a, b) < zp < max(a, b)):
-            rambarde((xpo, a), (xpo, b))
-    for z in (poteaux[0], poteaux[-1]):
-        rambarde((xd, z), (xpo, z))
-    # Marches (la rampe invisible est dans cour_polly.gd).
-    m.boite("plancher", (0.3, 0.33, 1.4), (xf + 0.15, 0.165, zp))
-    m.boite("plancher", (0.3, 0.16, 1.4), (xf + 0.45, 0.08, zp))
+    for i in range(6):                         # rangs de bardeaux de la croupe : devant, puis les deux côtés
+        bord = []
+        for t, e in ((i / 6, 0.012), (min((i + 1.1) / 6, 1.02), 0.05)):
+            y, z = yt + (yb - yt) * t + e, ez * t + e * 0.5
+            bord.append(((t0 + (e0 - t0) * t - e * 0.6, y, z), (t1 + (e1 - t1) * t + e * 0.6, y, z)))
+        (g0, d0), (g1, d1) = bord
+        lame("toit_clair" if i == 3 else "toit", (g0, d0, d1, g1))
+        for a, b, s in ((g0, g1, 1), (d0, d1, -1)):
+            lame("toit", (a, b, (b[0], b[1], 0.0), (a[0], a[1], 0.0)), s * 0.03)
+    marches(m, 0.25, zp, 1.4, S, 3)
+    for x in (-0.5, 1.0):                      # limons blancs des marches
+        extrusion_x(m, "cadre", [(zp, 0), (zp + 0.98, 0), (zp + 0.98, 0.1), (zp, S - 0.02)], x - 0.03, x + 0.03)
 
-    # Cheminée de brique à cheval sur le faîte, côté fleuve, et sa couronne.
-    cz = -D / 2 + 1.3
-    m.boite("brique", (0.78, 2.2, 0.78), (fa[0] + 0.1, fa[1] + 0.0, cz))
-    m.boite("brique", (0.90, 0.10, 0.90), (fa[0] + 0.1, fa[1] + 0.98, cz))
-    m.boite("brique", (1.0, 0.18, 1.0), (fa[0] + 0.1, fa[1] + 1.12, cz))
-    m.boite("ferrure", (0.5, 0.05, 0.5), (fa[0] + 0.1, fa[1] + 1.22, cz))
-    # Tonneau d'eau de pluie à l'angle de la véranda.
-    tx, tz = xd + 0.42, D / 2 + 0.42
-    for y0, r0, r1 in ((0.0, 0.27, 0.33), (0.21, 0.33, 0.35), (0.42, 0.35, 0.33), (0.63, 0.33, 0.27)):
-        m.cylindre("plancher", r0, r1, 0.21, (tx, y0 + 0.105, tz), n=12)
-    for y in (0.14, 0.70):
-        m.cylindre("ferrure", 0.335, 0.335, 0.05, (tx, y, tz), n=12)
+    # Porche de cuisine : pièce fermée contre le bloc, partie ouverte au fond, toit commun presque plat.
+    c0, zo, zc, Sc, Tm, Td = -3.5, -Z, -8.0, 0.3, 3.55, 3.15
+    pc = (Tm - Td) / (ag - c0)
+    extrusion(m, "mur", [(c0 + k, 0.05), (ag, 0.05), (ag, Tm - 0.02), (c0 + k, Td)], zc + k, -P)
+    sous(m, ORIGINE, (c0, 0, 0), -90)
+    clins(m, 0.0, Td, droit(zc, -P), [], rng)
+    sous(m, ORIGINE, (0, 0, zc), 180)
+    clins(m, 0.0, Tm - 0.05, lambda y: (-ag, -c0 if y <= Td else -ag + (Tm - y) / pc), [porte_brune(m, 2.5, Sc, 1.0, 2.35, "porte_jaune")], rng)
+    sous(m, ORIGINE)
+    m.boite("cadre", (0.16, Td, 0.16), (c0 + 0.02, Td / 2, zc + 0.02))
+    for i in range(9):
+        m.boite("plancher", ((ag - c0) / 9 - 0.012, 0.08, zc - zo), (c0 + (i + 0.5) * (ag - c0) / 9, Sc - 0.04, (zc + zo) / 2))
+    m.boite("socle", (ag - c0 - 0.08, Sc - 0.08, zc - zo - 0.06), ((c0 + ag) / 2, (Sc - 0.08) / 2, (zc + zo) / 2))
+    m.boite("cadre", (0.17, Td - Sc, 0.17), (c0 + 0.1, (Td + Sc) / 2, zo + 0.1))
+    m.boite("cadre", (0.14, 0.2, zc - zo), (c0 + 0.1, Td - 0.1, (zc + zo) / 2))
+    m.boite("cadre", (ag - c0, 0.16, 0.12), ((c0 + ag) / 2, Td - 0.08, zo + 0.1))
+    extrusion(m, "mur", [(ag, Td), (c0 + 0.1, Td), (ag, Tm)], zo + 0.06, zo + 0.14)
+    for i in range(8):                         # dessous du toit : lambris blanc
+        x = ag - (i + 0.5) * 0.26
+        y = Tm - (ag - x) * pc
+        entre(m, "cadre", (x, y, zo + 0.02), (x, y, zc), 0.25, 0.03)
+    versant(m, -1, ag, Tm - 0.02, ag - c0, pc, [(zo - 0.2, -P - 0.02, 0.28)], rng, rang=0.36)
+    entre(m, "cadre", (ag, Tm + 0.04, zo - 0.18), (c0 - 0.28, Td - 0.28 * pc + 0.04, zo - 0.18), 0.08, 0.17)
+    for i in range(7):                         # rampe de planches
+        x = c0 + 0.12 + (i + 0.5) * 1.8 / 7
+        entre(m, "bois", (x, Sc - 0.03, zo + 0.02), (x, 0.0, zo - 0.92), 1.8 / 7 - 0.015, 0.06)
+
+    # Annexe basse à toit-terrasse, contre le pignon arrière.
+    a0, a1, za, ha = 0.2, ad, -14.3, 2.95
+    m.boite("mur", (a1 - a0 - 2 * k, ha - 0.1, -Z - za - k), ((a0 + a1) / 2, (ha - 0.1) / 2, (za - Z + k) / 2))
+    m.boite("cadre", (a1 - a0 + 0.2, 0.13, -Z - za + 0.1), ((a0 + a1) / 2, ha - 0.065, (za - Z) / 2 - 0.05))
+    sous(m, ORIGINE, (0, 0, za), 180)
+    clins(m, 0.0, ha - 0.12, droit(-a1, -a0), [], rng)
+    persienne(m, -2.9, 1.8, 0.6, 1.0, 11)
+    sous(m, ORIGINE, (a0, 0, 0), -90)
+    clins(m, 0.0, ha - 0.12, droit(za, -Z), [], rng)
+    sous(m, ORIGINE, (a1, 0, 0), 90)
+    clins(m, 0.0, ha - 0.12, droit(Z, -za), [], rng)
+    sous(m, ORIGINE)
+    for x in (a0 + 0.05, a1 - 0.05):
+        m.boite("cadre", (0.2, ha - 0.12, 0.2), (x, (ha - 0.12) / 2, za + 0.05))
+    # Balustrade brune de la terrasse, ouverte sur l'escalier.
+    r0, r1, rz, zi = a0 + 0.06, a1 - 0.06, za + 0.06, -13.2      # zi : bord intérieur de l'escalier
+    for x, z in ((r0, rz), (r1, rz), (r1, -Z - 0.08), (r0, zi), (r0, -Z - 0.08)):
+        m.boite("bois", (0.11, 1.0, 0.11), (x, ha + 0.5, z))
+    for a, b in (((r0, rz), (r1, rz)), ((r1, rz), (r1, -Z - 0.08)), ((r0, zi), (r0, -Z - 0.08))):
+        garde_corps(m, a, b, ha, "bois", "bois", h=0.95, pas=0.36, ep=0.075)
+    # Escalier : deux limons, treize marches, rampes et poteaux.
+    e_h, e_b, zg, zd = a0, -3.1, -14.25, -13.25
+    for i in range(13):
+        m.boite("bois", (0.30, 0.055, zd - zg - 0.1), (e_h - (i + 0.5) * (e_h - e_b) / 13, ha * (1 - (i + 1) / 14), (zg + zd) / 2))
+    for z in (zg + 0.04, zd - 0.04):
+        entre(m, "bois", (e_h, ha - 0.14, z), (e_b, 0.10, z), 0.07, 0.30)
+        entre(m, "bois", (e_h, ha + 0.95, z), (e_b, 0.98, z), 0.10, 0.10)
+        m.boite("bois", (0.12, 1.06, 0.12), (e_b + 0.05, 0.53, z))
+        for t, sol in ((0.25, False), (0.6, True), (0.82, False)):   # celui du milieu descend jusqu'au sol
+            x, y = e_b + (e_h - e_b) * t, ha * t
+            y0 = 0.0 if sol else y + 0.05
+            m.boite("bois", (0.12 if sol else 0.07, y + 0.95 - y0, 0.12 if sol else 0.07), (x, (y + 0.95 + y0) / 2, z))
+
+    # Remise à un pan : bas côté maison, haut côté dehors, porte de planches vers l'arrière.
+    s0, s1, z0, z1, yh, yl = -6.0, -4.3, -6.6, -4.9, 2.4, 1.9
+    pr = (yh - yl) / (s1 - s0)
+    extrusion(m, "mur", [(s0 + k, 0), (s1 - k, 0), (s1 - k, yl), (s0 + k, yh - 0.03)], z0 + k, z1 - k)
+    bout = lambda y: s1 if y <= yl else max(s1 - (y - yl) / pr, s0 + 0.02)
+    sous(m, ORIGINE, (0, 0, z1))
+    clins(m, 0.0, yh - 0.02, lambda y: (s0, bout(y)), [], rng)
+    sous(m, ORIGINE, (0, 0, z0), 180)
+    clins(m, 0.0, yh - 0.02, lambda y: (-bout(y), -s0), [], rng)
+    cx = -(s0 + s1) / 2
+    m.boite("moulure", (0.92, 1.72, 0.02), (cx, 0.9, 0.045))
+    for i in range(5):
+        m.boite("cadre", (0.172, 1.7, 0.05), (cx - 0.36 + i * 0.18, 0.9, 0.07))
+    for s in (-1, 1):
+        m.boite("cadre", (0.09, 1.82, 0.12), (cx + s * 0.50, 0.91, 0.05))
+    m.boite("cadre", (1.09, 0.09, 0.12), (cx, 1.83, 0.05))
+    m.boite("ferrure", (0.16, 0.05, 0.05), (cx - 0.3, 0.95, 0.11))
+    sous(m, ORIGINE, (s1, 0, 0), 90)
+    clins(m, 0.0, yl, droit(-z1, -z0), [], rng)
+    sous(m, ORIGINE, (s0, 0, 0), -90)
+    clins(m, 0.0, yh, droit(z0, z1), [], rng)
+    sous(m, ORIGINE)
+    for x, y in ((s0 + 0.03, yh), (s1 - 0.03, yl)):
+        for z in (z0 + 0.03, z1 - 0.03):
+            m.boite("cadre", (0.15, y - 0.02, 0.15), (x, y / 2, z))
+    versant(m, 1, s0 - 0.18, yh + 0.18 * pr - 0.04, s1 - s0 + 0.18, pr, [(z0 - 0.15, z1 + 0.15, 0.18)], rng, rang=0.36)
+    for z in (z0 - 0.13, z1 + 0.13):
+        entre(m, "cadre", (s0 - 0.18, yh + 0.18 * pr + 0.02, z), (s1 + 0.18, yl - 0.18 * pr + 0.02, z), 0.06, 0.14)
+    m.boite("cadre", (0.06, 0.16, z1 - z0 + 0.3), (s0 - 0.19, yh + 0.18 * pr, (z0 + z1) / 2))
     return m
 
 
@@ -2109,7 +2319,7 @@ if apercu:
                 "toit": (0.45, 0.43, 0.5), "store": (0.55, 0.6, 0.74), "panneau": (0.95, 0.9, 0.78), "vitre": (0.2, 0.25, 0.32),
                 "boiserie": (0.3, 0.22, 0.16), "porte": (0.45, 0.28, 0.18), "brique": (0.6, 0.25, 0.2), "fondation": (0.55, 0.52, 0.48),
                 "plancher": (0.55, 0.42, 0.28), "planches": (0.5, 0.38, 0.25), "pave": (0.5, 0.5, 0.52), "bois": (0.5, 0.36, 0.22),
-                "embleme": (0.2, 0.3, 0.55), "cadre": (0.8, 0.8, 0.76), "fin": (0.8, 0.8, 0.78), "barreau": (0.85, 0.85, 0.8), "toit_clair": (0.62, 0.5, 0.4),
+                "embleme": (0.2, 0.3, 0.55), "cadre": (0.8, 0.8, 0.76), "encadrement": (0.45, 0.24, 0.17), "porte_jaune": (0.6, 0.25, 0.14), "fin": (0.8, 0.8, 0.78), "barreau": (0.85, 0.85, 0.8), "toit_clair": (0.62, 0.5, 0.4),
                 "socle": (0.4, 0.3, 0.25), "volet_fin": (0.3, 0.3, 0.2), "ferrure": (0.2, 0.2, 0.2), "mur_vertical": (0.7, 0.55, 0.36), "pot": (0.7, 0.35, 0.2)}
     os.makedirs(apercu, exist_ok=True)
     for id_, largeur, _ in travaux:

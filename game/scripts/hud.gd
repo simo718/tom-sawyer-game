@@ -37,6 +37,8 @@ var invite := {}
 var dialogue := {}
 ## Afficher les boutons de manette (✕, R2) plutôt que les touches du clavier.
 var manette := false
+## Dans la maison de Tom : ni carte ni outils.
+var dedans := false
 ## Autres personnages à montrer sur la carte (points).
 var pnjs: Array = []
 
@@ -101,7 +103,7 @@ func _process(delta: float) -> void:
 	var vie: float = tom.vie if tom else 1.0
 	var endu: float = tom.endurance if tom else 1.0
 	_maj("portrait", [ecran, snappedf(vie, 0.004), snappedf(endu, 0.004)])
-	_maj("quetes", [ecran, str(quetes)])
+	_maj("quetes", [ecran, str(quetes), dedans])
 	var sig_carte := [ecran]
 	if tom:
 		var d: Vector3 = tom.direction_regard()
@@ -114,7 +116,7 @@ func _process(delta: float) -> void:
 	_maj("carte", sig_carte)
 	# Pendant un dialogue, la carte et les outils laissent la place aux personnages.
 	for nom in ["carte", "outils"]:
-		_couches[nom].visible = dialogue.is_empty()
+		_couches[nom].visible = dialogue.is_empty() and not dedans
 	_maj("outils", [ecran, outil, manette])
 	# L'invite suit le personnage à l'écran : redessinée tant qu'elle est affichée.
 	_maj("invite", [ecran, invite, Time.get_ticks_msec()] if not invite.is_empty() else [ecran, dialogue.is_empty()])
@@ -207,7 +209,23 @@ func _barre(r: Rect2, valeur: float, clair: Color, fonce: Color) -> void:
 # Quêtes
 # --------------------------------------------------------------------------
 
+## Dans la maison : une seule ligne (la première quête pas finie), pour laisser voir la pièce.
+func _dessiner_quete_courte(ecran: Vector2) -> void:
+	for q in quetes:
+		if q.get("fini", false):
+			continue
+		var texte: String = ("Optionnel : " if q.get("optionnel", false) else "") + " ".join(q.texte.split("\n"))
+		var l := _police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+		var x := ecran.x - l - 30
+		_rect_arrondi(Rect2(x - 14, 18, l + 28, 36), Color(BOIS_FONCE, 0.34), 12)
+		_texte(texte, Vector2(x, 43), 20, CREME, HORIZONTAL_ALIGNMENT_LEFT, _police, 5)
+		return
+
+
 func _dessiner_quetes(ecran: Vector2) -> void:
+	if dedans:
+		_dessiner_quete_courte(ecran)
+		return
 	var x := ecran.x - 290
 	var y := 52.0
 	# Voile sombre léger : le texte blanc reste lisible sur les nuages.
@@ -371,9 +389,9 @@ func _dessiner_fond_carte(ci: CanvasItem) -> void:
 		route.call(PackedVector2Array([vers.call(monde.pied_perron().x, monde.pied_perron().z),
 			vers.call(monde.X_PALISSADE_EST, monde.Z_PORTILLON)]), 3.0)
 	# Potager : petits sillons discrets.
-	for i in 6:
-		var px := 6.9 + i * 0.75
-		ci.draw_line(vers.call(px, -20.0), vers.call(px, 6.0), Color(0.60, 0.62, 0.38, 0.8), 0.8 * f)
+	for i in (6 if monde and "POTAGER" in monde else 0):
+		var px: float = monde.POTAGER.position.x + 0.5 + i * 0.84
+		ci.draw_line(vers.call(px, monde.POTAGER.position.y), vers.call(px, monde.POTAGER.end.y), Color(0.60, 0.62, 0.38, 0.8), 0.8 * f)
 	# Bosquets : grappes de ronds verts cernés d'encre (comme dessinés à la plume).
 	if monde and "positions_arbres" in monde:
 		for a in monde.positions_arbres:
@@ -385,7 +403,7 @@ func _dessiner_fond_carte(ci: CanvasItem) -> void:
 				ci.draw_circle(c + o, r, Color(0.38, 0.58, 0.30))
 				ci.draw_circle(c + o + Vector2(-1, -1.2) * f, r * 0.45, Color(0.56, 0.72, 0.40))
 	# Maisons : petites icônes (mur clair, toit brun-rouge, contour encre).
-	var maisons := [Vector2(1.2, -15.3), Vector2(13.0, 23.5), Vector2(-14.0, 23.5), Vector2(-20.0, -1.0)]
+	var maisons := [Vector2(4.2, -15.0), Vector2(13.0, 23.5), Vector2(-14.0, 23.5), Vector2(-20.0, -1.0)]
 	# (La carte est affichée tournée d'un quart de tour : on dessine les icônes tournées
 	# d'un quart de tour dans l'autre sens pour qu'elles apparaissent droites.)
 	for i in maisons.size():

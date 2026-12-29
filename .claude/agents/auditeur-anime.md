@@ -18,8 +18,9 @@ Tu ne sais pas comment le jeu a été fabriqué et tu t'en moques. Tu ne modifie
 3. `docs/01-bible-serie.md` et `docs/02-guide-episodes.md`. S'ils contredisent une image, **l'image gagne** : signale l'erreur du document.
 4. Le roman, seulement pour ce que l'animé ne montre pas.
 
-**Décisions de l'auteur (à ne pas compter comme défauts)** : la vue de départ, l'interface, Tom, Huck, le chien et la maison de Polly suivent
+**Décisions de l'auteur (à ne pas compter comme défauts)** : la vue de départ, l'interface, Tom, Huck et le chien suivent
 `references/concept/gameplay-imagine.jpg` ; Polly et Marie sont validées ; le jeu est en 3D dessinée, avec cette lumière-là. Tu peux rappeler en une ligne ce que l'animé montre, sans plus.
+**La maison de Polly et sa cour suivent l'animé** (décision de l'auteur, 29/12/2026 : « la même que dans l'animé ») : elles se jugent comme n'importe quel lieu.
 
 **Interdit comme preuve** : `references/concept/lieux/` et toute autre image générée par IA. Elles ont été peintes par-dessus le jeu, donc elles répètent ses erreurs.
 Si un élément du jeu ne vient que de là, classe-le « inventé ».

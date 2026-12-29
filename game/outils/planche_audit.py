@@ -9,6 +9,8 @@ def ep(nom, *cases):   # cases (colonne, ligne) d'une planche d'épisode de 4 x 
     return [(P + nom, c) for c in cases]
 L = 'references/lieux/'
 LIEUX = {   # lieu : (images de l'animé, vues du jeu)
+ 'polly': (['references/episodes/plans/ep%s/ep%s-%s.jpg' % (e, e, t) for e, t in (('47', '03m17s'), ('32', '22m53s'), ('25', '11m26s'), ('26', '02m11s'), ('09', '05m29s'), ('25', '08m53s'), ('39', '15m28s'))], 'depart,polly-*'),
+ 'interieur': (['references/episodes/plans/ep%s/ep%s-%s.jpg' % (e, e, t) for e, t in (('09', '08m47s'), ('35', '19m22s'), ('49', '05m11s'), ('49', '05m15s'), ('31', '16m53s'), ('39', '02m49s'), ('26', '05m21s'), ('09', '05m51s'))], 'interieur-*'),
  'becky': (ep('ep03-un-grand-amour.jpg', (0, 2), (2, 2), (3, 1)) + ep('ep05-becky.jpg', (1, 1)) + [L + 'maison-thatcher/*.png'], 'becky-*'),
  'manoir': ([L + 'maison-veuve-douglas/maison-douglas-' + n + '.png' for n in ('grille-facade', 'toit-mansarde', 'jardin-nuit-tom', 'facade-nuit-tom', 'huck-descend-facade', 'perron-nuit-tom-huck', 'balcon-huck')], 'douglas*,est-manoir'),
  'cabane': (ep('ep06-la-maison-de-huck.jpg', (2, 1), (1, 3), (2, 3)) + ep('ep05-becky.jpg', (2, 3)) + ep('ep13-je-veux-etre-pirate.jpg', (1, 2)) + ep('ep29-au-revoir-lisette.jpg', (1, 0)) + [L + 'cabane-de-huck/*.*'], 'cabane*,clairiere,bois'),

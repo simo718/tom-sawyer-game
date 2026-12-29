@@ -21,7 +21,7 @@ uniform vec4 couleur : source_color = vec4(1.0);
 uniform bool couleur_sommets = false;
 // Vrai : la couleur vient d'une texture peinte (personnages faits par IA, voir docs/05-personnages-3d.md).
 uniform bool utiliser_texture = false;
-uniform sampler2D texture_couleur : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D texture_couleur : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 // Couleur multipliée dans la zone d'ombre. Proche du blanc = ombre discrète.
 uniform vec4 teinte_ombre : source_color = vec4(0.90, 0.85, 0.82, 1.0);
 // Où commence l'ombre (-1 à 1). Plus bas = moins d'ombre.

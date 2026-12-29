@@ -18,6 +18,8 @@ var tom: CharacterBody3D
 var cour: Node3D
 ## Nombre de pas joués depuis le début (pour le test).
 var pas_joues := 0
+## Dans la maison de Tom : pas sur du bois, les bruits du dehors étouffés.
+var dedans := false
 
 var _flux := {}
 var _fleuve: AudioStreamPlayer3D
@@ -67,6 +69,12 @@ func _ready() -> void:
 		_sifflet.position = Vector3(2.0, 8.0, 0)
 	for i in 3:
 		_oiseaux.append(_lecteur_3d("oiseau_1", BUS_AMBIANCE, 9.0, 90.0, -3.0, self, false))
+
+
+## Entre dans la maison (vrai) ou en ressort : le fleuve, le vent, les oiseaux et le bateau s'entendent à peine.
+func interieur(oui: bool) -> void:
+	dedans = oui
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(BUS_AMBIANCE), -19.0 if oui else -3.0)
 
 
 func _preparer_bus() -> void:
@@ -159,12 +167,14 @@ func _un_pas(course: bool) -> void:
 	var s := _sol()
 	var nom := "pas_%s_%d" % [s, _rng.randi_range(1, 3)]
 	var vol := (-5.0 if course else -9.0) + (-4.0 if s == "herbe" else 0.0) + _rng.randf_range(-1.5, 1.5)
-	jouer(nom, null, vol, _rng.randf_range(0.92, 1.08))
+	jouer(nom, null, vol, _rng.randf_range(0.92, 1.08) * (0.82 if dedans else 1.0))
 	pas_joues += 1
 
 
 ## Sous les pieds de Tom : « terre » sur le chemin et la plage, « herbe » ailleurs.
 func _sol() -> String:
+	if dedans:
+		return "terre"  # le plancher : un pas mat (baissé d'un ton), jamais l'herbe
 	if cour == null:
 		return "herbe"
 	var p := tom.global_position

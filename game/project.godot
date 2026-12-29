@@ -27,11 +27,16 @@ window/stretch/aspect="expand"
 renderer/rendering_method="forward_plus"
 lights_and_shadows/directional_shadow/size=2048
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=1
+textures/default_filters/anisotropic_filtering_level=4
 renderer/rendering_method.mobile="gl_compatibility"
 environment/defaults/default_clear_color=Color(0.55, 0.76, 0.93, 1)
 
 [shader_globals]
 
+epaisseur_trait_ecran={
+"type": "float",
+"value": 1.0
+}
 bruit_image={
 "type": "sampler2D",
 "value": "res://textures/bruit.png"

@@ -6,12 +6,15 @@ extends Node
 ##   film    : marche, course, saut, arrêt et dialogue, photographiés 10 fois par seconde (lancer avec --fixed-fps 30) ;
 ##   pieds   : mesure le glissement du pied posé au sol, en marche et en course, avec des photos de côté (--fixed-fps 60) ;
 ##   habitants : chaque habitant au repos, en dialogue et en marche, de près ; glissement du pied des promeneurs (--fixed-fps 30) ;
-##   maison  : Tom traverse le jardin, monte les marches de la véranda, longe la façade et redescend, avec des photos ;
+##   maison  : Tom monte sous le porche de Polly, fait le tour par la ruelle, va à la porte de la cuisine, monte au balcon et redescend, avec des photos ;
 ##   rive    : Tom fonce vers l'eau en sept endroits de l'anse (il doit rester au sec) puis lance sa ligne ;
 ##   palissade : toute la quête de la clôture : trois morceaux, Ben arrive, on le persuade (après une mauvaise réponse),
 ##             il peint le reste, Polly est ravie ; avec des photos ;
 ##   peche   : lance, trop tôt, trop tard, puis une prise de chaque espèce, le carnet, et la marche qui range la canne ;
 ##   outils  : Tom avec le pinceau, le lance-pierre et la canne, et Ben qui peint, de près et en mouvement (photos seulement) ;
+##   interieur : les trois portes de la maison de Tom (E pour entrer et sortir), le parcours dedans avec l'escalier, sortie par le balcon,
+##             une sauvegarde abîmée ; avec 8 photos (« lieu-interieur-… ») et la vitesse dedans ;
+##   sauver_interieur / relire_interieur : partie enregistrée à l'étage puis relancée (--partie=essaiint) ;
 ##   audit   : compare ce qui se voit et ce qui arrête Tom (objets traversables, murs invisibles) ;
 ##   errance : Tom court au hasard depuis 37 endroits (lancer --graine=1, 2 et 3 en même temps) : chute, eau, sortie du monde, blocage ;
 ##   menu    : ouvre le menu de pause et le photographie.
@@ -50,10 +53,11 @@ func _photo(nom: String) -> void:
 
 
 ## Marche (en courant) jusqu'à un point du monde ; faux si Tom n'y arrive pas à temps ou si un dialogue l'arrête.
-func _aller(but: Vector2, portee := 1.2) -> bool:
+func _aller(but: Vector2, portee := 1.2, court := true) -> bool:
 	var tom: Node3D = jeu._tom
 	Input.action_press("avancer")
-	Input.action_press("courir")
+	if court:
+		Input.action_press("courir")
 	var limite := Time.get_ticks_msec() + 15000
 	var arrive := false
 	while Time.get_ticks_msec() < limite and jeu._parle_avec == null:
@@ -86,24 +90,44 @@ func _fin_dialogue() -> void:
 func _essai_maison() -> void:
 	var tom: Node3D = jeu._tom
 	var cour: Node3D = jeu._cour
-	var pied: Vector3 = cour.pied_perron()
 	var base := Basis(Vector3.UP, deg_to_rad(cour.MAISON_ROT))
+	# Points donnés dans le repère de la maison (façade vers +z sur z = 0) : travail/polly/contrat.md.
+	var w := func(x: float, z: float) -> Vector2:
+		var p: Vector3 = cour.MAISON_CENTRE + base * Vector3(x, 0, z)
+		return Vector2(p.x, p.z)
+	var suivre := func(points: Array, portee := 0.4) -> bool:
+		for q: Vector2 in points:
+			if not await _aller(w.call(q.x, q.y), portee):
+				return false
+		return true
+	var xp: float = cour.PERRON_X
 	tom.global_position = Vector3(12.6, 0.1, cour.Z_PORTILLON)
 	await _attendre(0.3)
 	jeu._camera.lacet = deg_to_rad(50.0)
 	await _attendre(0.5)
 	await _photo("maison-1-jardin")
-	_verifier(await _aller(Vector2(pied.x + 1.2, pied.z), 0.4), "Tom arrive au pied des marches")
-	var local := func(x: float, z: float) -> Vector2:
-		var p: Vector3 = cour.MAISON_CENTRE + base * Vector3(x, 0, z)
-		return Vector2(p.x, p.z)
-	_verifier(await _aller(local.call(4.2, cour.Z_PERRON), 0.4) and tom.global_position.y > 0.4, "il monte sur la véranda (hauteur %.2f m)" % tom.global_position.y)
-	_verifier(await _aller(local.call(4.1, 3.9), 0.4) and tom.global_position.y > 0.4, "il longe la façade jusqu'au bout")
-	jeu._camera.lacet = deg_to_rad(0.0)
+	_verifier(await suivre.call([Vector2(3.3, 3.6), Vector2(xp, 3.3)]), "Tom arrive au pied des marches")
+	_verifier(await suivre.call([Vector2(xp, 1.0)]) and tom.global_position.y > 0.4, "il monte sous le porche (hauteur %.2f m)" % tom.global_position.y)
+	_verifier(await suivre.call([Vector2(3.1, 1.0)]) and tom.global_position.y > 0.4, "il longe le porche jusqu'au bout")
+	jeu._camera.lacet = deg_to_rad(20.0)
 	await _attendre(0.5)
-	await _photo("maison-2-veranda")
-	await _aller(local.call(4.2, cour.Z_PERRON), 0.4)
-	_verifier(await _aller(Vector2(pied.x + 1.2, pied.z), 0.4) and tom.global_position.y < 0.2, "il redescend")
+	await _photo("maison-2-porche")
+	_verifier(await suivre.call([Vector2(xp, 1.0), Vector2(xp, 3.3)]) and tom.global_position.y < 0.2, "il redescend")
+	# La ruelle à droite, l'arrière, puis la cour.
+	_verifier(await suivre.call([Vector2(3.3, 3.6), Vector2(5.0, 2.0), Vector2(5.0, -4.2), Vector2(5.0, -6.6), Vector2(5.0, -15.3)], 0.35), "il passe le portillon de la ruelle et la suit jusqu'au fond")
+	await _photo("maison-3-ruelle")
+	_verifier(await suivre.call([Vector2(-4.3, -15.3), Vector2(-4.5, -12.8)], 0.5), "il arrive dans la cour par l'arrière")
+	jeu._camera.lacet = deg_to_rad(-90.0)
+	await _attendre(0.5)
+	await _photo("maison-4-cour")
+	_verifier(await suivre.call([Vector2(-2.4, -12.45), Vector2(-2.4, -10.0)]) and tom.global_position.y > 0.2, "il monte la rampe du porche de cuisine (hauteur %.2f m)" % tom.global_position.y)
+	_verifier(await suivre.call([Vector2(-2.5, -8.4)], 0.3) and tom.global_position.y > 0.2, "il touche la porte de la cuisine")
+	await _photo("maison-5-cuisine")
+	_verifier(await suivre.call([Vector2(-2.4, -10.0), Vector2(-2.4, -12.45), Vector2(-4.5, -12.8)]) and tom.global_position.y < 0.2, "il ressort du porche")
+	_verifier(await suivre.call([Vector2(-4.2, -13.75), Vector2(0.8, -13.75)]) and tom.global_position.y > 2.7, "il monte l'escalier extérieur (hauteur %.2f m)" % tom.global_position.y)
+	_verifier(await suivre.call([Vector2(2.9, -12.4)]) and tom.global_position.y > 2.7, "il va jusqu'à la porte du balcon")
+	await _photo("maison-6-balcon")
+	_verifier(await suivre.call([Vector2(0.8, -13.75), Vector2(-4.2, -13.75)]) and tom.global_position.y < 0.2, "il redescend l'escalier")
 
 
 func _essai_rive() -> void:
@@ -648,6 +672,9 @@ func _essai_parler_a(nom: String, photo: String) -> void:
 
 ## Tous les points de vue fixes du monde en un seul lancement (--essai=lieux [--lieu=debut1,debut2] --photos=dossier).
 const VUES := {
+	# La maison de Polly, aux mêmes endroits que l'animé (ép. 32 22:53, 47 03:17, 25 08:53, 25 11:26, 26 02:11, 09 05:29).
+	"polly-facade": [2.4, -5.6, 0, 6, 6, 2.4], "polly-coin": [14.0, -5.0, 45, 4, 5, 2.4], "polly-ruelle": [9.4, -20.6, 172, 3, 4, 2.2],
+	"polly-cour": [-4.9, -18.2, -92, 6, 3.5, 2.2], "polly-arriere": [5.5, -27.2, 180, 4, 6, 2.6], "polly-escalier": [-0.4, -24.0, -135, 6, 4.5, 2.3],
 	"depart": [15.4, 5.6, 0, -4.6, 3.6, 1.6], "becky-chemin": [-59.6, 80.0, 6, -5, 5, 2.6], "becky-portail": [-58.6, 70.0, 68, -5, 5, 2.4],
 	"becky-jardin": [-64.6, 67.0, 94, 2, 5.5, 2.6], "becky-montee": [-62.0, 41.0, 150, 0, 6, 2.8],
 	"rue-enfilade": [-28, 13, 90, -5, 6, 2.4], "rue-nord": [-40, 16.5, 20, -3, 4, 2.4], "place": [-70, 13, 90, -4, 7, 2.5],
@@ -1067,3 +1094,193 @@ func _essai_errance() -> void:
 	Input.action_release("courir")
 	Engine.time_scale = 1.0
 	print("  %d départs parcourus" % departs.size())
+
+
+# --------------------------------------------------------------------------
+# L'intérieur de la maison de Tom (portes_polly.gd, interieur_polly.gd)
+# --------------------------------------------------------------------------
+
+## Appuie sur E devant une porte et attend la fin du fondu.
+func _porte_e() -> void:
+	jeu._interagir()
+	await _attendre(0.1)
+	while jeu._portes.en_passage:
+		await get_tree().physics_frame
+
+
+## Vrai si Tom tiendrait debout là sans rien à travers le corps.
+func _libre(p: Vector3) -> bool:
+	var forme := CapsuleShape3D.new()
+	forme.radius = 0.26
+	forme.height = 1.2
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = forme
+	q.transform = Transform3D(Basis(), p + Vector3(0, 0.75, 0))
+	q.collision_mask = 1 | 8
+	q.exclude = [jeu._tom.get_rid()]
+	var r: Array = jeu._tom.get_world_3d().direct_space_state.intersect_shape(q, 3)
+	for h in r:
+		print("    gêne en %s : %s" % [p, h.collider.get_path()])
+	return r.is_empty()
+
+
+## Vrai si un rayon vers le bas, à ce point, touche une forme de l'intérieur.
+func _bloque_dedans(p: Vector3) -> bool:
+	var r := PhysicsRayQueryParameters3D.create(p + Vector3(0, 0.6, 0), p + Vector3(0, -1.0, 0), 1)
+	r.exclude = [jeu._tom.get_rid()]
+	var choc: Dictionary = jeu._tom.get_world_3d().direct_space_state.intersect_ray(r)
+	return not choc.is_empty() and jeu._portes.interieur.is_ancestor_of(choc.collider)
+
+
+func _huck_et_chien_dehors() -> bool:
+	var chien: Node3D = jeu.get_node("Chien")
+	return jeu._huck.guide == null and chien.guide == null and jeu._huck.global_position.x < 100.0 and chien.global_position.x < 100.0 \
+			and jeu._huck.global_position.y < 1.0 and chien.global_position.y < 1.0
+
+
+func _essai_interieur() -> void:
+	var tom: CharacterBody3D = jeu._tom
+	var portes = jeu._portes
+	var int_: Node3D = portes.interieur
+	var cour: Node3D = jeu._cour
+	_verifier(int_ != null, "l'intérieur existe")
+	if int_ == null:
+		return
+	var premiere: Vector3 = portes.point(int_.PORTES[0], true)
+	_verifier(not portes.dedans and not int_.visible and not _bloque_dedans(premiere), "dehors, l'intérieur est caché et sans collision")
+	for porte: Dictionary in int_.PORTES:
+		var devant: Vector3 = portes.point(porte, false)
+		_verifier(_libre(devant), "%s : la place devant la porte, dehors, est libre" % porte.id)
+		tom.velocity = Vector3.ZERO
+		tom.global_position = devant + Vector3(0, 0.05, 0)
+		jeu._camera.placer_immediatement()
+		await _attendre(0.8)
+		_verifier(jeu._cible.get("type") == "porte" and jeu._hud.invite.get("texte") == "Entrer", "%s : E propose d'entrer (%s, Tom en %s)" % [porte.id, jeu._cible.get("type"), tom.global_position])
+		await _porte_e()
+		_verifier(portes.dedans and int_.visible and int_.dans_la_maison_dedans(tom.global_position), "%s : il est dedans" % porte.id)
+		await _attendre(1.2)
+		_verifier(tom.is_on_floor() and absf(tom.global_position.y - portes.point(porte, true).y) < 0.25, "%s : debout sur le plancher (hauteur %.2f)" % [porte.id, tom.global_position.y])
+		_verifier(_huck_et_chien_dehors(), "%s : Huck et le chien attendent dehors (%s, %s)" % [porte.id, jeu._huck.global_position, jeu.get_node("Chien").global_position])
+		_verifier(jeu._hud.invite.get("texte") == "Sortir" and not jeu._hud._couches["carte"].visible and not jeu._hud._couches["outils"].visible, "%s : E propose de sortir, carte et outils cachés" % porte.id)
+		await _porte_e()
+		await _attendre(1.2)
+		_verifier(not portes.dedans and not int_.visible and not _bloque_dedans(premiere) and tom.is_on_floor() and tom.global_position.distance_to(devant) < 0.6,
+				"%s : il ressort au même endroit (à %.2f m)" % [porte.id, tom.global_position.distance_to(devant)])
+		_verifier(jeu._camera.distance > 3.0 and jeu._camera.tangage > -0.25 and not jeu._camera.dedans, "%s : la caméra est redevenue comme avant" % porte.id)
+		if porte.id == "balcon":
+			_verifier(jeu._huck.guide == null and jeu._huck.global_position.y < 1.0, "balcon : Huck attend au pied de l'escalier (%s)" % jeu._huck.global_position)
+		else:
+			_verifier(jeu._huck.guide == tom and jeu._huck.global_position.distance_to(tom.global_position) < 6.0, "%s : Huck revient avec Tom" % porte.id)
+	# Les places où Huck et le chien attendent : libres, et ils n'en bougent pas.
+	for id: String in portes.ATTENTE:
+		for k in 2:
+			var lieu: Vector3 = cour.MAISON_CENTRE + portes.ATTENTE[id][k]
+			_verifier(_libre(lieu), "attente %s %d : place libre" % [id, k])
+	# Tout le parcours à pied, de la porte d'entrée au balcon.
+	var dehors_entree: Vector3 = portes.point(portes.porte("entree"), false)
+	tom.global_position = dehors_entree + Vector3(0, 0.05, 0)
+	await _attendre(0.8)
+	await _porte_e()
+	var n := 0
+	var haut := false
+	for p: Vector3 in int_.PARCOURS:
+		var but: Vector3 = int_.to_global(p)
+		var ok := await _aller(Vector2(but.x, but.z), 0.22, false)   # au pas : en courant il déborde des portes
+		if ok:
+			await _attendre(0.25)
+		var bien := ok and absf(tom.global_position.y - but.y) < 0.45
+		if not bien:
+			_verifier(false, "parcours, point %d %s : Tom en %s" % [n, p, int_.to_local(tom.global_position)])
+			break
+		haut = haut or int_.to_local(tom.global_position).y > 2.5
+		n += 1
+	_verifier(n == int_.PARCOURS.size() and haut, "tout le parcours, escalier compris (%d points sur %d)" % [n, int_.PARCOURS.size()])
+	await _attendre(0.4)
+	_verifier(jeu._cible.get("type") == "porte" and jeu._cible.get("porte") == "balcon", "au bout du parcours, E propose la porte du balcon (%s en %s)" % [jeu._cible, int_.to_local(tom.global_position)])
+	if jeu._cible.get("porte") != "balcon":
+		tom.global_position = portes.point(portes.porte("balcon"), true) + Vector3(0, 0.05, 0)
+		await _attendre(0.4)
+	await _porte_e()
+	await _attendre(1.0)
+	_verifier(not portes.dedans and tom.global_position.y > 2.7 and tom.is_on_floor(), "il sort sur la terrasse (hauteur %.2f)" % tom.global_position.y)
+	await _photo("interieur-balcon-dehors")
+	var w := func(x: float, z: float) -> Vector2:
+		var q: Vector3 = cour.MAISON_CENTRE + Vector3(x, 0, z)
+		return Vector2(q.x, q.z)
+	var descendu := await _aller(w.call(0.8, -13.75), 0.4)
+	descendu = await _aller(w.call(-4.2, -13.75), 0.4) and descendu
+	_verifier(descendu and tom.global_position.y < 0.3, "il redescend l'escalier extérieur (hauteur %.2f)" % tom.global_position.y)
+	await _attendre(1.5)
+	_verifier(jeu._huck.guide == tom and jeu.get_node("Chien").guide == tom and jeu._huck.global_position.distance_to(tom.global_position) < 5.0, "Huck et le chien le rejoignent en bas")
+	# Sauvegarde abîmée : un point dans le vide ramène devant la porte, à l'intérieur.
+	portes.reprendre([40.0, 0.0, 40.0], "entree")
+	await _attendre(0.8)
+	_verifier(portes.dedans and tom.is_on_floor() and tom.global_position.distance_to(portes.point(portes.porte("entree"), true)) < 0.6, "une partie qui pointe dans le vide : il est posé derrière la porte")
+	await _photos_interieur()
+
+
+## Les huit vues de l'intérieur (place de Tom dans le repère de l'intérieur, lacet de la caméra en degrés, inclinaison, recul).
+const VUES_DEDANS := [
+	["1-salon", Vector3(0.45, 0.3, -2.9), 20.0, -32.0, 4.8],
+	["2-cuisine", Vector3(-0.55, 0.3, -7.0), -25.0, -32.0, 5.0],
+	["3-couloir-escalier", Vector3(-2.4, 0.3, -6.6), 180.0, -24.0, 4.2],
+	["4-palier", Vector3(-1.6, 2.95, -1.1), 115.0, -34.0, 4.4],
+	["5-chambre-tom", Vector3(-0.1, 2.95, -7.2), -50.0, -32.0, 4.8],
+	["6-chambre-polly", Vector3(2.45, 0.3, -12.55), 45.0, -38.0, 4.2],
+	["7-salon-canape", Vector3(0.6, 0.3, -4.0), 85.0, -18.0, 4.4],
+	["8-chambre-tom-fond", Vector3(-0.1, 2.95, -10.2), 140.0, -32.0, 4.8],
+]
+
+
+func _photos_interieur() -> void:
+	var portes = jeu._portes
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	for v: Array in VUES_DEDANS:
+		jeu._tom.velocity = Vector3.ZERO
+		jeu._tom.global_position = portes.interieur.to_global(v[1]) + Vector3(0, 0.05, 0)
+		jeu._camera.lacet = deg_to_rad(v[2])
+		jeu._camera.tangage = deg_to_rad(v[3])
+		jeu._camera.distance = v[4]
+		jeu._camera.placer_immediatement()
+		await _attendre(0.9)
+		var debut := Time.get_ticks_usec()
+		for i in 40:
+			await get_tree().process_frame
+		print("VITESSE %-20s %.1f i/s" % [v[0], 40.0e6 / (Time.get_ticks_usec() - debut)])
+		await _photo("lieu-interieur-" + v[0])
+
+
+func _essai_sauver_interieur() -> void:
+	var portes = jeu._portes
+	jeu._tom.global_position = portes.point(portes.porte("entree"), false) + Vector3(0, 0.05, 0)
+	await _attendre(0.8)
+	await _porte_e()
+	# Un point de l'étage, pris au milieu de ceux du parcours.
+	var haut: Array = Array(portes.interieur.PARCOURS).filter(func(p: Vector3): return p.y > 2.5)
+	jeu._tom.global_position = portes.interieur.to_global(haut[haut.size() / 2]) + Vector3(0, 0.05, 0)
+	await _attendre(0.8)
+	jeu._sauver_partie()
+	var d := Sauvegarde.lire()
+	_verifier(d.has("dedans") and d.get("porte") == "entree" and d.position[0] < 100.0, "la partie est écrite : dedans %s, côté village %s" % [d.get("dedans"), d.get("position")])
+
+
+func _essai_relire_interieur() -> void:
+	await _attendre(1.2)
+	var portes = jeu._portes
+	var tom: CharacterBody3D = jeu._tom
+	var ici: Vector3 = portes.interieur.to_local(tom.global_position)
+	var d := Sauvegarde.lire()
+	_verifier(portes.dedans and tom.is_on_floor() and ici.distance_to(Vector3(d.dedans[0], d.dedans[1], d.dedans[2])) < 0.4, "Tom revient dedans au même endroit : %s" % ici)
+	_verifier(_huck_et_chien_dehors(), "Huck et le chien attendent dehors")
+	await _porte_e_apres("entree")
+	_verifier(not portes.dedans and tom.is_on_floor() and jeu._camera.tangage > -0.25 and jeu._huck.guide == tom, "il peut ressortir, caméra et Huck comme avant (inclinaison %.2f)" % jeu._camera.tangage)
+	jeu._partie_prete = false
+	Sauvegarde.effacer()
+
+
+func _porte_e_apres(id: String) -> void:
+	jeu._tom.global_position = jeu._portes.point(jeu._portes.porte(id), true) + Vector3(0, 0.05, 0)
+	await _attendre(0.6)
+	await _porte_e()
+	await _attendre(1.0)
+

@@ -41,8 +41,8 @@ uniform float trait_fin_distance = 45.0;
 
 // Paquets de feuilles (forme 0) dessinés d'avance par outils/dessiner_feuilles.py.
 // rangee_feuilles : 0 = petites feuilles (arbres), 1 = moyennes (buissons), 2 = grandes (plantes basses).
-uniform sampler2D feuilles_forme : filter_linear_mipmap, repeat_disable;
-uniform sampler2D feuilles_encre : filter_linear_mipmap, repeat_disable;
+uniform sampler2D feuilles_forme : filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D feuilles_encre : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform int rangee_feuilles = 0;
 
 varying vec3 pos_monde;

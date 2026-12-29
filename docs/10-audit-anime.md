@@ -6,6 +6,8 @@ Planches de preuves : `python game/outils/planche_audit.py <lieu>` (animé à ga
 ## Passages
 | Date | Lieu | Note | Écarts ouverts |
 |---|---|---|---|
+| 29/12/2026 (final) | Maison de Polly : extérieur / intérieur / mur à peindre | 8,5 / 8 / 8 | arbre et barrière de rondins face au mur (ép. 2 17:16) ; vide sombre autour de la cuisine et de la chambre de Polly ; montants de porte au premier plan chez Tom ; (rideaux disparus et couleurs du mur **corrigés** ensuite, pas renotés) |
+| 29/12/2026 (avant travaux) | Maison de Polly | 2 | mauvaise maison (plain-pied gris-beige d'après l'image) → **reconstruite le jour même**, avec intérieur |
 | 28/12/2026 | Maison de Becky (Thatcher) | 3,5 | mauvaise maison (l'ocre est sans doute la voisine) ; porche à arches, murs bleu-vert, étage en débord, baie absents ; kiosque et massifs inventés → **reconstruite le jour même** |
 | 28/12/2026 (2e passage) | Maison de Becky | 7,5 | porte mauve sur le mauvais mur (erreur de la première fiche), galerie à reculer, haie hirsute, débord gauche (**corrigés**) |
 | 28/12/2026 (3e passage) | Maison de Becky | 8 | Caesar et la servante absents ; herbe entre portail et chemin ; dossier des chaises ; (damier des planches, plante en cône et coin de briques corrigés ensuite, pas renotés) |
@@ -36,6 +38,10 @@ Rien n'a été refait dans le jeu ce jour-là. Repères : `docs/11-index-episode
 | Cimetière | **croix ET stèles** (ép. 39 06:48, ép. 46 06:12) : la remarque « croix sans preuve » est levée | bien plus grand et clairsemé ; arbre mort à mousse pendante (à cet endroit seulement) |
 | Île Jackson | **plage de sable clair** (ép. 16 03:51) : la remarque « plage blonde à remplacer » est à revoir | silhouette fermée (ép. 15 01:34), tente (ép. 14 04:37), source en cascade (ép. 14 10:47) |
 | École | ocre-olive, seule sur sa colline d'herbe nue, clocheton | pont couvert **rouge** en contrebas, au-dessus d'un torrent en cascades (ép. 2 04:13, ép. 3 04:35) |
+
+## Demandé par l'auteur, à faire plus tard (29/12/2026)
+- Bugs à l'intérieur de la maison de Polly, vus en jouant (à lui faire décrire).
+- La case de Jim dans la cour de Polly : absente du jeu (repères dans `docs/11-index-episodes.md`).
 
 ## Pièges connus
 - Les couleurs assombries le 28/12 (toits, école) s'appuyaient en partie sur des captures sombres ou prises à l'aube : à revérifier sur une image carrée du même lieu avant d'y retoucher.

@@ -10,8 +10,9 @@ extends RefCounted
 const VERSION := 1
 
 static func chemin() -> String:
-	var args := OS.get_cmdline_user_args()
-	for a in args:
+	# (--leger et --echelle-auto sont des réglages du joueur, pas des options de test.)
+	var args := Array(OS.get_cmdline_user_args()).filter(func(a): return a != "--leger" and a != "--echelle-auto")
+	for a: String in args:
 		if a.begins_with("--partie="):
 			return "user://%s.json" % a.trim_prefix("--partie=").validate_filename()
 	return "" if not args.is_empty() else "user://partie.json"

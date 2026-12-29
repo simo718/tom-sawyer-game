@@ -25,7 +25,8 @@ le chef de projet, explique simplement chaque étape et écrit le code.
   l'animé ne montre pas, et on lui donne alors les captures de l'animé, pas celles du jeu.
 - **Tranché le 01/12/2026 :** la maison de Polly suit l'image de gameplay (plain-pied, planches gris-beige,
   véranda blanche côté chemin, volets vert olive), pas celle de l'animé. L'auteur veut avant tout le rendu de l'image.
-- Objectif de vitesse : **jamais sous 30 images/s**.
+- **La beauté avant la vitesse (tranché le 29/12/2026) :** « je veux la perfection visuelle », sans regarder si ce PC suit.
+  L'ancienne règle « jamais sous 30 images/s » est abandonnée (les mesures plus bas sont de l'histoire).
 
 ## Organisation
 - `game/` : projet **Godot 4.7.2** (GDScript, version sans .NET). Scène principale `scenes/jeu.tscn`.
@@ -580,6 +581,17 @@ le chef de projet, explique simplement chaque étape et écrit le code.
   - Pièges de la clé : images **~30 % trop sombres** (formes oui, couleurs non : prendre les images carrées `references/episodes/epNN-*.jpg`) et **coupées en haut et en bas** (série en 4:3).
   - `planche_audit.py` prend aussi les nouvelles images en pleine qualité (`debarcadere`, `puits`, `cimetiere`, `pont-couvert`, `ile-jackson`, `cabane-de-huck`).
   - Écarts trouvés avec le jeu : tableau dans `docs/10-audit-anime.md`. Le plus gros : la cabane de Huck (murs évasés, toit en pyramide, bois jaune-ocre, grande clairière) et le port (entrepôts rouges, estacade).
+
+- **Maison de Polly refaite d'après l'animé, avec intérieur, et rendu poussé au maximum** (29/12/2026, commité le jour même, pas publié ; auditeur : extérieur 8,5, intérieur 8, mur 8) :
+  - L'ancienne exception (maison de l'image de gameplay) est LEVÉE : maison blanche à deux étages, volets brun-rouge, porche, escalier extérieur et balcon (`devanture.py`, `maison_polly()`), cour, grange rouge.
+    La clôture à piquets est remplacée par le grand mur de planches de l'épisode 2 (2,4 m, caisse ; les 10 sections et la quête sont gardées).
+  - Intérieur : `scripts/interieur_polly.gd` (lieu à part en x = 600), `shaders/interieur.gdshader`, meubles `outils/blender/meubles.py` → `modeles/interieur/`, portes et caméra `scripts/portes_polly.gd`
+    (E aux trois portes ; Huck et le chien attendent dehors). Essais `--essai=interieur`, `sauver_interieur` / `relire_interieur`.
+  - Rendu : MSAA 4x, image calculée 1,5 fois plus grande, ombres à 90 m, plus aucune coupure au loin, résolution automatique coupée. **Environ 7 i/s sur ce PC** (34 avec `-- --leger`, qui rend l'ancien rendu).
+  - Restent : arbre et barrière de rondins face au mur, vide sombre dans deux vues intérieures, montants de porte chez Tom ; portes et caméra jamais essayées à la main.
+  - **À faire, demandé par l'auteur le 29/12 (après avoir joué), à ne pas commencer sans qu'il le demande** :
+    (1) réparer les bugs à l'intérieur de la maison (il ne les a pas encore décrits : les lui demander) ;
+    (2) la **case de Jim** dans la cour de Polly, qui manque (`docs/11-index-episodes.md` : ép. 10 22:04, 23 02:03, 33 04:43, 05:06 dedans, 10:23, 34 02:10).
 
 ## PC Windows (depuis le 01/12/2026)
 - Xeon E3-1245 v5, 8 Go, GPU intégré **Intel HD P530** (pas une vraie carte graphique).

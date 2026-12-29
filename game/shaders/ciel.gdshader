@@ -15,7 +15,7 @@ uniform float couverture : hint_range(0.0, 1.0) = 0.12;
 // Ciel peint (image Gemini, panorama 21:9, horizon en bas). Quand elle est donnée,
 // elle remplace les nuages calculés et se répète tout autour, de l'horizon jusqu'à `hauteur_image` degrés.
 uniform bool utiliser_image = false;
-uniform sampler2D image_ciel : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D image_ciel : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float largeur_image = 51.4286;   // 7 fois le tour du ciel
 uniform float hauteur_image = 27.0;
 uniform float decalage_image = 0.0; // tourne le panorama (degrés)

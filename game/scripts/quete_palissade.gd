@@ -61,6 +61,10 @@ var son: Callable
 
 var _peints := 0
 var _caisse: Node3D
+## Les caisses sur lesquelles Tom et Ben montent pour atteindre le haut du mur (animé, ép. 2).
+var _marche: Node3D
+var _marche_ben: Node3D
+const HAUT_MARCHE := 0.36
 var _pinceau_ben: Node3D
 var _outils_ben: OutilsMain   # Ben à squelette : le pinceau suit sa main, comme pour Tom
 var _repliques_ben: Array[String] = []
@@ -73,6 +77,8 @@ var _suite := Callable()
 func _ready() -> void:
 	_caisse = OutilsMain.caisse_et_seau()
 	add_child(_caisse)
+	_marche = _caisse_nue()
+	_marche_ben = _caisse_nue()
 	_poser_caisse(9)
 	if ben:
 		_repliques_ben = ben.repliques.duplicate()
@@ -96,6 +102,36 @@ func _ready() -> void:
 ## Morceaux blancs, comptés sur la clôture elle-même : Tom et Ben peuvent peindre en même temps.
 func compter() -> int:
 	return cour.sections_a_peindre.filter(func(s): return s.peinte).size()
+
+
+func _caisse_nue() -> Node3D:
+	var n := Node3D.new()
+	var sombre := Color(0.38, 0.29, 0.25)
+	var bois := Color(0.50, 0.40, 0.34)
+	OutilsMain._piece(n, OutilsMain._bloc(0.6, HAUT_MARCHE, 0.44), sombre, Vector3(0, HAUT_MARCHE * 0.5, 0))
+	for z: float in [-0.225, 0.225]:
+		for y: float in [0.035, HAUT_MARCHE - 0.035]:
+			OutilsMain._piece(n, OutilsMain._bloc(0.62, 0.07, 0.02), bois, Vector3(0, y, z))
+		OutilsMain._piece(n, OutilsMain._bloc(0.6, 0.055, 0.018), bois, Vector3(0, HAUT_MARCHE * 0.5, z), Vector3(0, 0, 27))
+	n.visible = false
+	add_child(n)
+	return n
+
+
+## Tom grimpe sur la caisse le temps de ses deux coups de brosse (seul son modèle monte : la collision ne bouge pas).
+func _monter_sur_la_caisse(i: int) -> void:
+	var c: Vector3 = cour.sections_a_peindre[i].centre
+	var cote := 1.0 if tom.global_position.z > c.z else -1.0
+	var modele: Node3D = tom._modele
+	if modele == null or tom.global_position.distance_to(c) > 2.0:
+		return
+	_marche.position = Vector3(c.x - 0.15, 0, c.z + 0.76 * cote)
+	_marche.visible = true
+	var t := tom.create_tween()
+	t.tween_property(modele, "position:y", HAUT_MARCHE, 0.2)
+	t.tween_interval(1.85)
+	t.tween_property(modele, "position:y", 0.0, 0.15)
+	t.tween_callback(func(): _marche.visible = false)
 
 
 ## La caisse et le seau, sur le trottoir d'herbe, à côté du morceau en cours.
@@ -145,6 +181,7 @@ func objectif():
 
 ## Tom vient de peindre le morceau i.
 func tom_a_peint(i: int) -> void:
+	_monter_sur_la_caisse(i)
 	_peints = compter()
 	_poser_caisse(i)
 	if _peints >= 10:
@@ -252,6 +289,13 @@ var _dire_fini := false
 func _montrer_pinceau(oui: bool) -> void:
 	if ben:
 		ben.peint = oui
+		# Lui aussi monte sur une caisse pour atteindre le haut.
+		var modele: Node3D = ben._pieces.get("modele")
+		if modele and _marche_ben.visible != oui:
+			modele.position.y = HAUT_MARCHE if oui else 0.0
+		_marche_ben.visible = oui and _morceau >= 0
+		if _marche_ben.visible:
+			_marche_ben.position = Vector3(cour.sections_a_peindre[_morceau].centre.x - 0.12, 0, Z_CLOTURE + 0.71)
 	if _outils_ben:
 		_outils_ben.montrer("pinceau" if oui else "")
 	elif _pinceau_ben:

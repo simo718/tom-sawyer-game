@@ -17,6 +17,8 @@ extends Node3D
 ##   --capture=fichier.png  --images=60  --camera=lacet,tangage,distance (degrés)
 ##   --position=x,z  --marcher  --sans-chapeau  --manette (boutons de manette dans l'interface)
 ##   --dialogue (ouvre le dialogue avec Huck)  --sans-son  --tester-son (avec --marcher)
+##   --echelle-auto (résolution 3D réglée toute seule)  --leger (habitants allégés au loin) : coupés par défaut depuis le 29/12/2026,
+##   l'auteur veut le plus beau rendu, pas la vitesse.
 
 @onready var _tom: CharacterBody3D = $Tom
 @onready var _camera: Node3D = $CameraJoueur
@@ -26,6 +28,11 @@ var _etiquette_fps: Label
 var _hud: Hud
 var _huck: Pnj
 var _cabane: CabaneHuck
+## Les portes de la maison de Tom, et son intérieur (portes_polly.gd).
+const PortesPolly := preload("res://scripts/portes_polly.gd")
+var _portes: PortesPolly
+## --leger : les habitants lointains perdent contour et ombre, puis disparaissent (ancien réglage, pour la vitesse).
+var _leger := false
 var _pnjs: Array[Pnj] = []
 ## Ce que Tom peut faire en appuyant sur E / ✕ : {type: "pnj"|"palissade", cible}
 var _cible := {}
@@ -63,6 +70,7 @@ func _ready() -> void:
 	calque.add_child(_etiquette_fps)
 	add_child(calque)
 	_ajouter_filtre_pellicule()
+	_leger = OS.get_cmdline_user_args().has("--leger")
 	_ajouter_personnages()
 	_ajouter_interface()
 	_options_de_test()
@@ -88,6 +96,8 @@ func _maj_projection() -> void:
 
 ## Près de la clôture grise ou à la pêche, Huck reste en retrait au lieu de se coller à Tom.
 func _placer_huck() -> void:
+	if _portes.dedans:
+		return  # il attend dehors, près de la porte
 	var p := _tom.global_position
 	var travail: bool = _peche.active() or (_palissade.etape < QuetePalissade.A_MONTRER and absf(p.z - QuetePalissade.Z_CLOTURE) < 1.8 \
 			and p.x > _cour.X_COIN_PALISSADE - 11.0 and p.x < _cour.X_COIN_PALISSADE + 1.0)
@@ -112,7 +122,7 @@ func _alleger(mat: Material) -> Material:
 	return _sans_contour[mat]
 
 
-## Au-delà de 16 m, un habitant perd son ombre et son contour (moins d'un pixel) : la rue pleine de monde coûtait 5 ms.
+## Avec --leger seulement : au-delà de 16 m, un habitant perd son ombre et son contour (la rue pleine de monde coûtait 5 ms).
 func _alleger_habitants() -> void:
 	var oeil := get_viewport().get_camera_3d()
 	if oeil == null:
@@ -142,10 +152,10 @@ func _alleger_habitants() -> void:
 					v.set_surface_override_material(k, avant[2 + k])
 
 
-## Résolution de l'image 3D réglée toute seule (l'interface reste nette) : jamais sous 30 images/s, même au bout de la rue
-## sur une petite carte graphique. Coupée pendant les essais et les photos, sauf avec --echelle-auto.
+## Résolution de l'image 3D réglée toute seule (l'interface reste nette), pour ne pas passer sous 30 images/s sur une petite
+## carte graphique. Coupée par défaut depuis le 29/12/2026 (toujours la pleine résolution) : --echelle-auto la remet.
 const ECHELLES := [1.0, 0.9, 0.8, 0.7]
-var echelle_auto := true
+var echelle_auto := false
 var _echelle := 0
 var _temps_echelle := 0.0
 var _images_echelle := 0
@@ -176,7 +186,7 @@ func _regler_echelle(delta: float) -> void:
 func _process(delta: float) -> void:
 	if echelle_auto:
 		_regler_echelle(delta)
-	if Engine.get_process_frames() % 15 == 0:
+	if _leger and Engine.get_process_frames() % 15 == 0:
 		_alleger_habitants()
 	_placer_huck()
 	if _proj_force >= 0.0:
@@ -201,7 +211,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_hud.manette = false
 	if event.is_action_pressed("interagir"):
 		_interagir()
-	elif event.is_action_pressed("utiliser") and _parle_avec == null:
+	elif event.is_action_pressed("utiliser") and _parle_avec == null and not _portes.dedans:
 		if _peche.active():
 			_peche.ferrer()
 		elif not _tom.occupe():
@@ -283,13 +293,13 @@ func _ajouter_personnages() -> void:
 			bas = Color(0.9, 0.6, 0.5), type_bas = "robe", echelle = 0.7, largeur = 0.86},
 			Vector3(x + 1.43, 0, -11.3), 10.0, []],
 	]
-	# Tante Polly (modèle IA Hunyuan3D + Mixamo, 07/12/2026) : au pied de sa véranda, elle surveille Tom.
+	# Tante Polly (modèle IA Hunyuan3D + Mixamo, 07/12/2026) : au pied de son porche, elle surveille Tom.
 	habitants.append(["Tante Polly", {
 		ia = "res://modeles/polly_ia.glb", hauteur = 1.95, hauteur_ia = 1.157, marche = 0.388,
 		peau = Color(0.96, 0.80, 0.68), cheveux = Color(0.55, 0.50, 0.47), style_cheveux = "chignon",
 		haut = Color(0.16, 0.36, 0.62), bas = Color(0.16, 0.36, 0.62), type_bas = "jupe",
 		tablier = Color(0.84, 0.76, 0.62), chaussures = Color(0.15, 0.12, 0.12), echelle = 1.25, tete = 0.82},
-		_cour.pied_perron() + Vector3(0.5, 0, 1.5), 0.0, [
+		_cour.pied_perron() + Vector3(2.3, 0, 0.1), 0.0, [  # à droite des marches, sans les boucher
 		"Tom ! Te voilà enfin."]])  # la suite : quete_palissade.gd
 	for h in habitants:
 		var lignes: Array[String] = []
@@ -303,9 +313,10 @@ func _ajouter_personnages() -> void:
 			p.regarder(_tom.position + Vector3(0, 0, 3))
 		elif p.nom == "Une promeneuse":   # image : tournée vers le voisin, de trois quarts
 			p.regarder(p.position + Vector3(-1.0, 0, 0.45))
-	for p in _pnjs:
-		for v: GeometryInstance3D in p.find_children("*", "GeometryInstance3D", true, false):
-			v.visibility_range_end = 50.0
+	if _leger:
+		for p in _pnjs:
+			for v: GeometryInstance3D in p.find_children("*", "GeometryInstance3D", true, false):
+				v.visibility_range_end = 50.0
 	# Les habitants de la rue principale (habitants_rue.gd) : certains restent devant leur boutique, d'autres se promènent.
 	if not OS.get_cmdline_user_args().has("--sans-habitants"):
 		var pb := QuartierMaisons.POULAILLER + Vector2(2.6, 0.6)
@@ -318,8 +329,9 @@ func _ajouter_personnages() -> void:
 				hab.ronde.assign(h.ronde)
 				hab.vitesse_ronde = h.get("vitesse", 1.0)
 			add_child(hab)
-			for v: GeometryInstance3D in hab.find_children("*", "GeometryInstance3D", true, false):
-				v.visibility_range_end = 50.0  # vus de plus loin, ils font quelques pixels
+			if _leger:
+				for v: GeometryInstance3D in hab.find_children("*", "GeometryInstance3D", true, false):
+					v.visibility_range_end = 50.0  # vus de plus loin, ils font quelques pixels
 			_pnjs.append(hab)
 	_pnjs.append(_huck)
 
@@ -357,6 +369,17 @@ func _ajouter_interface() -> void:
 	_cabane.camera = _camera
 	_cabane.cour = _cour
 	add_child(_cabane)
+	_portes = PortesPolly.new()
+	_portes.name = "PortesPolly"
+	_portes.jeu = self
+	_portes.tom = _tom
+	_portes.huck = _huck
+	_portes.chien = $Chien
+	_portes.camera = _camera
+	_portes.cour = _cour
+	_portes.hud = _hud
+	_portes.cabane = _cabane
+	add_child(_portes)
 	_quete.cabane = _cabane
 	_quete.ouvrir_dialogue = _ouvrir_dialogue
 	_quete.add_to_group("touchables")
@@ -441,6 +464,13 @@ func _chercher_cible() -> void:
 	if _tom.occupe():
 		_hud.invite = {}
 		return
+	# Dans la maison : il n'y a que les portes.
+	if _portes.dedans:
+		var sortie := _portes.invite()
+		if not sortie.is_empty():
+			_cible = {type = "porte", porte = sortie.porte}
+		_hud.invite = sortie
+		return
 	# On choisit ce qui est proche ET devant Tom : pour parler à Huck, il faut le regarder.
 	var meilleur := INF
 	for p in _pnjs:
@@ -462,8 +492,14 @@ func _chercher_cible() -> void:
 	var marches := _cabane.invite()
 	if not marches.is_empty() and (_cible.is_empty() or _cible.get("cible") == _huck):
 		_cible = {type = "cabane"}
+	# Devant une porte de la maison, entrer passe avant parler à Huck (qui suit Tom partout).
+	var entree := _portes.invite()
+	if not entree.is_empty() and (_cible.is_empty() or _cible.get("cible") == _huck):
+		_cible = {type = "porte", porte = entree.porte}
 	if _cible.is_empty():
 		_hud.invite = {}
+	elif _cible.type == "porte":
+		_hud.invite = entree
 	elif _cible.type == "cabane":
 		_hud.invite = marches
 	elif _cible.type == "pnj":
@@ -513,6 +549,8 @@ func _interagir() -> void:
 		_peche.ferrer()
 	elif _cible.type == "cabane":
 		_cabane.agir()
+	elif _cible.type == "porte":
+		_portes.agir(_cible.porte)
 	elif _cour.peindre_section(_cible.cible, 1.9):
 		# Il se place juste devant, du côté où il se trouve, puis donne deux coups de brosse.
 		var c: Vector3 = _cour.sections_a_peindre[_cible.cible].centre
@@ -631,16 +669,18 @@ func _cible_du_tir(cam: Camera3D) -> Node3D:
 # --------------------------------------------------------------------------
 
 func _sauver_partie() -> void:
-	if not _partie_prete:
+	if not _partie_prete or _portes.en_passage:
 		return
 	var peintes: Array[int] = []
 	for i in _cour.sections_a_peindre.size():
 		if _cour.sections_a_peindre[i].peinte:
 			peintes.append(i)
 	var p := _tom.global_position
-	Sauvegarde.ecrire({position = [p.x, p.y, p.z], lacet = _camera.lacet, tangage = _camera.tangage, outil = _hud.outil,
+	var d := {position = [p.x, p.y, p.z], lacet = _camera.lacet, tangage = _camera.tangage, outil = _hud.outil,
 		palissade = peintes, quete_huck = _quete.etape, boites = _quete.tombees,
-		quete_palissade = _palissade.etape, tresors = _palissade.tresors, poissons = _peche.carnet})
+		quete_palissade = _palissade.etape, tresors = _palissade.tresors, poissons = _peche.carnet}
+	_portes.completer_sauvegarde(d)
+	Sauvegarde.ecrire(d)
 
 
 func _charger_partie() -> void:
@@ -659,10 +699,18 @@ func _charger_partie() -> void:
 			_peche.carnet = poissons
 		_hud.outil = clampi(int(d.get("outil", 0)), 0, 1)
 		var p: Array = d.get("position", [])
+		# Jamais dans le vide : des coordonnées d'intérieur seules (loin du village) ramènent au pied du porche.
+		if p.size() == 3 and p[0] > 300.0:
+			var perron: Vector3 = _cour.pied_perron()
+			p = [perron.x, 0.0, perron.z]
 		if p.size() == 3:
 			# Partie d'avant l'anse : Tom pouvait être là où il y a de l'eau maintenant.
 			if p[0] > _cour.ANSE_X0 and p[0] < _cour.ANSE_X1 and p[2] < _cour.rive(p[0]) + 1.0:
 				p = [_cour.X_CHEMIN, 0.0, _cour.rive(_cour.X_CHEMIN) + 3.0]
+			# Partie d'avant le 29/12/2026 : la maison de Polly a changé de place, Tom serait dans un mur.
+			if _cour.dans_la_maison(Vector3(p[0], p[1], p[2])):
+				var pied: Vector3 = _cour.pied_perron() + Vector3(0, 0, 0.8)
+				p = [pied.x, 0.0, pied.z]
 			_tom.global_position = Vector3(p[0], maxf(p[1], Relief.hauteur(p[0], p[2])) + 0.1, p[2])
 			_huck.global_position = _tom.global_position + Vector3(-0.7, 0, 0.6)
 			$Chien.global_position = _tom.global_position + Vector3(0.9, 0, 0.6)
@@ -671,6 +719,8 @@ func _charger_partie() -> void:
 		_camera.lacet = float(d.get("lacet", 0.0))
 		_camera.tangage = float(d.get("tangage", _camera.tangage))
 		_camera.placer_immediatement()
+		if d.has("dedans"):
+			_portes.reprendre(d.dedans, str(d.get("porte", "entree")), float(d.get("tangage_dedans", NAN)))
 		_maj_quetes()
 	_partie_prete = Sauvegarde.chemin() != ""
 	if _partie_prete:
@@ -828,7 +878,7 @@ func _options_de_test() -> void:
 		var kv := a.trim_prefix("--").split("=", true, 1)
 		args[kv[0]] = kv[1] if kv.size() > 1 else ""
 	_activer_projection(args)
-	echelle_auto = args.is_empty() or args.has("echelle-auto") or (args.size() == 1 and args.has("sans-manette"))
+	echelle_auto = args.has("echelle-auto")
 	# Pas de son pendant les captures d'écran (sauf pour le test du son).
 	if not args.has("sans-son") and (not args.has("capture") or args.has("tester-son")):
 		_ajouter_sons()

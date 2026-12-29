@@ -45,7 +45,7 @@ uniform float force_taches : hint_range(0.0, 0.5) = 0.06;
 
 // --- Texture peinte (aquarelle CC0, dossier textures/) : on n'en garde que les VARIATIONS
 //     (taches, lavis, grain du papier) ; la couleur reste celle choisie ci-dessus. ---
-uniform sampler2D peinture : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform sampler2D peinture : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float force_peinture : hint_range(0.0, 1.5) = 0.0;
 // Taille d'une répétition de la texture, en mètres.
 uniform float echelle_peinture = 4.0;
@@ -213,7 +213,10 @@ void fragment() {
 		}
 		col *= 1.0 - lignes(rang_p) * force_motif;
 	} else if (motif == 2 && an.y < 0.6) {
-		col *= 1.0 - lignes(le_long / pas_motif) * force_motif;
+		float rang_v = (le_long - phase_motif) / pas_motif;
+		// Planches brutes (usure > 0) : chacune a sa teinte.
+		col *= mix(1.0, mix(0.89, 1.09, hash2(vec2(floor(rang_v), 11.0))), usure);
+		col *= 1.0 - lignes(rang_v) * force_motif;
 	} else if (motif == 7) {
 		// Bardeaux de toit : largeurs inégales, un ton par bardeau, joints courts.
 		float rang = pos_monde.y / pas_motif;

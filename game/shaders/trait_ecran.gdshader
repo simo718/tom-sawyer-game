@@ -22,6 +22,8 @@ uniform float force = 0.85;
 // Le trait s'efface entre ces deux distances (mètres).
 uniform float fondu_debut = 18.0;
 uniform float fondu_fin = 32.0;
+// Image calculée plus grand que l'écran (suréchantillonnage) : le trait s'élargit d'autant.
+global uniform float epaisseur_trait_ecran;
 
 void vertex() {
 	POSITION = vec4(VERTEX.xy, 1.0, 1.0);
@@ -40,18 +42,29 @@ void fragment() {
 	vec2 texel = 1.0 / VIEWPORT_SIZE;
 	vec2 ndc = SCREEN_UV * 2.0 - 1.0;
 	// Deux lectures « par 4 » au lieu de cinq lectures : le pixel et ses quatre voisins (trait de 1 pixel).
-	vec4 g1 = textureGather(profondeur, SCREEN_UV + 0.5 * texel);
-	vec4 g2 = textureGather(profondeur, SCREEN_UV - 0.5 * texel);
-	float d = distance_vue(ndc, g1.w, lz, lw);
+	float k = max(epaisseur_trait_ecran, 1.0);
+	float zc, zd, zg, zb, zh;
+	if (k > 1.001) {
+		zc = textureLod(profondeur, SCREEN_UV, 0.0).r;
+		zd = textureLod(profondeur, SCREEN_UV + vec2(k * texel.x, 0.0), 0.0).r;
+		zg = textureLod(profondeur, SCREEN_UV - vec2(k * texel.x, 0.0), 0.0).r;
+		zb = textureLod(profondeur, SCREEN_UV + vec2(0.0, k * texel.y), 0.0).r;
+		zh = textureLod(profondeur, SCREEN_UV - vec2(0.0, k * texel.y), 0.0).r;
+	} else {
+		vec4 g1 = textureGather(profondeur, SCREEN_UV + 0.5 * texel);
+		vec4 g2 = textureGather(profondeur, SCREEN_UV - 0.5 * texel);
+		zc = g1.w; zd = g1.z; zg = g2.x; zb = g1.x; zh = g2.z;
+	}
+	float d = distance_vue(ndc, zc, lz, lw);
 	// Ciel et lointain peint : rien.
 	if (d > fondu_fin) {
 		discard;
 	}
-	vec2 e = 2.0 * texel;  // un pixel, en coordonnées -1..1
-	float dd = distance_vue(ndc + vec2(e.x, 0.0), g1.z, lz, lw);
-	float dg = distance_vue(ndc - vec2(e.x, 0.0), g2.x, lz, lw);
-	float db = distance_vue(ndc + vec2(0.0, e.y), g1.x, lz, lw);
-	float dh = distance_vue(ndc - vec2(0.0, e.y), g2.z, lz, lw);
+	vec2 e = 2.0 * k * texel;  // un pixel de l'écran, en coordonnées -1..1
+	float dd = distance_vue(ndc + vec2(e.x, 0.0), zd, lz, lw);
+	float dg = distance_vue(ndc - vec2(e.x, 0.0), zg, lz, lw);
+	float db = distance_vue(ndc + vec2(0.0, e.y), zb, lz, lw);
+	float dh = distance_vue(ndc - vec2(0.0, e.y), zh, lz, lw);
 	// Silhouette : le trait se pose juste autour de l'objet le plus proche (comme un contour dessiné).
 	float saut = (d - min(min(dg, dd), min(dh, db))) / d;
 	float trait = smoothstep(seuil_profondeur, seuil_profondeur * 1.6, saut);
