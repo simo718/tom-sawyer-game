@@ -11,11 +11,13 @@ const JARDINS := {
 	maison_a = [["linge", -7.7, 0.6, 90.0, Vector3(5.3, 2.0, 0.15)], ["billot", 5.3, 1.6, 30.0, Vector3(0.6, 0.6, 0.6)], ["buches", 5.0, -1.2, 90.0, Vector3(1.7, 0.8, 0.6)]],
 	maison_b = [["pompe", -3.95, 4.6, 90.0, Vector3(1.1, 1.3, 1.1)], ["tournesols", -4.3, 7.2, -2.0], ["buches", 3.7, -2.0, 90.0, Vector3(1.7, 0.8, 0.6)]],
 	maison_d = [["linge", -6.4, -2.6, 0.0, Vector3(5.3, 2.0, 0.15)], ["potager", -6.7, 2.4, 0.0, Vector2(3.0, 3.0)], ["tournesols", 2.2, 7.2, 4.4]],
-	maison_e = [["linge", -8.0, 0.5, 90.0, Vector3(5.3, 2.0, 0.15)], ["pompe", 5.6, 2.6, -90.0, Vector3(1.1, 1.3, 1.1)], ["potager", 8.4, -0.6, 90.0, Vector2(4.0, 3.0)]],
+	maison_e = [["linge", -8.0, 0.5, 90.0, Vector3(5.3, 2.0, 0.15)], ["pompe", 5.6, 2.6, -90.0, Vector3(1.1, 1.3, 1.1)], ["potager", -8.6, -3.4, 90.0, Vector2(3.0, 2.6)]],
 	maison_f = [["linge", -7.6, -1.7, 8.0, Vector3(5.3, 2.0, 0.15)], ["potager", -7.4, 2.2, 0.0, Vector2(4.4, 3.2)], ["tournesols", -10.0, 5.6, -6.4, -90.0], ["pompe", -1.6, 8.2, 235.0, Vector3(1.1, 1.3, 1.1)],
 		["billot", -4.4, 2.6, 20.0, Vector3(0.6, 0.6, 0.6)], ["buches", -3.75, 0.6, 90.0, Vector3(1.7, 0.8, 0.6)]],
 }
 const COUR := {maison_f = -10.5}
+## Profondeur réduite de la clôture (le ruisseau passe derrière).
+const CLOTURE_COURTE := {maison_f = 2.8}
 ## Les cours de travail de l'animé : terre battue, haute palissade de planches brutes et remise rouge-brun (ép. 1, 1879).
 const COURS_DE_TERRE := ["maison_b", "maison_d", "maison_e"]
 ## Poulailler au bord du chemin de l'école, et ses poules (poules.gd).
@@ -40,6 +42,18 @@ static func construire(c) -> void:
 	Village.accessoire(c, g, "poulailler", Abords.sol(POULAILLER.x, POULAILLER.y), 150.0, Vector3(1.7, 1.9, 1.2))
 	for k in 3:
 		Village.accessoire(c, g, "cloture", Abords.sol(POULAILLER.x - 1.3 + k * 0.1, POULAILLER.y - 2.4 + k * 2.4), 90.0)
+
+
+## Vrai si le point est dans une maison du village ou dans sa cour (on n'y sème pas les prés voisins).
+static func chez_quelqu_un(p: Vector2) -> bool:
+	for l: Dictionary in Village.LIEUX:
+		if l.has("modele"):
+			var q: Vector3 = Basis(Vector3.UP, deg_to_rad(l.rot)).inverse() * Vector3(p.x - l.x, 0, p.y - l.z)
+			var W := 9.0 if l.modele == "maison_etage" else 6.0
+			var D := 6.0 if l.modele == "maison_etage" else 7.5
+			if absf(q.x) < W * 0.5 + 1.9 and q.z > -D * 0.5 - 2.8 and q.z < D * 0.5 + 4.2:
+				return true
+	return false
 
 
 static func _maison(c, l: Dictionary, graine: int) -> void:
@@ -94,7 +108,7 @@ static func _maison(c, l: Dictionary, graine: int) -> void:
 	var wy := W * 0.5 + 1.7
 	var zf := avant + 2.1
 	if l.id in COURS_DE_TERRE:
-		var fond := -D * 0.5 - 2.6
+		var fond := -D * 0.5 - (1.8 if l.id == "maison_e" else 2.6)
 		_palissade_haute(c, j, [w.call(-wy, zf - 2.4), w.call(-wy, fond), w.call(wy, fond), w.call(wy, zf - 2.4)], graine)
 		Relief.route(c, j, [w.call(-wy + 1.6, avant + 0.9), w.call(wy - 1.6, avant + 0.9)], 2.8)
 		Relief.route(c, j, [w.call(-W * 0.5 - 0.9, fond + 1.2), w.call(W * 0.5 + 0.9, fond + 1.2)], 2.2)
@@ -104,8 +118,9 @@ static func _maison(c, l: Dictionary, graine: int) -> void:
 		c._porte(remise, Vector3(0.4, 0.0, 0.8), 0.0)
 	elif l.id != "maison_c":  # la maison des Rogers touche au jardin de Polly : pas de clôture
 		var xg: float = COUR.get(l.id, -wy)
-		Abords.cloture(c, j, [w.call(xg, -D * 0.5), w.call(xg, zf), w.call(porte_x - 0.9, zf)], 1.05)
-		Abords.cloture(c, j, [w.call(porte_x + 0.9, zf), w.call(wy, zf), w.call(wy, -D * 0.5)], 1.05)
+		var bas: float = -D * 0.5 + CLOTURE_COURTE.get(l.id, 0.0)
+		Abords.cloture(c, j, [w.call(xg, bas), w.call(xg, zf), w.call(porte_x - 0.9, zf)], 1.05)
+		Abords.cloture(c, j, [w.call(porte_x + 0.9, zf), w.call(wy, zf), w.call(wy, bas)], 1.05)
 	Relief.route(c, j, [w.call(porte_x, avant + 0.8), w.call(porte_x, zf + 0.6)], 1.1)
 	var fleurs := [c.m.fleur_rouge, c.m.fleur_jaune, c.m.fleur_rose, c.m.fleur_blanche]
 	Abords.plate_bande(c, j, w.call(-W * 0.5 + 0.3, avant + 0.35), w.call(porte_x - 1.3, avant + 0.35), graine * 10, fleurs[graine % 4])

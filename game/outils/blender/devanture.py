@@ -1740,13 +1740,13 @@ def ecole():
     sous(m, pig, (0, 0, 1.0))
     marches(m, 0, 0, 2.6, 0.5, 3, "fondation")
     m.boite("cadre", (1.3, 0.22, 0.05), (0, 3.35, 0.06))
-    # La cloche de l'école, dans la baie du pignon.
-    m.boite("ombre", (0.72, 1.05, 0.03), (0, 7.55, 0.07))
-    m.cylindre("cloche", 0.26, 0.13, 0.42, (0, 7.5, 0.2), n=12)
-    m.cylindre("cloche", 0.31, 0.27, 0.08, (0, 7.27, 0.2), n=12)
-    m.cylindre("cloche", 0.13, 0.05, 0.08, (0, 7.75, 0.2), n=10)
-    m.boite("ferrure", (0.06, 0.12, 0.06), (0, 7.19, 0.2))
-    m.boite("cadre", (0.8, 0.09, 0.12), (0, 7.84, 0.16))
+    # La petite ouverture blanche arrondie du pignon (ép. 1, plan 1895).
+    arc = lambda r, y0: [(-r, y0)] + [(-r * math.cos(math.pi * i / 10), 7.55 + r * math.sin(math.pi * i / 10)) for i in range(11)] + [(r, y0)]
+    extrusion(m, "cadre", arc(0.46, 7.0), 0.03, 0.10)
+    extrusion(m, "ombre", arc(0.30, 7.12), 0.08, 0.115)
+    # Deux fenêtres du bas ouvertes : le noir de la classe (c'est par là que Tom s'échappe, plan 1901).
+    for x in (-1.75, 1.75):
+        m.boite("ombre", (0.84, 0.66, 0.03), (x, 1.66, 0.085))
     sous(m, ORIGINE)
     for x in (-4.6, 3.4):
         cheminee(m, x, 0.9, 7.6, 10.4, 0.8)
@@ -1758,8 +1758,9 @@ def ecole():
     for sx in (-1, 1):
         for sz in (-1, 1):
             m.boite("cadre", (0.18, 1.1, 0.18), (sx * 0.72, y + 1.9, sz * 0.72))
-    m.boite("vitre", (1.1, 1.0, 1.1), (0, y + 1.9, 0))
-    m.cylindre("ferrure", 0.3, 0.16, 0.4, (0, y + 1.95, -0.62), n=10)
+    m.cylindre("cloche", 0.36, 0.18, 0.55, (0, y + 1.95, 0), n=12)  # la cloche, sous son petit toit
+    m.cylindre("cloche", 0.43, 0.37, 0.1, (0, y + 1.65, 0), n=12)
+    m.boite("cadre", (1.5, 0.09, 0.12), (0, y + 2.32, 0))
     m.boite("cadre", (2.0, 0.14, 2.0), (0, y + 2.5, 0))
     m.cylindre("toit", 1.55, 0.05, 1.5, (0, y + 3.3, 0), n=4, rot=(0, 45, 0))
     m.boite("ferrure", (0.06, 1.3, 0.06), (0, y + 4.6, 0))
