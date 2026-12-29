@@ -2531,6 +2531,56 @@ def passerelle():
     return m
 
 
+def pont_couvert():
+    """Le pont couvert rouge sous l'école (ép. 2 04:13, 11 05:50, 20 19:02) : parois de planches évasées vers le haut, petites
+    fenêtres carrées, pignons de planches, toit sombre. Repère : le chemin suit z, plancher à y = 0."""
+    m = Maillage()
+    rng = random.Random(202)
+    L, b, h, haut = 8.0, 1.8, 2.7, 0.55   # longueur, demi-largeur en bas, hauteur des parois, évasement
+    n = 28
+    fenetres = (5, 6, 13, 14, 21, 22)
+    pente = math.degrees(math.atan2(haut, h))
+    for s in (-1, 1):
+        def x_a(y):
+            return s * (b + haut * y / h)
+        for i in range(n):
+            z = -L / 2 + (i + 0.5) * L / n
+            morceaux = ((0.0, 1.25), (2.0, h)) if i in fenetres else ((0.0, h),)
+            for y0, y1 in morceaux:
+                m.boite("mur" if (i + (s > 0)) % 3 else "mur2", (0.07 + rng.uniform(0, 0.02), (y1 - y0) / math.cos(math.radians(pente)), L / n - 0.012),
+                        (x_a((y0 + y1) / 2), (y0 + y1) / 2, z), (0, 0, -s * pente))
+        for y in (0.05, 1.25, 2.0, h):
+            if y in (1.25, 2.0):
+                for k in (5.5, 13.5, 21.5):
+                    m.boite("cadre", (0.12, 0.09, 2 * L / n + 0.14), (x_a(y), y, -L / 2 + (k + 0.5) * L / n), (0, 0, -s * pente))
+            else:
+                m.boite("cadre", (0.14, 0.16, L), (x_a(y), y, 0))
+        for k in range(5):   # poteaux et jambes de force, visibles de l'intérieur
+            z = -L / 2 + 0.15 + k * (L - 0.3) / 4
+            barre(m, "cadre", (s * (b - 0.08), 0, z), (s * (b + haut - 0.08), h, z), 0.075)
+    for k in range(5):
+        z = -L / 2 + 0.15 + k * (L - 0.3) / 4
+        m.boite("cadre", (2 * (b + haut), 0.14, 0.14), (0, h, z))
+    f, xt = h + 1.35, b + haut
+    for z in (-L / 2 + 0.03, L / 2 - 0.03):   # les pignons
+        k = 18
+        for i in range(k):
+            x = -xt + (i + 0.5) * 2 * xt / k
+            hh = (f - h) * (1 - abs(x) / xt)
+            m.boite("mur" if i % 2 else "mur2", (2 * xt / k - 0.012, hh + 0.12, 0.07), (x, h + hh / 2, z))
+    sous(m, ORIGINE)
+    for s in (-1, 1):
+        pan(m, (0, f + 0.16), (s * (xt + 0.45), h - 0.05), -L / 2 - 0.45, L / 2 + 0.45, rng)
+    for i in range(int(L / 0.3)):
+        m.boite("plancher", (2 * b, 0.05, 0.285), (0, 0.03, -L / 2 + 0.15 + i * 0.3))
+    for s in (-1, 1):   # les culées de pierre
+        for z in (-2.3, 2.3):
+            for k in range(7):
+                m.boite("fondation", (rng.uniform(0.35, 0.6), rng.uniform(0.2, 0.3), rng.uniform(0.35, 0.6)),
+                        (s * (b + 0.15 + rng.uniform(0, 0.25)), 0.12 + 0.05 * (k % 2), z + rng.uniform(-0.6, 0.6)), (0, rng.uniform(-20, 20), 0))
+    return m
+
+
 def lire_grange():
     """Dimensions de la grange : la constante GRANGE de village.gd."""
     src = open(os.path.join(RACINE, "game", "scripts", "village.gd"), encoding="utf-8").read()
@@ -2562,7 +2612,7 @@ travaux += [("ecole", 14.0, ecole), ("eglise", 10.0, eglise), ("maison_village",
             ("entrepot", 11.0, entrepot), ("manoir_douglas", 16.0, manoir), ("grille_douglas", 3.0, grille_douglas), ("portail_douglas", 2.0, portail_douglas)]
 travaux += [("cabane_huck_" + p, 6.0, lambda p=p: cabane(p)) for p in ("base", "o", "n", "e", "s", "toit")]  # un fichier par mur
 travaux += [("entrepot_rouge_a", 8.0, lambda: entrepot_rouge(True)), ("entrepot_rouge_b", 8.0, lambda: entrepot_rouge(False)),
-            ("estacade", 9.0, estacade), ("vapeur", 16.0, vapeur), ("passerelle", 5.0, passerelle)]
+            ("estacade", 9.0, estacade), ("vapeur", 16.0, vapeur), ("passerelle", 5.0, passerelle), ("pont_couvert", 8.0, pont_couvert)]
 travaux = [t for t in travaux if not ids_voulus or t[0] in ids_voulus]
 for id_, _, fabrique in travaux:
     RIDEAUX, JOINTS = False, True

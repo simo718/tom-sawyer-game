@@ -12,7 +12,7 @@ const JARDINS := {
 	maison_b = [["pompe", -3.95, 4.6, 90.0, Vector3(1.1, 1.3, 1.1)], ["tournesols", -4.3, 7.2, -2.0], ["buches", 3.7, -2.0, 90.0, Vector3(1.7, 0.8, 0.6)]],
 	maison_d = [["linge", -6.4, -2.6, 0.0, Vector3(5.3, 2.0, 0.15)], ["potager", -6.7, 2.4, 0.0, Vector2(3.0, 3.0)], ["tournesols", 2.2, 7.2, 4.4]],
 	maison_e = [["linge", -8.0, 0.5, 90.0, Vector3(5.3, 2.0, 0.15)], ["pompe", 5.6, 2.6, -90.0, Vector3(1.1, 1.3, 1.1)], ["potager", 8.4, -0.6, 90.0, Vector2(4.0, 3.0)]],
-	maison_f = [["linge", -7.6, -1.7, 8.0, Vector3(5.3, 2.0, 0.15)], ["potager", -7.4, 2.2, 0.0, Vector2(4.4, 3.2)], ["tournesols", -10.0, 5.6, -6.4, -90.0], ["pompe", -6.6, 8.0, 235.0, Vector3(1.1, 1.3, 1.1)],
+	maison_f = [["linge", -7.6, -1.7, 8.0, Vector3(5.3, 2.0, 0.15)], ["potager", -7.4, 2.2, 0.0, Vector2(4.4, 3.2)], ["tournesols", -10.0, 5.6, -6.4, -90.0], ["pompe", -1.6, 8.2, 235.0, Vector3(1.1, 1.3, 1.1)],
 		["billot", -4.4, 2.6, 20.0, Vector3(0.6, 0.6, 0.6)], ["buches", -3.75, 0.6, 90.0, Vector3(1.7, 0.8, 0.6)]],
 }
 const COUR := {maison_f = -10.5}
