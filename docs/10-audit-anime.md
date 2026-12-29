@@ -6,6 +6,12 @@ Planches de preuves : `python game/outils/planche_audit.py <lieu>` (animé à ga
 ## Passages
 | Date | Lieu | Note | Écarts ouverts |
 |---|---|---|---|
+| 29/12/2026 | Place du puits, épicerie, saloon | 6,5 | pelouse côté grange ; épicerie (porte centrale, enseigne, estrade) ; façades au fond ; pavage sous la treille ; gens au puits ; (saloon : balcon retiré et panneau en arc ajouté ensuite, sans perron surélevé, pas renoté) |
+| 29/12/2026 | Église et cimetière | 7,5 | large chemin bordé ; arbre mort trop raide ; bois en haie, fleuve visible ; (tombes agrandies ensuite) |
+| 29/12/2026 | École | 6,5 | pas d'enfants dans la cour ; (façade rendue asymétrique, clocheton relevé, lucarne à lamelles ensuite, pas renotés) |
+| 29/12/2026 | Pont couvert et ruisseau | 6 | ruisseau pas en contrebas, pas de piles ; jardins tout autour ; pont trop court ; (écume plate retirée) |
+| 29/12/2026 | Maisons du village | 6 | cours non vérifiées de l'intérieur ; même modèle répété ; palissades ; (arbres sortis des porches ensuite) |
+| 29/12/2026 | Port | 7 | collines et maisons derrière les entrepôts ; cheval et porteurs ; socle croisillonné |
 | 29/12/2026 (final) | Maison de Polly : extérieur / intérieur / mur à peindre | 8,5 / 8 / 8 | arbre et barrière de rondins face au mur (ép. 2 17:16) ; vide sombre autour de la cuisine et de la chambre de Polly ; montants de porte au premier plan chez Tom ; (rideaux disparus et couleurs du mur **corrigés** ensuite, pas renotés) |
 | 29/12/2026 (avant travaux) | Maison de Polly | 2 | mauvaise maison (plain-pied gris-beige d'après l'image) → **reconstruite le jour même**, avec intérieur |
 | 28/12/2026 | Maison de Becky (Thatcher) | 3,5 | mauvaise maison (l'ocre est sans doute la voisine) ; porche à arches, murs bleu-vert, étage en débord, baie absents ; kiosque et massifs inventés → **reconstruite le jour même** |

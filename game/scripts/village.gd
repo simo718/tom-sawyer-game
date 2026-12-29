@@ -327,7 +327,9 @@ static func _devanture_modele(c, lieu: Dictionary, p: Dictionary, chemin: String
 			cote.rotation_degrees.y = 90.0 * s
 			g.add_child(cote)
 			_texte(cote, "TRUST & LTD", Vector3.ZERO, 6.5, p.texte)
-	elif lieu.icone != "":
+	if lieu.id == "saloon":
+		_texte(g, "SALOON", Vector3(0, 4.02, 2.45), 3.6, p.texte)
+	if not banque and lieu.icone != "":
 		_texte(g, lieu.nom.to_upper(), Vector3(0, H + 0.6, 0.26), L * 0.8, p.texte)
 	# Corps plein, poteaux : on ne traverse pas le bâtiment.
 	c._collision(g, Vector3(L, H, P), Vector3(0, H * 0.5, -P * 0.5))

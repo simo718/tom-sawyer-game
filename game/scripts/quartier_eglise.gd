@@ -94,8 +94,8 @@ static func _cimetiere(c) -> void:
 				c._collision(g, Vector3(0.5, 1.0, 0.25), Vector3(x, sol + 0.5, z))
 			else:
 				var modele: String = ["stele_a", "stele_b", "stele_c", "stele_d"][rng.randi() % 4]
-				Village.accessoire(c, g, modele, Vector3(x, sol - 0.04, z), lacet, Vector3(0.55, 0.9, 0.3), rng.randf_range(0.7, 1.05))
-			if rng.randf() < 0.14:  # quelques fleurs, pas partout
+				Village.accessoire(c, g, modele, Vector3(x, sol - 0.04, z), lacet, Vector3(0.6, 1.1, 0.35), rng.randf_range(1.0, 1.4))
+			if rng.randf() < 0.06:  # quelques fleurs, pas partout
 				for k in 6:
 					fleurs.append([Vector3(x + rng.randf_range(-0.22, 0.22), sol + rng.randf_range(0.08, 0.22), z + rng.randf_range(0.24, 0.42)), Vector3.UP, rng.randf_range(0.05, 0.07), rng.randf(), rng.randf()])
 	c._cartes(g, fleurs, c.m.fleur_blanche)

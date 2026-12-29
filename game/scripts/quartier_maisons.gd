@@ -136,7 +136,7 @@ static func _maison(c, l: Dictionary, graine: int) -> void:
 		return absf(q.x - porte_x) > 0.8 or q.z < 0.0
 	Abords.herbe_au_pied(c, "HerbeJardin_" + l.id, [w.call(-wy, -D * 0.5), w.call(-wy, zf), w.call(wy, zf), w.call(wy, -D * 0.5)], 0.35, graine * 10 + 2, libre, 7.0)
 	var arbre: Vector2 = w.call(W * 0.5 + 2.6 if graine % 2 == 0 else -W * 0.5 - 2.6, -D * 0.5 - 1.5)
-	c._arbre(j, Vector3(arbre.x, 0, arbre.y), 1.05 + (graine % 3) * 0.12, 820 + graine)
+	c._arbre(j, Vector3(arbre.x, 0, arbre.y), 0.85 + (graine % 3) * 0.08, 820 + graine)
 
 
 ## Palissade de planches brutes, plus haute qu'un adulte, aux planches inégales.

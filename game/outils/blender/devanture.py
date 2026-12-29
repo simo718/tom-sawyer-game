@@ -419,35 +419,7 @@ def batiment(lieu):
         for sx in (-1, 1):
             m.boite("poteau", (0.12, 0.75, 0.12), (px + sx * 0.3, haut_p - 0.42, zp), (0, 0, -45 * sx))
     m.boite("poteau", (L + 0.5, 0.22, 0.24), (0, haut_p + 0.1, zp))
-    if saloon:
-        # Plancher du balcon, balustres tournés, poteaux d'étage, toit incliné.
-        y_pl = haut_p + 0.3
-        m.boite("plancher", (L + 0.5, 0.16, prof + 0.2), (0, y_pl, prof / 2))
-        m.boite("corniche", (L + 0.6, 0.18, 0.14), (0, y_pl - 0.12, prof + 0.12))
-        hb = 0.8
-        for sx in (-1, 1):
-            m.boite("corniche", (0.1, 0.1, prof), (sx * (L / 2 + 0.2), y_pl + hb + 0.05, prof / 2))
-            m.boite("corniche", (0.1, 0.07, prof), (sx * (L / 2 + 0.2), y_pl + 0.12, prof / 2))
-            for i in range(7):
-                balustre(m, sx * (L / 2 + 0.2), y_pl + 0.15, 0.25 + i * 0.27, hb - 0.15)
-        pas = 0.27
-        n = int((L + 0.4) / pas)
-        for i in range(n + 1):
-            bx = -L / 2 - 0.2 + i * (L + 0.4) / n
-            balustre(m, bx, y_pl + 0.15, prof + 0.12, hb - 0.15)
-        m.boite("corniche", (L + 0.5, 0.1, 0.14), (0, y_pl + hb + 0.05, prof + 0.12))
-        m.boite("corniche", (L + 0.5, 0.07, 0.1), (0, y_pl + 0.12, prof + 0.12))
-        h2 = 2.7
-        for px in xs:
-            poteau(m, px, zp + 0.2, h2, y0=y_pl + 0.08)
-        y_top = y_pl + 0.08 + h2
-        m.boite("poteau", (L + 0.5, 0.22, 0.24), (0, y_top + 0.1, zp + 0.2))
-        y_w, y_s = y_top + 0.5, y_top + 0.1
-        a = math.atan2(y_w - y_s, prof + 0.1)
-        ln = math.hypot(prof + 0.1, y_w - y_s)
-        m.boite("toit", (L + 0.7, 0.1, ln + 0.3), (0, (y_w + y_s) / 2 + 0.05, (prof + 0.1) / 2), (math.degrees(a), 0, 0))
-        m.boite("corniche", (L + 0.7, 0.16, 0.1), (0, y_s - 0.02, prof + 0.15))
-    else:
+    if True:
         # Auvent incliné vers la rue, sur chevrons.
         y_w, y_s = 4.0, 3.3
         zs = prof + 0.15
@@ -464,6 +436,10 @@ def batiment(lieu):
             m.boite("boiserie", (0.02, 0.32, 0.02), (hx, 3.04, zp))
             m.boite("brique", (0.2, 0.5, 0.2), (hx, 2.65, zp), (0, rng.uniform(0, 90), 0))
             m.boite("brique", (0.13, 0.2, 0.13), (hx, 2.3, zp), (0, rng.uniform(0, 90), 0))
+        if saloon:  # le panneau jaune en arc, debout au bord de l'auvent (ép. 10 21:28)
+            arc = lambda rx, ry: [(-rx, 3.42)] + [(-rx * math.cos(math.pi * i / 16), 3.62 + ry * math.sin(math.pi * i / 16)) for i in range(17)] + [(rx, 3.42)]
+            extrusion(m, "corniche", arc(2.35, 1.15), zs - 0.02, zs + 0.04)
+            extrusion(m, "panneau", arc(2.2, 1.0), zs + 0.03, zs + 0.08)
     return m
 
 
@@ -1728,31 +1704,32 @@ def ecole():
     bas = lambda x: ("f", x, 1.3, 0.95, 1.4, 2, 4)
     ht = lambda x: ("f", x, 4.2, 0.95, 1.4, 2, 4)
     gr = sous(m, ORIGINE, (0, 0, 0), 90)
-    rangee = [f(x) for f in (bas, ht) for x in (-5.0, -3.45, 3.45, 5.0)]
+    rangee = [f(x) for f in (bas, ht) for x in (0.2, 2.3, 4.5)]
     corps(m, rng, gr, 7.0, 12.0, B, H, 9.0, av=[f(x) for f in (bas, ht) for x in (-1.7, 1.7)], ar=[f(x) for f in (bas, ht) for x in (-1.7, 1.7)],
-          dr=rangee + [("v", 0, B, 5.0, H - B)], ga=[f(x) for f in (bas, ht) for x in (-4.6, -2.4, -0.2, 0.0) if x < -0.1][0:6])
+          dr=rangee + [("v", -3.5, B, 5.0, H - B)], ga=[f(x) for f in (bas, ht) for x in (-4.6, -2.4, -0.2, 0.0) if x < -0.1][0:6])
     aile = sous(m, ORIGINE, (4.5, 0, 6.5))
     corps(m, rng, aile, 6.0, 8.0, B, H, 8.6, av=[f(x) for f in (bas, ht) for x in (-1.5, 1.5)] + [("a", 0, 6.75, 0.6, 0.9, 2, 3)],
           dr=[f(x) for f in (bas, ht) for x in (-2.6, 0, 2.4)], ga=[f(x) for f in (bas, ht) for x in (-0.2, 2.4)], zt=(-7.0, 4.45))
-    pig = sous(m, ORIGINE, (0, 0, -4.5), 180)
-    corps(m, rng, pig, 5.0, 2.0, B, H, 9.35, av=[("p", 0, B + 0.02, 1.6, 2.45), bas(-1.75), bas(1.75), ht(-1.05), ht(1.05), ("a", 0, 7.0, 0.75, 1.1, 2, 3)],
+    pig = sous(m, ORIGINE, (3.5, 0, -4.5), 180)
+    corps(m, rng, pig, 5.0, 2.0, B, H, 9.35, av=[("p", 1.1, B + 0.02, 1.6, 2.45), bas(-1.1), ht(-1.1), ht(1.1), ("a", 0, 7.0, 0.75, 1.1, 2, 3)],
           deb=0.4, zt=(-4.6, 1.4))
     sous(m, pig, (0, 0, 1.0))
-    marches(m, 0, 0, 2.6, 0.5, 3, "fondation")
-    m.boite("cadre", (1.3, 0.22, 0.05), (0, 3.35, 0.06))
+    marches(m, 1.1, 0, 2.4, 0.5, 3, "fondation")
+    m.boite("cadre", (1.3, 0.22, 0.05), (1.1, 3.35, 0.06))
     # La petite ouverture blanche arrondie du pignon (ép. 1, plan 1895).
     arc = lambda r, y0: [(-r, y0)] + [(-r * math.cos(math.pi * i / 10), 7.55 + r * math.sin(math.pi * i / 10)) for i in range(11)] + [(r, y0)]
     extrusion(m, "cadre", arc(0.46, 7.0), 0.03, 0.10)
     extrusion(m, "ombre", arc(0.30, 7.12), 0.08, 0.115)
     # Deux fenêtres du bas ouvertes : le noir de la classe (c'est par là que Tom s'échappe, plan 1901).
-    for x in (-1.75, 1.75):
-        m.boite("ombre", (0.84, 0.66, 0.03), (x, 1.66, 0.085))
+    m.boite("ombre", (0.84, 0.66, 0.03), (-1.1, 1.66, 0.085))
+    for k in range(3):  # les lamelles blanches de la lucarne
+        m.boite("cadre", (0.6, 0.06, 0.02), (0, 7.3 + k * 0.2, 0.125))
     sous(m, ORIGINE)
     for x in (-4.6, 3.4):
         cheminee(m, x, 0.9, 7.6, 10.4, 0.8)
     # Clocheton : socle bardé, étage ouvert sur la cloche, toit en pavillon, girouette.
-    y = 9.5
-    m.boite("mur", (1.7, 2.2, 1.7), (0, y - 0.45, 0))
+    y = 10.4
+    m.boite("mur", (1.7, 3.1, 1.7), (0, y - 0.9, 0))
     m.boite("mur", (1.7, 1.3, 1.7), (0, y + 0.65, 0))
     m.boite("cadre", (1.95, 0.12, 1.95), (0, y + 1.33, 0))
     for sx in (-1, 1):

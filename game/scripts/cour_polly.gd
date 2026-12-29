@@ -1045,7 +1045,7 @@ func _vegetation() -> void:
 		[Vector3(-13.0, 0, 6.0), 1.0], [Vector3(-8.0, 0, -8.5), 1.1],
 		[Vector3(-7.0, 0, -31.0), 0.9], [Vector3(0.5, 0, 22.0), 1.2], 
 		[Vector3(24, 0, 6), 1.1], [Vector3(-20, 0, -16), 1.0],
-		[Vector3(-30, 0, -8), 1.4], [Vector3(-13.5, 0, -1.0), 1.0], [Vector3(-16, 0, -9.0), 1.0], [Vector3(32, 0, 20), 1.2], [Vector3(-3.5, 0, -27.4), 0.8],
+		[Vector3(-30, 0, -8), 1.4], [Vector3(-28.0, 0, -12.0), 1.0], [Vector3(-16, 0, -9.0), 1.0], [Vector3(38.5, 0, 31.0), 1.2], [Vector3(-3.5, 0, -27.4), 0.8],
 		# Les grands arbres à droite du chemin (image de gameplay, 22/12/2026) : trois troncs BIEN SÉPARÉS, à 70, 80 et 97 %
 		# de la largeur de l'écran au départ, de plus en plus près de nous ; le ciel et le fleuve restent dégagés à gauche.
 		[Vector3(22.6, 0, -11.5), 1.15], [Vector3(21.9, 0, -3.5), 1.5], [Vector3(22.2, 0, 1.2), 1.75],

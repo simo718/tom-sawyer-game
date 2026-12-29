@@ -11,7 +11,7 @@ extends RefCounted
 ## Centre du bâtiment principal ; la façade regarde -z (le village).
 const ECOLE := Vector2(-4.0, 70.0)
 ## Le chemin de terre qui part de l'ouverture entre les maisons de la rue et monte au perron.
-const CHEMIN := [Vector2(-3.5, 15.4), Vector2(-3.5, 19.0), Vector2(-3.0, 30.0), Vector2(-2.0, 44.0), Vector2(-2.6, 54.0), Vector2(-4.0, 63.4)]
+const CHEMIN := [Vector2(-3.5, 15.4), Vector2(-3.5, 19.0), Vector2(-3.0, 30.0), Vector2(-2.0, 44.0), Vector2(-2.6, 54.0), Vector2(-1.6, 63.4)]
 const L := 12.0   # longueur de la façade (x)
 const P := 7.0    # profondeur du corps principal (z)
 const H := 6.2    # hauteur des murs (deux étages)
@@ -78,10 +78,6 @@ static func _ruisseau(c) -> void:
 		for q: Vector3 in [a, b, d, a, d, e]:
 			st.set_normal(Vector3.UP)
 			st.add_vertex(q)
-		if rng.randf() < 0.42:  # l'écume brise en travers du courant, en paquets irréguliers (ép. 3 04:35)
-			var zc := z_ruisseau(x) + rng.randf_range(-0.8, 0.8)
-			for k in rng.randi_range(3, 7):
-				c._boite(g, Vector3(rng.randf_range(0.06, 0.16), 0.02, rng.randf_range(0.1, 0.3)), Vector3(x + rng.randf_range(-0.12, 0.12), 0.048, zc + (k - 3) * 0.17), ecume, Vector3(0, rng.randf_range(-35, 35), 0), 0.0)
 		x = x1
 	st.index()
 	c._mesh(g, st.commit(), eau, Vector3.ZERO)
@@ -121,7 +117,7 @@ static func _ruisseau(c) -> void:
 	c._collision(g, Vector3(2.8, 1.6, 3.2), Vector3(RUISSEAU_X.y + 1.6, 0.8, z0))
 	# De grands arbres au bord de l'eau (ép. 2 04:13).
 	var n := 0
-	for q: Array in [[-7.8, 32.2, 1.15], [-6.6, 39.6, 1.0], [2.4, 39.2, 1.1], [-14.0, 33.0, 0.95], [-30.0, 38.6, 1.2], [-37.0, 32.6, 1.1]]:
+	for q: Array in [[-6.3, 32.2, 0.95], [-14.0, 33.0, 0.95], [-30.0, 38.6, 1.2], [-37.0, 32.6, 1.1]]:
 		c._arbre(g, Vector3(q[0], 0, q[1]), q[2], 700 + n)
 		n += 1
 
@@ -140,8 +136,8 @@ static func _batiment(c) -> void:
 	Village._poser_modele(c, g, "res://modeles/rue/ecole.glb", pal)
 	c._collision(g, Vector3(L, 8.0, P), Vector3(0, 4.0, 0))
 	c._collision(g, Vector3(6.0, 8.0, 8.0), Vector3(4.5, 4.0, 6.5))
-	c._collision(g, Vector3(5.0, 8.0, 2.0), Vector3(0, 4.0, -4.5))
-	Abords.perron(c, g, 0.0, 5.5, 5.5, 6.6, 2.6, 0.5, 0.0, -1.0)
+	c._collision(g, Vector3(5.0, 8.0, 2.0), Vector3(3.5, 4.0, -4.5))
+	Abords.perron(c, g, 2.4, 5.5, 5.5, 6.6, 2.6, 0.5, 0.0, -1.0)
 
 
 ## La colline nue de l'animé (ép. 1, plans 1895 et 1901) : herbe rase, un très gros arbre au bord du chemin, quelques arbres isolés.
