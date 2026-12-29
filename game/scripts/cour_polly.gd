@@ -89,9 +89,9 @@ var _sans_contour := {}
 const _NON_FUSIONNES := ["ClotureAPeindre", "Bateau", "Nuages"]
 
 
-## --leger : l'ancien rendu (coupures à distance, ombres sur 32 m, lissage FXAA), pour une machine trop lente.
-## Sans cette option, tout est poussé au maximum (29/12/2026, l'auteur : la vitesse ne compte plus).
-var leger := OS.get_cmdline_user_args().has("--leger")
+## Mode Vitesse (menu de pause, ou --leger) : l'ancien rendu (coupures à distance, ombres sur 32 m, lissage FXAA),
+## pour une machine trop lente. Par défaut (Qualité), tout est poussé au maximum (29/12/2026, l'auteur : la beauté d'abord).
+var leger := Reglages.vitesse()
 
 
 func _ready() -> void:
@@ -104,6 +104,7 @@ func _ready() -> void:
 func _qualite_max() -> void:
 	RenderingServer.global_shader_parameter_set("epaisseur_trait_ecran", 1.0)
 	if leger:
+		_qualite_normale()
 		return
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -131,6 +132,19 @@ func _qualite_max() -> void:
 
 
 const SURECHANTILLONNAGE := 1.5
+
+
+## Mode Vitesse : remet les réglages du projet. Utile quand on recharge le jeu depuis le mode Qualité,
+## car ces réglages-là survivent au rechargement de la scène.
+func _qualite_normale() -> void:
+	var vue := get_viewport()
+	vue.msaa_3d = Viewport.MSAA_DISABLED
+	vue.use_debanding = false
+	vue.scaling_3d_scale = 1.0
+	RenderingServer.directional_shadow_atlas_set_size(
+		ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/size"), true)
+	RenderingServer.directional_soft_shadow_filter_set_quality(
+		ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality"))
 
 
 func _construire() -> void:

@@ -664,6 +664,8 @@ le chef de projet, explique simplement chaque étape et écrit le code.
 - Piège corrigé : l'exclusion des objets de la carte d'ombres comparait un StringName à des String (`String(c.name)`).
 
 ## Options de test (après `--` sur la ligne de commande de Godot)
+- `--leger` : mode Vitesse forcé. Le même choix est dans le menu de pause (« Affichage : Qualité / Vitesse », `scripts/reglages.gd`,
+  gardé dans `user://reglages.cfg` ; Qualité par défaut ; appliqué en rechargeant la scène).
 - `--capture=fichier.png --images=N` : prend une image et mesure la vitesse (synchro verticale coupée).
 - `--camera=lacet,tangage,distance` et `--visee=hauteur` : placent la caméra.
 - `--position=x,z`, `--marcher` : placent Tom, ou le font marcher.

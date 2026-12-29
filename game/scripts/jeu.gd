@@ -9,7 +9,7 @@ extends Node3D
 ##   Haut / bas puis E : choisir une réponse
 ##   1 / 2 : lance-pierre / canne à pêche
 ##   Clic dans la fenêtre puis souris : tourner la caméra     Molette : zoom
-##   Échap : menu de pause        F3 : images par seconde    F4 : filtre pellicule
+##   Échap : menu de pause (dont Affichage : Qualité ou Vitesse)        F3 : images par seconde    F4 : filtre pellicule
 ## Manette : stick gauche = marcher, stick droit = caméra, ✕ = parler, ○ = sauter,
 ##   L1 = courir, R2 = utiliser l'outil, croix gauche / droite = changer d'outil.
 ##
@@ -31,7 +31,7 @@ var _cabane: CabaneHuck
 ## Les portes de la maison de Tom, et son intérieur (portes_polly.gd).
 const PortesPolly := preload("res://scripts/portes_polly.gd")
 var _portes: PortesPolly
-## --leger : les habitants lointains perdent contour et ombre, puis disparaissent (ancien réglage, pour la vitesse).
+## Mode Vitesse (menu ou --leger) : les habitants lointains perdent contour et ombre, puis disparaissent (ancien réglage, pour la vitesse).
 var _leger := false
 var _pnjs: Array[Pnj] = []
 ## Ce que Tom peut faire en appuyant sur E / ✕ : {type: "pnj"|"palissade", cible}
@@ -70,7 +70,7 @@ func _ready() -> void:
 	calque.add_child(_etiquette_fps)
 	add_child(calque)
 	_ajouter_filtre_pellicule()
-	_leger = OS.get_cmdline_user_args().has("--leger")
+	_leger = _cour.leger
 	_ajouter_personnages()
 	_ajouter_interface()
 	_options_de_test()
@@ -122,7 +122,7 @@ func _alleger(mat: Material) -> Material:
 	return _sans_contour[mat]
 
 
-## Avec --leger seulement : au-delà de 16 m, un habitant perd son ombre et son contour (la rue pleine de monde coûtait 5 ms).
+## En mode Vitesse seulement : au-delà de 16 m, un habitant perd son ombre et son contour (la rue pleine de monde coûtait 5 ms).
 func _alleger_habitants() -> void:
 	var oeil := get_viewport().get_camera_3d()
 	if oeil == null:
@@ -417,6 +417,8 @@ func _ajouter_interface() -> void:
 	_menu.carnet = func() -> Array: return [_peche.texte_carnet(), _palissade.texte_tresors()]
 	_menu.nouvelle_partie.connect(_nouvelle_partie)
 	_menu.quitter.connect(_quitter)
+	_menu.vitesse_active = _leger
+	_menu.recharger.connect(_recharger)
 	add_child(_menu)
 
 
@@ -751,6 +753,13 @@ func _degager_tom() -> void:
 func _nouvelle_partie() -> void:
 	_partie_prete = false
 	Sauvegarde.effacer()
+	get_tree().reload_current_scene()
+
+
+## Pour appliquer un réglage d'affichage : la partie est enregistrée, puis la scène repart.
+func _recharger() -> void:
+	_sauver_partie()
+	_partie_prete = false
 	get_tree().reload_current_scene()
 
 

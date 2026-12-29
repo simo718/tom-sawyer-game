@@ -1,10 +1,11 @@
 class_name MenuPause
 extends CanvasLayer
-## Le menu de pause (Échap, ou Start sur la manette) : Reprendre, Carnet de Tom, Nouvelle partie, Quitter.
+## Le menu de pause (Échap, ou Start sur la manette) : Reprendre, Carnet de Tom, Affichage, Nouvelle partie, Quitter.
 ## Souris, clavier (flèches + Entrée) et manette (croix + ✕).
 
 signal nouvelle_partie
 signal quitter
+signal recharger
 
 const BOIS := Color(0.47, 0.29, 0.15)
 const BOIS_FONCE := Color(0.24, 0.14, 0.07)
@@ -15,6 +16,12 @@ var police: Font
 var _reprendre: Button
 var _nouvelle: Button
 var _confirmer := false
+## Vrai si le jeu tourne en ce moment en mode Vitesse (donné par jeu.gd).
+var vitesse_active := false
+var _vitesse := false  # le choix affiché, appliqué au prochain chargement
+var _affichage: Button
+var _note: Label
+var _recharger: Button
 ## Fonction de jeu.gd : [texte du carnet de pêche, texte des trésors].
 var carnet: Callable
 var _pile: VBoxContainer
@@ -44,6 +51,9 @@ func _ready() -> void:
 	_ecrit(pile, "Pause", 38, true)
 	_reprendre = _bouton(pile, "Reprendre", fermer)
 	_bouton(pile, "Carnet de Tom", _montrer_page.bind(true))
+	_affichage = _bouton(pile, "", _changer_affichage)
+	_note = _ecrit(pile, "", 18, true)
+	_recharger = _bouton(pile, "Recharger maintenant", _demander_rechargement)
 	_nouvelle = _bouton(pile, "Nouvelle partie", _demander_nouvelle)
 	_bouton(pile, "Quitter le jeu", func(): quitter.emit())
 	# La page du carnet : les poissons pêchés et les trésors.
@@ -108,7 +118,35 @@ func _bouton(parent: Node, texte: String, action: Callable) -> Button:
 	return b
 
 
+func _changer_affichage() -> void:
+	_vitesse = not _vitesse
+	Reglages.choisir_vitesse(_vitesse)
+	_montrer_affichage()
+
+
+func _montrer_affichage() -> void:
+	var imposee := Reglages.vitesse_imposee()
+	_affichage.text = "Affichage : " + ("Vitesse" if _vitesse else "Qualité")
+	_affichage.disabled = imposee
+	var attente := _vitesse != vitesse_active
+	if imposee:
+		_note.text = "Imposé par l'option --leger"
+	elif attente:
+		_note.text = "Recharger le jeu pour appliquer\n(la partie est gardée)"
+	else:
+		_note.text = "Plus fluide, un peu moins beau" if _vitesse else "Le plus beau rendu, mais plus lent"
+	_recharger.visible = attente
+
+
+func _demander_rechargement() -> void:
+	fermer()
+	recharger.emit()
+
+
 func ouvrir() -> void:
+	# (Sans fichier de réglages, pendant les tests, on montre le mode en cours.)
+	_vitesse = vitesse_active if Reglages.vitesse_imposee() or Reglages.chemin() == "" else Reglages.vitesse_choisie()
+	_montrer_affichage()
 	_confirmer = false
 	_nouvelle.text = "Nouvelle partie"
 	visible = true
