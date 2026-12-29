@@ -184,6 +184,7 @@ func _mode(oui: bool) -> void:
 	camera.molette = 0.0
 	interieur.montrer(oui)
 	camera.mode_dedans(oui)
+	tom.peut_sauter = not oui
 	hud.dedans = oui
 	cabane.process_mode = Node.PROCESS_MODE_DISABLED if oui else Node.PROCESS_MODE_INHERIT   # sinon elle rappelle le chien
 	if jeu._sons:

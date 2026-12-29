@@ -184,6 +184,13 @@ func voir(oeil: Vector3, tom: Vector3) -> void:
 		var b: AABB = e[1]
 		if o.distance_to(o.clamp(b.position, b.end)) < 1.2:
 			e[0].visible = false
+		# Un meuble qui cacherait la moitié de Tom ou plus s'efface, même celui de la pièce d'à côté.
+		var caches := 0
+		for h: float in [0.35, 0.95, 1.55]:
+			if b.intersects_segment(o, t + Vector3(0, h, 0)) != null:
+				caches += 1
+		if caches >= 2:
+			e[0].visible = false
 		# Un grand meuble adossé à un mur effacé ne montre que son dos : il part avec lui.
 		if b.size.y > 1.6:
 			var c := b.get_center()
@@ -618,6 +625,9 @@ func _ouverture(mur: Dictionary, o: Dictionary) -> void:
 			var rot := 0.0 if mur.axe == "x" else 90.0
 			var porte := _noeud(_bas if mur.etage == 0 else _haut)
 			_battant(porte, centre, rot, o.l, o.y1 - o.y0, o.get("mat", null), 1, true)
+			# Ouvert, il reste solide : on ne passe pas au travers.
+			var demi := Vector3(o.l * 0.5, 0, 0.03) if mur.axe == "x" else Vector3(0.03, 0, o.l * 0.5)
+			_bloc(centre - demi, centre + demi + Vector3(0, o.y1 - o.y0, 0))
 			var p0 := _pt(mur, uh, 0.0, vers * EP * 0.5)
 			var p1 := _pt(mur, uh, 0.0, vers * (EP * 0.5 + o.l + 0.04))
 			var boite := AABB(Vector3(p0.x, o.y0, p0.z), Vector3.ZERO).expand(Vector3(p1.x, o.y1, p1.z))
@@ -994,7 +1004,7 @@ func _cuisine() -> void:
 	var y := SOL_BAS
 	_meuble(_bas, "table_cuisine", Vector3(1.2, y, -8.4), 0.0, Vector3(1.1, 0.98, 0.95), true)
 	for c: Array in [[0.7, -9.02, 4.0], [1.72, -8.98, -5.0], [0.68, -7.8, 183.0], [1.76, -7.84, 172.0]]:
-		_meuble(_bas, "chaise", Vector3(c[0], y, c[1]), c[2], Vector3(0.95, 0.95, 0.95))
+		_meuble(_bas, "chaise", Vector3(c[0], y, c[1]), c[2], Vector3(0.95, 0.95, 0.95), true)
 	_meuble(_bas, "poele", Vector3(0.65, y, -11.40), 0.0, Vector3(1.0, 0.88, 1.0), true)
 	var zinc := _mat_meuble("zinc")
 	var tuyau := _noeud(_bas)
@@ -1110,7 +1120,7 @@ func _chat(pos: Vector3, rot: float) -> void:
 		_tige(n, av, q, 0.028, roux)
 		_boule(n, 0.028, q, roux)
 		av = q
-	_ombres.append(AABB(pos + Vector3(-0.14, 0, -0.18), Vector3(0.28, 0.25, 0.34)))
+	_encombre(pos + Vector3(-0.14, 0, -0.18), pos + Vector3(0.14, 0.45, 0.18))
 
 
 func _coffre_a_bois(pos: Vector3) -> void:
@@ -1203,10 +1213,11 @@ func _chambre_polly() -> void:
 	_meuble(_bas, "commode", Vector3(3.24, y, -12.95), -90.0, Vector3(0.7, 0.86, 0.8), true)
 	_meuble(_bas, "armoire_remedes", Vector3(1.95, y, -13.93))
 	_encombre(Vector3(1.6, y, -14.15), Vector3(2.4, y + 2.0, -13.62))
+	_bloc(Vector3(2.4, y, -13.75), Vector3(2.74, y + 1.2, -13.56))   # sa porte ouverte
 	_meuble(_bas, "escabeau", Vector3(1.85, y, -13.2), 12.0, Vector3(0.9, 0.95, 0.9), true,
 			{bois = _mat("m_bois_clair", Color8(170, 120, 62), 7, 0.2, Color.BLACK, 1, 0.12)})
 	_meuble(_bas, "tapis", Vector3(2.2, y + 0.001, -12.95), 0.0, Vector3(0.7, 1.0, 0.95), false, {}, false)
-	_meuble(_bas, "chaise", Vector3(1.72, y, -12.45), -100.0, Vector3(0.9, 0.9, 0.9))
+	_meuble(_bas, "chaise", Vector3(1.72, y, -12.45), -100.0, Vector3(0.9, 0.9, 0.9), true)
 	# Des fleurs jaunes sur l'appui de la fenêtre.
 	var fond := _murs_de("z", -14.21, 0.29)
 	var p := Vector3(2.9, y + 0.75, -14.08)
@@ -1244,7 +1255,7 @@ func _chambre_tom() -> void:
 	_lampes.append([Vector3(2.0, y + 0.95, -8.85), 0.9, Color(1.0, 0.72, 0.4), 0.3])
 	_commode_tom(Vector3(1.94, y, -11.4))
 	_meuble(_haut, "table_cuisine", Vector3(-0.6, y, -11.42), 0.0, Vector3(0.82, 0.94, 0.75), true)
-	_meuble(_haut, "chaise", Vector3(-0.55, y, -10.82), 172.0, Vector3(0.95, 0.95, 0.95))
+	_meuble(_haut, "chaise", Vector3(-0.55, y, -10.82), 172.0, Vector3(0.95, 0.95, 0.95), true)
 	_meuble(_haut, "bougeoir", Vector3(-1.02, y + 0.752, -11.5))
 	# Sur la table : un livre ouvert, l'encrier et la plume.
 	_boite(_haut, Vector3(0.2, 0.025, 0.28), Vector3(-0.68, y + 0.766, -11.34), _teinte(Color8(232, 222, 196)), Vector3(0, 14, 0))
@@ -1258,6 +1269,7 @@ func _chambre_tom() -> void:
 	_meuble(fond.haut, "cadre_portrait", Vector3(2.07, y + 1.45, -11.80), 0.0, Vector3(0.65, 0.65, 1.0), false, {}, false)
 	_meuble(_haut, "armoire", Vector3(2.05, y, -6.25), -90.0, Vector3(0.8, 0.9, 0.55), false)
 	_encombre(Vector3(1.65, y, -6.8), Vector3(2.29, y + 2.05, -5.55))
+	_bloc(Vector3(1.55, y, -7.3), Vector3(2.29, y + 1.2, -6.8))   # le recoin lit-armoire, juste à sa largeur : il y restait coincé
 	_meuble(_haut, "chaise_chapeau", Vector3(0.06, y, -9.95), 82.0, Vector3(0.9, 0.9, 0.9), true)
 	var cloison := _murs_de_haut("x", 2.35, -11.87)
 	_boite(cloison.haut, Vector3(0.035, 0.08, 0.62), Vector3(2.26, y + 1.75, -7.15), _bois("bois_fonce"))

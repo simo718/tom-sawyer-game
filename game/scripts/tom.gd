@@ -47,6 +47,8 @@ var vie := 0.85
 var endurance := 1.0
 ## Faux pendant un dialogue : Tom ne bouge plus.
 var peut_bouger := true
+## Faux dans la maison (portes_polly.gd) : un saut le posait sur les tables, les lits et la rambarde, ou le coinçait.
+var peut_sauter := true
 ## Vrai quand un trajet guidé le déplace (marches de la cabane, cabane_huck.gd) : ni gravité, ni commandes.
 var en_trajet := false
 ## Le pinceau, le lance-pierre ou la canne dans sa main (outils_main.gd).
@@ -111,7 +113,7 @@ func _physics_process(delta: float) -> void:
 	velocity.z = horiz.z
 
 	if is_on_floor():
-		if peut_bouger and _action_restante <= 0.0 and Input.is_action_just_pressed("sauter"):
+		if peut_bouger and peut_sauter and _action_restante <= 0.0 and Input.is_action_just_pressed("sauter"):
 			velocity.y = force_saut
 	else:
 		velocity.y -= gravite * delta
