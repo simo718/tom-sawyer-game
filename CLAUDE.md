@@ -593,6 +593,9 @@ le chef de projet, explique simplement chaque étape et écrit le code.
     (1) réparer les bugs à l'intérieur de la maison (il ne les a pas encore décrits : les lui demander) ;
     (2) la **case de Jim** dans la cour de Polly, qui manque (`docs/11-index-episodes.md` : ép. 10 22:04, 23 02:03, 33 04:43, 05:06 dedans, 10:23, 34 02:10).
 
+- **Case de Jim** (29/12/2026 ; `docs/captures/case-de-jim-2912.jpg`, rapport `docs/audits/2026-12-29-case-de-jim.md`) : `scripts/case_jim.gd` (décor, porte qui s'ouvre seule,
+  intérieur dans le monde avec murs effacés, Huck et le chien attendent dehors), au bout sud de la grange. Le potager est réduit, la barrière entre jardin et remise retirée.
+  Essai `--essai=case_jim` (fichier à part `outils/essai_case_jim.gd`). Auditeur 6 puis 7,5, dernières retouches pas renotées. Cela remplace le point (2) « à faire » ci-dessus.
 - **La carte reprise d'après l'animé** (29/12/2026, branche `claude/project-thread-mfb83g`) : les lieux peuvent être déplacés si l'animé les montre ailleurs
   (restent fixes : vue de départ, maison et cour de Polly). Port, place, église, cimetière, ruisseau et pont couvert, école, maisons, nature et île Jackson refaits ;
   l'île (z = -92) est accessible par le radeau au bout du ponton (`scripts/radeau.gd`, E ; `--essai=ile`). État, notes et restes : `docs/09-plan-monde.md`,

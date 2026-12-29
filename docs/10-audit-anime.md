@@ -6,6 +6,8 @@ Planches de preuves : `python game/outils/planche_audit.py <lieu>` (animé à ga
 ## Passages
 | Date | Lieu | Note | Écarts ouverts |
 |---|---|---|---|
+| 29/12/2026 (2e passage) | Case de Jim (extérieur / intérieur) | 7,5 / 7 | charrette et paille à revoir, silhouette du toit, herbe dans la pièce, murs quadrillés, pignon, fenêtre, porte ouverte, lit (**corrigés** ensuite, pas renotés) ; fleuve et vapeur visibles derrière la case ; poêle, étagère et tabouret sans preuve |
+| 29/12/2026 | Case de Jim (extérieur / intérieur) | 6 / 6 | fenêtre, tuyau et rondins sur le mauvais mur ; potager, pelouse et barrière blanche devant la case ; deux pignons (**corrigés**) |
 | 29/12/2026 | Place du puits, épicerie, saloon | 6,5 | pelouse côté grange ; épicerie (porte centrale, enseigne, estrade) ; façades au fond ; pavage sous la treille ; gens au puits ; (saloon : balcon retiré et panneau en arc ajouté ensuite, sans perron surélevé, pas renoté) |
 | 29/12/2026 | Église et cimetière | 7,5 | large chemin bordé ; arbre mort trop raide ; bois en haie, fleuve visible ; (tombes agrandies ensuite) |
 | 29/12/2026 | École | 6,5 | pas d'enfants dans la cour ; (façade rendue asymétrique, clocheton relevé, lucarne à lamelles ensuite, pas renotés) |
@@ -49,7 +51,8 @@ Rien n'a été refait dans le jeu ce jour-là. Repères : `docs/11-index-episode
 
 ## Demandé par l'auteur, à faire plus tard (29/12/2026)
 - Bugs à l'intérieur de la maison de Polly, vus en jouant (à lui faire décrire).
-- La case de Jim dans la cour de Polly : absente du jeu (repères dans `docs/11-index-episodes.md`).
+- ~~La case de Jim dans la cour de Polly : absente du jeu~~ **construite le 29/12/2026** (`game/scripts/case_jim.gd`, rapport `docs/audits/2026-12-29-case-de-jim.md`).
+- Cour de Polly, vu en jugeant la case : la terre battue et le potager ont été revus devant la grange (ép. 10 22:04). La note 8,5 de la maison date d'avant.
 
 ## Pièges connus
 - Les couleurs assombries le 28/12 (toits, école) s'appuyaient en partie sur des captures sombres ou prises à l'aube : à revérifier sur une image carrée du même lieu avant d'y retoucher.
