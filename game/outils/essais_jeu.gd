@@ -681,7 +681,7 @@ const VUES := {
 	"rue-est": [-12, 13, 90, -3, 7, 2.6], "maisons": [-2.6, 31, 215, -2, 6, 2.6], "douglas": [41.5, 34, 180, 3, 6, 2.6], "douglas-jardin": [42, 43, 178, 6, 5, 2.4],
 	"cabane": [76.6, -15.0, -68, 13, 5, 2.4], "cabane-sentier": [71.0, -6.6, -48, 4, 5, 2.4], "cabane-dessous": [82.8, -12.6, -22, 22, 4.5, 2.0], "clairiere": [51.5, 4.5, -48, -3, 6, 2.4],
 	"cabane-dedans": [84.6, -17.6, -80, -6, 3, 1.5, 4.3], "cabane-fenetre": [85.6, -16.7, 12, -4, 3, 1.5, 4.3], "cabane-plancher": [83.0, -17.4, 28, -6, 3.2, 1.6, 4.3], "cabane-entree": [82.7, -17.9, -78, -5, 3.2, 1.6, 4.3], "ile": [40, -40, 72, -1, 5, 2.4], "ile-pres": [-52, -48, 12, -3, 6, 3.0], "cimetiere": [-90, -5, 20, -5, 6, 2.6],
-	"eglise-loin": [-85, 5.0, 62, 6, 7, 2.6], "eglise": [-92, 0.5, 66, -2, 5, 2.6], "ecole": [-3, 52, 180, 2, 7, 2.8], "bois": [57, 7, -60, -3, 6, 2.2], "quai": [40, -18.5, 0, -4, 7, 2.6], "quai-haut": [45.5, -26.6, -62, -8, 6, 2.2], "quai-ponton": [40, -43, 163, -3, 6, 2.2],
+	"eglise-loin": [-85, 5.0, 62, 6, 7, 2.6], "eglise": [-92, 0.5, 66, -2, 5, 2.6], "ecole": [-3, 52, 180, 2, 7, 2.8], "bois": [57, 7, -60, -3, 6, 2.2], "quai": [40, -18.5, 0, -4, 7, 2.6], "port-rang": [39.5, -23.5, -105, 0, 7, 3.0], "port-vapeur": [44, -26.8, -35, -6, 6, 2.8], "port-estacade": [50, -28.6, 0, -3, 4, 2.6], "port-bout": [50, -39.5, 0, 0, 5, 2.8], "port-ponton": [40, -43, -115, -2, 6, 2.6], "quai-haut": [45.5, -26.6, -62, -8, 6, 2.2], "quai-ponton": [40, -43, 163, -3, 6, 2.2],
 	"est-rue": [-60, 13, -90, -4, 6, 2.4], "est-croisement": [0, 13, -90, -4, 6, 2.4], "est-carrefour": [14.8, 10.5, 0, -14, 5, 2.4], "est-ecole": [-3.5, 58, 0, -6, 6, 2.6], "est-manoir": [42, 42, 0, -4, 6, 2.6],
 }
 
@@ -854,8 +854,23 @@ func _essai_quai() -> void:
 	ok = await _aller(Vector2(40, -35), 0.6)
 	ok = ok and await _aller(Vector2(40, -26.4), 0.6)
 	_verifier(ok and tom.global_position.y > 1.2, "il remonte sur le quai (%s)" % tom.global_position)
-	for x: float in [32.0, 38.0, 42.2, 50.0, 62.0]:
-		tom.global_position = Vector3(x, Relief.hauteur(x, -26.0) + 0.1, -26.0 if x != 50.0 else -25.6)
+	# L'estacade : on y marche jusqu'au bout sans tomber.
+	tom.global_position = Vector3(50, Relief.hauteur(50, -26.5) + 0.1, -26.5)
+	await _attendre(0.2)
+	ok = await _aller(Vector2(50, -41.0), 0.6)
+	_verifier(ok and tom.global_position.y > 1.5, "il marche jusqu'au bout de l'estacade (%s)" % tom.global_position)
+	for q: Array in [[0.0, 50.0, -40.5], [PI * 0.5, 47.0, -36.0], [-PI * 0.5, 53.0, -33.0]]:
+		tom.global_position = Vector3(q[1], 1.8, q[2])
+		jeu._camera.lacet = q[0]
+		Input.action_press("avancer")
+		await _attendre(0.5)
+		Input.action_press("sauter")
+		await _attendre(1.0)
+		Input.action_release("sauter")
+		Input.action_release("avancer")
+		_verifier(tom.global_position.y > 1.4, "il ne tombe pas de l'estacade (%s)" % tom.global_position)
+	for x: float in [32.0, 38.0, 42.2, 57.0, 62.0]:
+		tom.global_position = Vector3(x, Relief.hauteur(x, -26.0) + 0.1, -26.0 if x != 57.0 else -23.6)
 		jeu._camera.lacet = 0.0
 		Input.action_press("avancer")
 		for k in 3:

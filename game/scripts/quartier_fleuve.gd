@@ -21,8 +21,15 @@ const Z_TERRE := Vector2(-25.4, -21.4)  # pente douce vers le village (haut, bas
 ## Rive en pierre : de part et d'autre du ponton.
 const QUAI_X0 := 29.0  # 22 jusqu'au 22/12/2026 : il dépassait à gauche des arbres, vu du chemin
 const QUAI_X1 := 64.0
-## Entrepôt derrière le quai.
-const ENTREPOT := Vector2(56.0, -17.5)
+## Les entrepôts rouges en rang derrière le quai (ép. 7 20:48, 30 20:08), façade vers le fleuve.
+const Z_ENTREPOTS := -15.5
+const ENTREPOTS := [46.2, 54.8, 63.4]
+## L'estacade sur pilotis (ép. 7 12:35) : elle avance dans le fleuve au niveau du quai, avec son abri au bout.
+const ESTACADE_X := 50.0
+const ESTACADE_LARGEUR := 8.0
+const ESTACADE_LONGUEUR := 14.0
+## Le grand vapeur à quai, devant l'estacade (ép. 5 11:37).
+const VAPEUR := Vector3(52.0, 0.05, -49.0)
 ## L'île Jackson : centre et demi-axes (x, z).
 const ILE := Vector2(-58.0, -74.0)
 const ILE_RAYON := Vector2(36.0, 11.5)
@@ -30,13 +37,19 @@ const ILE_RAYON := Vector2(36.0, 11.5)
 
 static func construire(c) -> void:
 	_quai(c)
-	_entrepot(c)
+	_entrepots(c)
+	_vapeur(c)
 	_ile(c)
 
 
 ## Ouverture du mur invisible de la rive : le ponton doit rester accessible.
 static func ouverture_mur() -> Vector2:
 	return Vector2(PONTON_X - PONTON_LARGEUR * 0.5 - 0.5, PONTON_X + PONTON_LARGEUR * 0.5 + 0.5)
+
+
+## Les deux passages dans les murs de la rive, d'ouest en est : le ponton, puis l'estacade.
+static func ouvertures() -> Array[Vector2]:
+	return [ouverture_mur(), Vector2(ESTACADE_X - ESTACADE_LARGEUR * 0.5 - 0.1, ESTACADE_X + ESTACADE_LARGEUR * 0.5 + 0.1)]
 
 
 ## Altitude du terre-plein (0 ailleurs). Lue par Relief.hauteur().
@@ -50,10 +63,17 @@ static func hauteur_quai(x: float, z: float) -> float:
 	return HAUT_QUAI * bouts * pente
 
 
+## Altitude du tablier de l'estacade (0 ailleurs).
+static func hauteur_estacade(x: float, z: float) -> float:
+	var dessus := absf(x - ESTACADE_X) <= ESTACADE_LARGEUR * 0.5 and z <= Z_CRETE and z >= Z_CRETE - ESTACADE_LONGUEUR
+	return HAUT_QUAI if dessus else 0.0
+
+
 static func _quai(c) -> void:
 	var g: StaticBody3D = c._groupe("Debarcadere", Vector3.ZERO, 0.0)
 	_terre_plein(c, g)
 	_ponton(c, g)
+	_estacade(c, g)
 	_marchandises(c, g)
 	_roseaux(c)
 	_lanterne(c, g, Vector2(PONTON_X + PONTON_LARGEUR * 0.5 + 1.0, Z_CRETE + 0.9))
@@ -93,14 +113,11 @@ static func _terre_plein(c, g: StaticBody3D) -> void:
 	# Le talus et le pavage, d'un seul tenant (mêmes pierres), puis la pente herbue vers le village.
 	_nappe(c, g, [Z_PIED, -30.0, -29.4, -28.7, Z_CRETE], c.m.pierres)
 	_nappe(c, g, [Z_CRETE, -27.0, -26.0, Z_TERRE.x, Z_PAVE], c.m.pierres)
-	_nappe(c, g, [Z_PAVE, -24.25, -24.0, -23.4, -22.8, -22.2, Z_TERRE.y - 0.05], c.m.herbe, 0.012)
-	# Les chemins de terre qui montent sur le quai.
+	# Derrière le pavage, la cour de terre battue : ni herbe ni arbres (ép. 24 01:49).
+	_nappe(c, g, [Z_PAVE, -24.25, -24.0, -23.4, -22.8, -22.2, Z_TERRE.y - 0.05], c.m.terre, 0.012)
+	c._plan(g, Vector2(27.0, 11.5), Vector3(54.5, 0.022, -15.7), c.m.terre)
 	Relief.route(c, g, [Vector2(38.6, -13.0), Vector2(39.6, -17.0), Vector2(PONTON_X, -21.5), Vector2(PONTON_X, -25.0)], 3.0, true)
-	Relief.route(c, g, [Vector2(56.0, -21.0), Vector2(55.6, -23.0), Vector2(55.0, -24.9)], 3.2, false, 0.06)
-	var libre := func(p: Vector2) -> bool:
-		return absf(p.x - PONTON_X) > 2.0 and absf(p.x - 55.6) > 2.2 and p.y > Z_PAVE - 0.25
-	Abords.herbe_au_pied(c, "PrairieQuai1", [Vector2(QUAI_X0 + 1.0, Z_PAVE + 0.1), Vector2(QUAI_X1 - 1.0, Z_PAVE + 0.1)], 0.28, 920, libre, 7.0)
-	Abords.prairie(c, "PrairieQuai2", Rect2(QUAI_X0 + 1.0, -24.2, QUAI_X1 - QUAI_X0 - 2.0, 4.0), 60, 921, libre, 0.15)
+	Relief.route(c, g, [Vector2(43.0, -17.0), Vector2(40.0, -19.0)], 3.2, false, 0.06)
 	# Le sol sous les pieds : grille de triangles sur la même hauteur.
 	var faces := PackedVector3Array()
 	var zs := [Z_CRETE - 0.4, Z_CRETE, Z_TERRE.x, -24.7, -24.0, -23.3, -22.6, Z_TERRE.y]
@@ -127,11 +144,14 @@ static func _terre_plein(c, g: StaticBody3D) -> void:
 	murs.collision_mask = 0
 	g.add_child(murs)
 	var o := ouverture_mur()
-	for seg in [Vector2(QUAI_X0, o.x + 0.4), Vector2(o.y - 0.4, QUAI_X1)]:
+	var ouv := ouvertures()
+	for seg in [Vector2(QUAI_X0, ouv[0].x + 0.4), Vector2(ouv[0].y - 0.4, ouv[1].x + 0.2), Vector2(ouv[1].y - 0.2, QUAI_X1)]:
 		c._collision(murs, Vector3(seg.y - seg.x, 6.0, 0.4), Vector3((seg.x + seg.y) * 0.5, 3.0, Z_CRETE - 0.1))
 	for s in [-1.0, 1.0]:
 		c._collision(murs, Vector3(0.2, 6.0, PONTON_LONGUEUR + 2.0), Vector3(PONTON_X + s * (PONTON_LARGEUR * 0.5 - 0.02), 3.0, Z_CRETE - PONTON_LONGUEUR * 0.5 - 1.0))
+		c._collision(murs, Vector3(0.2, 6.0, ESTACADE_LONGUEUR), Vector3(ESTACADE_X + s * (ESTACADE_LARGEUR * 0.5 - 0.05), 3.0, Z_CRETE - ESTACADE_LONGUEUR * 0.5))
 	c._collision(murs, Vector3(PONTON_LARGEUR, 6.0, 0.2), Vector3(PONTON_X, 3.0, Z_CRETE - PONTON_LONGUEUR - 1.4))
+	c._collision(murs, Vector3(ESTACADE_LARGEUR, 6.0, 0.2), Vector3(ESTACADE_X, 3.0, Z_CRETE - ESTACADE_LONGUEUR + 0.05))
 	# Vrais blocs : le couronnement, irrégulier, et quelques rochers au pied du talus.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1916
@@ -144,7 +164,7 @@ static func _terre_plein(c, g: StaticBody3D) -> void:
 		var gros := rng.randf()
 		var r := lerpf(0.16, 0.52, gros * gros)
 		x += r * 0.95
-		if x < o.x + 0.25 or x > o.y - 0.25:
+		if (x < o.x + 0.25 or x > o.y - 0.25) and (x < ouv[1].x or x > ouv[1].y):
 			c._mesh(g, bloc, mats[rng.randi() % 3], Vector3(x, hauteur_quai(x, Z_CRETE) + 0.02, Z_CRETE + rng.randf_range(-0.08, 0.08)),
 				Vector3(0, rng.randf_range(-14, 14), rng.randf_range(-4, 4)), Vector3(r, 0.10 + r * 0.28, 0.17 + r * 0.35))
 		x += r * 0.95
@@ -294,7 +314,7 @@ static func _marchandises(c, g: StaticBody3D) -> void:
 	var corde := Village._unie(Color(0.62, 0.50, 0.33))
 	var balle := _maille_balle()
 	# [x, z, nombre en bas, étages, orientation]
-	for t in [[35.2, -26.0, 3, 2, 3.0], [47.6, -26.2, 3, 3, -4.0], [48.4, -25.1, 2, 1, 5.0], [58.2, -26.6, 2, 2, 6.0]]:
+	for t in [[35.2, -26.0, 3, 2, 3.0], [57.6, -26.4, 3, 3, -4.0], [58.2, -25.1, 2, 1, 5.0], [62.0, -24.4, 2, 2, 6.0]]:
 		for e in t[3]:
 			for k in t[2] - e:
 				var q := Vector2(t[0] + (k - (t[2] - e - 1) * 0.5) * 1.52, t[1])
@@ -389,13 +409,72 @@ static func _radeau(c, g: Node3D, p: Vector3) -> void:
 		c._boite(n, Vector3(0.48, 1.55 - 0.08 * (k % 2), 0.025), Vector3(-0.69 + k * 0.46, 2.0, 0.10 + 0.03 * (k % 2)), toile, Vector3(5, 8.0 if k % 2 == 0 else -8.0, 0), 0.0)
 
 
-## L'entrepôt (modèle Blender, devanture.py `entrepot`) : sa grande porte (+x du modèle) regarde le fleuve.
-static func _entrepot(c) -> void:
-	var g: StaticBody3D = c._groupe("Entrepot", Vector3(ENTREPOT.x, 0, ENTREPOT.y), 90.0)
-	var pal: Dictionary = Village.palette_maison(c, Color(0.60, 0.44, 0.31), Color(0.46, 0.37, 0.31), Color(0.80, 0.71, 0.54))
-	Village._poser_modele(c, g, "res://modeles/rue/entrepot.glb", pal)
-	c._collision(g, Vector3(7.0, 6.0, 11.0), Vector3(0, 3.0, 0))
-	c._collision(g, Vector3(1.0, 0.5, 3.2), Vector3(4.0, 0.1, 0))
+static func _palette_port(c) -> Dictionary:
+	var pal: Dictionary = Village.palette_maison(c, Color(0.62, 0.27, 0.20), Color(0.25, 0.29, 0.27), Color(0.45, 0.30, 0.22))
+	var opt := {force_pinceau = 0.16, taille_pinceau = 0.5, force_taches = 0.12, teinte_ombre = c.OMBRE_CHAUDE}
+	pal.battant = Materiaux.decor(Color(0.52, 0.22, 0.17), opt)
+	pal.salle = Materiaux.decor(Color(0.16, 0.10, 0.09), {ligne = 0.0})
+	pal.lame = Materiaux.decor(Color(0.60, 0.48, 0.36), opt)
+	pal.lame2 = Materiaux.decor(Color(0.52, 0.40, 0.30), opt)
+	pal.pieu = Materiaux.decor(Color(0.44, 0.31, 0.22), opt)
+	return pal
+
+
+## Les entrepôts rouges (devanture.py `entrepot_rouge`) : portes ouvertes ou fermées, en alternance.
+static func _entrepots(c) -> void:
+	var pal := _palette_port(c)
+	var k := 0
+	for x: float in ENTREPOTS:
+		var g: StaticBody3D = c._groupe("Entrepot%d" % k, Vector3(x, 0, Z_ENTREPOTS), 180.0)
+		Village._poser_modele(c, g, "res://modeles/rue/entrepot_rouge_%s.glb" % ("b" if k == 1 else "a"), pal)
+		c._collision(g, Vector3(7.4, 6.0, 9.5), Vector3(0, 3.0, 0))
+		k += 1
+
+
+static func _estacade(c, g: StaticBody3D) -> void:
+	var n := Node3D.new()
+	n.position = Vector3(ESTACADE_X, HAUT_QUAI, Z_CRETE)
+	n.rotation_degrees.y = 180.0
+	g.add_child(n)
+	Village._poser_modele(c, n, "res://modeles/rue/estacade.glb", _palette_port(c))
+	# Le tablier commence un peu en retrait de la crête, au même niveau qu'elle.
+	c._collision(g, Vector3(ESTACADE_LARGEUR, 0.3, ESTACADE_LONGUEUR + 0.5), Vector3(ESTACADE_X, HAUT_QUAI - 0.15, Z_CRETE - ESTACADE_LONGUEUR * 0.5 + 0.25))
+	for sx: float in [-1.0, 1.0]:
+		for k in 3:
+			c._collision(g, Vector3(0.3, 3.0, 0.3), Vector3(ESTACADE_X + sx * 3.3, HAUT_QUAI + 1.5, Z_CRETE - 6.4 - k * 3.5))
+	for q: Vector2 in [Vector2(52.4, -35.2), Vector2(52.9, -35.9), Vector2(47.2, -37.0), Vector2(47.0, -38.0)]:
+		Village.accessoire(c, g, "tonneau", Vector3(q.x, HAUT_QUAI, q.y), q.x * 40.0, Vector3(0.7, 1.0, 0.7))
+	for q: Vector2 in [Vector2(52.6, -38.4), Vector2(52.0, -39.3)]:
+		Village.accessoire(c, g, "caisse", Vector3(q.x, HAUT_QUAI, q.y), q.y * 20.0, Vector3(0.7, 0.6, 0.6))
+
+
+## Le grand vapeur blanc amarré, sa passerelle et son nom sur les tambours. (Le vapeur du lointain reste celui de BateauVapeur.)
+static func _vapeur(c) -> void:
+	var g: StaticBody3D = c._groupe("VapeurAQuai", VAPEUR, 0.0)
+	var opt := {force_pinceau = 0.10, taille_pinceau = 0.6, teinte_ombre = Color(0.80, 0.78, 0.82), ligne = 0.016, assombrir_pied = 0.0}
+	var fin := func(col: Color) -> ShaderMaterial: return Materiaux.decor(col, {ligne = 0.0, force_pinceau = 0.06, teinte_ombre = Color(0.80, 0.78, 0.82), assombrir_pied = 0.0})
+	var pal := {
+		blanc = Materiaux.decor(Color(0.93, 0.91, 0.84), opt), coque = Materiaux.decor(Color(0.90, 0.88, 0.82), opt), coton = Materiaux.decor(Color(0.82, 0.74, 0.58), opt),
+		bois = Materiaux.decor(Color(0.52, 0.34, 0.22), opt), pont = Materiaux.decor(Color(0.55, 0.26, 0.20), opt), porte = Materiaux.decor(Color(0.60, 0.42, 0.28), opt),
+		noir = Materiaux.decor(Color(0.16, 0.15, 0.17), opt), roue = Materiaux.decor(Color(0.62, 0.18, 0.15), opt), lame = Materiaux.decor(Color(0.72, 0.62, 0.48), opt),
+		moulure = fin.call(Color(0.62, 0.30, 0.22)), "trait" = fin.call(Color(0.55, 0.54, 0.56)), cadre = fin.call(Color(0.80, 0.77, 0.70)),
+		fenetre = fin.call(Color(0.30, 0.40, 0.48)), salle = fin.call(Color(0.20, 0.14, 0.12)), cable = fin.call(Color(0.24, 0.20, 0.20)),
+		dore = fin.call(Color(0.90, 0.70, 0.22)), drapeau_bleu = fin.call(Color(0.20, 0.30, 0.58)), drapeau_rouge = fin.call(Color(0.75, 0.20, 0.18)),
+	}
+	Village._poser_modele(c, g, "res://modeles/rue/vapeur.glb", pal)
+	for s: float in [-1.0, 1.0]:
+		var n := Node3D.new()
+		n.position = Vector3(-3.2, 2.35, s * 5.02)
+		n.rotation_degrees.y = 0.0 if s > 0 else 180.0
+		g.add_child(n)
+		Village._texte(n, "THE MISSISSIPPI", Vector3.ZERO, 5.0, Color(0.16, 0.14, 0.18))
+	# La passerelle, du pont principal au bout de l'estacade.
+	var z_bord := Z_CRETE - ESTACADE_LONGUEUR
+	var p := Node3D.new()
+	p.position = Vector3(ESTACADE_X + 1.0, 1.55, VAPEUR.z + 3.9)
+	p.scale.z = (z_bord + 0.6 - (VAPEUR.z + 3.9)) / 8.6
+	c.add_child(p)
+	Village._poser_modele(c, p, "res://modeles/rue/passerelle.glb", pal)
 
 
 ## Île Jackson : île boisée au milieu du fleuve, plage, feu de camp avec marmite.

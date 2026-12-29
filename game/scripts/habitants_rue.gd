@@ -16,6 +16,19 @@ const Z_N := 10.4
 const Z_S := 15.6
 
 
+## Les gens du port : sur le quai ou l'estacade (même hauteur), avec une petite ronde au besoin.
+static func _port(nom: String, fiche: String, q: Vector2, regard: float, lignes: Array, echelle: float, allure: String, ronde: Array = []) -> Dictionary:
+	var au := func(p: Vector2) -> Vector3:
+		return Vector3(p.x, (QuartierFleuve.HAUT_QUAI if p.y <= QuartierFleuve.Z_CRETE else Relief.hauteur(p.x, p.y)) + 0.1, p.y)
+	var h := {nom = nom, pos = au.call(q), regard = regard, lignes = lignes,
+		tenue = {glb = DOSSIER + fiche + ".glb", allure = allure, echelle = echelle, tete = 0.82,
+			peau = Color(0.93, 0.74, 0.60), haut = Color(0.55, 0.40, 0.32), bas = Color(0.32, 0.28, 0.28)}}
+	if not ronde.is_empty():
+		h.ronde = ronde.map(au)
+		h.vitesse = 0.8
+	return h
+
+
 static func liste() -> Array:
 	var ia_voisin := {ia = "res://modeles/voisin_ia.glb", hauteur = 2.1, hauteur_ia = 1.093, marche = 0.561,
 		peau = Color(0.95, 0.76, 0.62), cheveux = Color(0.30, 0.20, 0.15), style_cheveux = "court",
@@ -121,6 +134,13 @@ static func liste() -> Array:
 			ronde = [Vector3(-58.0, 0, 12.5), Vector3(-34.0, 0, 12.5)], tenue = ia_dame,
 			lignes = ["Bonjour Tom. Tu salueras ta tante Polly de ma part.",
 				"Il paraît que le vapeur arrive ce soir. Quelle animation sur le quai !"]},
+		# --- Au débarcadère : on charge et on embarque (ép. 3, 5, 7) ---
+		_port("Un débardeur", "debardeur", Vector2(56.5, -23.5), 0.0, ["Attention, petit ! Ces balles de coton pèsent plus lourd que toi.",
+			"Le vapeur repart pour La Nouvelle-Orléans. Faut tout charger avant ce soir."], 1.28, "fier", [Vector2(47.0, -23.6), Vector2(61.0, -23.4)]),
+		_port("Un porteur", "debardeur", Vector2(48.2, -38.0), 180.0, ["Range-toi, mon garçon, c'est la passerelle !"], 1.2, "fier"),
+		_port("Un voyageur", "monsieur", Vector2(48.0, -30.5), 20.0, ["J'attends qu'on m'appelle pour embarquer. Un bien beau bateau, n'est-ce pas ?"], 1.25, "calme"),
+		_port("Une voyageuse", "voyageuse", Vector2(49.2, -31.0), -40.0, ["Ma malle est déjà à bord. Je vais voir ma soeur à Saint-Louis."], 1.2, "calme"),
+		_port("Un marchand de passage", "monsieur", Vector2(36.8, -23.4), 120.0, ["Du sucre, du café, des outils... tout arrive par le fleuve."], 1.18, "fier"),
 		# --- Becky, dans le jardin de la maison Thatcher (quartier_thatcher.gd) : elle se promène entre l'allée et la table du thé ---
 		{nom = "Becky Thatcher", pos = Abords.sol(-67.0, 69.6, 0.1), regard = -90.0, vitesse = 0.85,
 			ronde = [Abords.sol(-64.8, 69.2), Abords.sol(-70.8, 69.4)],

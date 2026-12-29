@@ -96,6 +96,22 @@ HABITANTS = {
         nom="La petite", adulte=False, corpulence=0.92, leger=0.5, epaules=0.83, peau=(0.98, 0.80, 0.68), iris=(0.28, 0.20, 0.14),
         cheveux=(0.50, 0.33, 0.22), coiffure="lisse", haut=(0.50, 0.56, 0.66), manches="courtes", bas=(0.50, 0.56, 0.66),
         jambes="robe", jupe=(0.30, 0.22), taille=(0.42, 0.46, 0.55), humeur="gai", fille=True),
+    # Les gens du port (ép. 3, 5, 7 : on charge et on embarque au débarcadère).
+    "debardeur": dict(
+        nom="Un débardeur", adulte=True, corpulence=1.14, peau=(0.82, 0.60, 0.45), iris=(0.20, 0.14, 0.10),
+        cheveux=(0.16, 0.11, 0.09), coiffure="court", moustache=(0.14, 0.10, 0.08), moustache_taille=1.1,
+        haut=(0.66, 0.30, 0.24), manches="retroussees", bretelles=2, bretelles_couleur=(0.22, 0.16, 0.12), bas=(0.34, 0.33, 0.38),
+        jambes="long", chaussures=(0.18, 0.12, 0.09), chapeau="casquette", couleur_chapeau=(0.30, 0.28, 0.26), humeur="neutre", sourcil_epais=1.8),
+    "monsieur": dict(
+        nom="Un voyageur", adulte=True, corpulence=0.96, peau=(0.96, 0.78, 0.65), iris=(0.24, 0.20, 0.18),
+        cheveux=(0.55, 0.53, 0.52), coiffure="court", moustache=(0.52, 0.50, 0.50), moustache_taille=1.2,
+        haut=(0.22, 0.24, 0.33), manches="longues", gilet=(0.55, 0.42, 0.26), cordon=(0.62, 0.14, 0.14), bas=(0.45, 0.42, 0.38),
+        jambes="long", chaussures=(0.14, 0.10, 0.09), chapeau="feutre", couleur_chapeau=(0.18, 0.16, 0.18), ruban=(0.08, 0.07, 0.08), humeur="neutre"),
+    "voyageuse": dict(
+        nom="Une voyageuse", adulte=True, corpulence=0.94, epaules=0.9, peau=(0.97, 0.80, 0.68), iris=(0.26, 0.18, 0.14),
+        cheveux=(0.30, 0.18, 0.12), coiffure="releve", haut=(0.55, 0.24, 0.30), manches="ballon", bas=(0.50, 0.21, 0.27),
+        jambes="robe", jupe=(0.14, 0.34), taille=(0.90, 0.84, 0.70), chaussures=(0.20, 0.13, 0.12),
+        chapeau="capeline", couleur_chapeau=(0.86, 0.72, 0.50), ruban=(0.45, 0.20, 0.26), humeur="doux", fille=True),
 }
 
 

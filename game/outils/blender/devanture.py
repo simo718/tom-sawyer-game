@@ -2277,6 +2277,247 @@ def portail_douglas():
     return m
 
 
+# --------------------------------------------------------------------------
+# Le port d'après l'animé (ép. 3 04:49, 7 20:48, 24 01:49, 26 15:10, 30 20:08, 42 09:57) : entrepôts rouges, estacade, vapeur.
+# --------------------------------------------------------------------------
+
+def entrepot_rouge(ouvert, vertical=False):
+    """Entrepôt rouge à pignon pointu (façade +z) : toit vert sombre, boiseries brunes, grande porte, lucarne minuscule sous le faîte."""
+    m = Maillage()
+    rng = random.Random(26 + ouvert + 2 * vertical)
+    W, D, H, F = 7.4, 9.5, 3.7, 7.1
+    corps(m, rng, ORIGINE, W, D, 0.2, H, F, av=[("v", 0, 0.2, 3.3, 3.0), ("f", 0, 4.9, 0.5, 0.75, 2, 2)], ar=[("f", 0, 4.9, 0.5, 0.75, 2, 2)],
+          dr=[("f", 0, 1.9, 0.6, 0.6, 2, 2)], ga=[("f", 0, 1.9, 0.6, 0.6, 2, 2)], deb=0.35)
+    sous(m, ORIGINE, (0, 0, D / 2), 0)
+    m.boite("salle", (3.3, 3.0, 0.03), (0, 1.7, -0.07))
+    for s in (-1, 1):
+        m.boite("cadre", (0.17, 3.15, 0.14), (s * 1.72, 1.75, 0.03))
+    m.boite("cadre", (3.62, 0.19, 0.16), (0, 3.27, 0.03))
+    for s in (-1, 1):   # battants : ouverts, ils sont rabattus contre la façade
+        cx, z = (s * 2.62, 0.11) if ouvert else (s * 0.81, 0.0)
+        for i in range(6):
+            m.boite("battant", (0.25, 2.9, 0.05), (cx + (i - 2.5) * 0.265, 1.68, z))
+        for y in (0.55, 2.8):
+            m.boite("cadre", (1.56, 0.15, 0.05), (cx, y, z + 0.045))
+        m.boite("cadre", (0.13, 2.65, 0.045), (cx, 1.68, z + 0.045), (0, 0, s * 33))
+    m.boite("cadre", (0.16, 0.16, 1.1), (0, F - 0.75, 0.5))   # la poutre du palan
+    m.cylindre("ferrure", 0.09, 0.09, 0.08, (0, F - 0.95, 0.95), n=10, rot=(0, 0, 90))
+    m.boite("plancher", (3.5, 0.12, 1.2), (0, 0.1, 0.55), (7, 0, 0))
+    return m
+
+
+def estacade():
+    """Plate-forme sur pilotis croisés, abri à pignon au bout (ép. 7 20:48). Tablier à y = 0, du quai (z = 0) vers le fleuve (+z)."""
+    m = Maillage()
+    rng = random.Random(720)
+    W, L, bas = 8.0, 14.0, -3.0
+    n = int(L / 0.3)
+    for i in range(n):
+        m.boite(("lame", "lame2", "lame")[rng.randrange(3)], (W + rng.uniform(0.0, 0.25), 0.09, L / n - 0.015), (rng.uniform(-0.05, 0.05), -0.045, (i + 0.5) * L / n))
+    for s in (-1, 0, 1):
+        m.boite("pieu", (0.24, 0.3, L), (s * (W / 2 - 0.25), -0.25, L / 2))
+    rangs = [0.9 + k * 2.55 for k in range(6)]
+    for z in rangs:
+        m.boite("pieu", (W, 0.26, 0.24), (0, -0.52, z))
+        for x in (-W / 2 + 0.25, -W / 6, W / 6, W / 2 - 0.25):
+            m.cylindre("pieu", 0.19, 0.16, -bas, (x, bas / 2 - 0.1, z), n=9)
+        for s in (-1, 1):
+            barre(m, "pieu", (-s * W / 6, bas + 0.4, z + 0.16), (s * W / 6, -0.6, z + 0.16), 0.08)
+    for s in (-1, 1):   # croix de Saint-André sur les deux flancs
+        x = s * (W / 2 - 0.02)
+        for a, b in zip(rangs, rangs[1:]):
+            barre(m, "pieu", (x, bas + 0.4, a), (x, -0.5, b), 0.085)
+            barre(m, "pieu", (x + s * 0.12, -0.5, a), (x + s * 0.12, bas + 0.4, b), 0.085)
+    for a, b in ((-W / 2 + 0.25, -W / 6), (-W / 6, W / 6), (W / 6, W / 2 - 0.25)):
+        barre(m, "pieu", (a, bas + 0.4, L - 0.1), (b, -0.5, L - 0.1), 0.085)
+        barre(m, "pieu", (a, -0.5, L), (b, bas + 0.4, L), 0.085)
+    # L'abri : six poteaux à contrefiches, toit à pignon, planches verticales dans les pignons.
+    za, zb, hp, xp = L - 7.6, L - 0.6, 3.0, W / 2 - 0.7
+    for x in (-xp, xp):
+        for z in (za, (za + zb) / 2, zb):
+            m.boite("pieu", (0.22, hp, 0.22), (x, hp / 2, z))
+            for s in (-1, 1):
+                if za <= z + s * 0.8 <= zb:
+                    barre(m, "pieu", (x, hp - 0.85, z), (x, hp - 0.05, z + s * 0.8), 0.06)
+            barre(m, "pieu", (x, hp - 0.85, z), (x - math.copysign(0.8, x), hp - 0.05, z), 0.06)
+        m.boite("pieu", (0.2, 0.24, zb - za + 0.4), (x, hp + 0.1, (za + zb) / 2))
+    f = hp + 2.1
+    for z in (za, (za + zb) / 2, zb):
+        m.boite("pieu", (2 * xp + 0.3, 0.22, 0.2), (0, hp + 0.1, z))
+    k = 26
+    for z in (za, zb):
+        for i in range(k):
+            x = -xp + (i + 0.5) * 2 * xp / k
+            h = (f - hp - 0.1) * (1 - abs(x) / xp)
+            m.boite("lame2", (2 * xp / k - 0.02, h, 0.06), (x, hp + 0.15 + h / 2, z))
+    sous(m, ORIGINE)
+    for s in (-1, 1):
+        pan(m, (0, f + 0.18), (s * (xp + 0.7), hp + 0.05), za - 0.6, zb + 0.6, rng)
+    for x, z in ((-W / 2 + 0.2, L - 0.25), (W / 2 - 0.2, L - 0.25), (W / 2 - 0.2, 5.0), (W / 2 - 0.2, 1.2), (-W / 2 + 0.2, 3.0)):
+        m.cylindre("pieu", 0.17, 0.15, 1.1, (x, 0.45, z), n=9)   # bittes d'amarrage
+    return m
+
+
+def _tranches(m, mat, prof, y0, y1, retrait=0.0):
+    """Volume dont le plan est donné par prof = [(x, demi-largeur)] ; retrait : le bas est plus étroit."""
+    for (xa, a), (xb, b) in zip(prof, prof[1:]):
+        r = lambda d: max(d - retrait, 0.03)
+        m._ajouter(mat, [(xa, y0, -r(a)), (xb, y0, -r(b)), (xb, y0, r(b)), (xa, y0, r(a)), (xa, y1, -a), (xb, y1, -b), (xb, y1, b), (xa, y1, a)],
+                   [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+
+
+def _tour(prof, pas):
+    """Points tous les `pas` mètres le long du bord (les deux flancs et l'avant) : (x, z, angle du bord)."""
+    haut = [Vector((x, 0, d)) for x, d in prof]
+    ligne = haut + [Vector((p.x, 0, -p.z)) for p in reversed(haut)]
+    out, reste = [], 0.0
+    for a, b in zip(ligne, ligne[1:]):
+        l = (b - a).length
+        while reste < l:
+            p = a + (b - a) * (reste / l) if l else a
+            out.append((p.x, p.z, math.degrees(math.atan2(-(b - a).z, (b - a).x))))
+            reste += pas
+        reste -= l
+    return out, ligne
+
+
+def _galerie(m, prof, sol, haut, pas=1.45):
+    """Une galerie du vapeur : plancher, bandeau blanc à rainures, main courante, poteaux et arcades découpées."""
+    _tranches(m, "blanc", prof, sol - 0.16, sol)
+    pts, ligne = _tour(prof, pas)
+    for (a, b) in zip(ligne, ligne[1:]):
+        l = (b - a).length
+        if l < 0.05:
+            continue
+        c, ang = (a + b) / 2, math.degrees(math.atan2(-(b - a).z, (b - a).x))
+        m.boite("blanc", (l + 0.02, 0.62, 0.05), (c.x, sol + 0.34, c.z), (0, ang, 0))
+        m.boite("moulure", (l + 0.02, 0.05, 0.07), (c.x, sol + 0.05, c.z), (0, ang, 0))
+        m.boite("blanc", (l + 0.04, 0.07, 0.12), (c.x, sol + 0.95, c.z), (0, ang, 0))
+        m.boite("blanc", (l + 0.04, 0.24, 0.12), (c.x, haut - 0.12, c.z), (0, ang, 0))
+        nb = max(1, int(l / 0.42))
+        for i in range(nb):
+            p = a + (b - a) * ((i + 0.5) / nb)
+            m.boite("trait", (0.025, 0.56, 0.065), (p.x, sol + 0.34, p.z), (0, ang, 0))
+            m.boite("blanc", (0.04, 0.32, 0.04), (p.x, sol + 0.80, p.z), (0, ang, 0))
+    for i, (x, z, ang) in enumerate(pts):
+        m.boite("blanc", (0.12, haut - sol, 0.12), (x, (haut + sol) / 2, z), (0, ang, 0))
+        for s in (-1, 1):   # deux goussets courbes : l'arcade
+            sous(m, ORIGINE, (x, 0, z), ang)
+            m.boite("blanc", (0.46, 0.13, 0.06), (s * 0.25, haut - 0.36, 0), (0, 0, s * 38))
+            m.boite("blanc", (0.30, 0.22, 0.06), (s * 0.19, haut - 0.28, 0))
+        sous(m, ORIGINE)
+
+
+def vapeur():
+    """Le grand vapeur blanc à quai (ép. 3 04:57, 5 11:37, 12 19:01, 25 03:22) : coque blanche, trois ponts à arcades, deux hautes cheminées
+    noires, tambour en éventail sur chaque flanc, timonerie. Proue vers +x, eau à y = 0, 28 m de long."""
+    m = Maillage()
+    coque = [(-13.0, 2.2), (-12.4, 3.2), (-10, 3.9), (4, 3.9), (8, 3.3), (11, 2.1), (13.4, 0.8), (14.6, 0.05)]
+    _tranches(m, "coque", coque, -0.8, 1.25, 0.5)
+    _tranches(m, "bois", [(x, d + 0.10) for x, d in coque], 1.25, 1.45)
+    # Pont principal : cabines, soutes ouvertes, balles de coton empilées à l'avant.
+    m.boite("blanc", (15.0, 2.5, 5.0), (-3.6, 2.7, 0))
+    p2 = [(-12.2, 2.4), (-11.6, 3.5), (-10.6, 4.0), (5.0, 4.0), (6.8, 3.5), (8.0, 2.4), (8.5, 1.0), (8.55, 0.05)]
+    for s in (-1, 1):
+        for i in range(9):
+            x = -10.2 + i * 1.62
+            if abs(x + 3.2) > 2.9:
+                m.boite("cadre", (0.86, 1.36, 0.06), (x, 2.85, s * 2.52))
+                m.boite("fenetre", (0.68, 1.18, 0.08), (x, 2.85, s * 2.53))
+        for k in range(11):
+            x = -11.4 + k * 1.75
+            m.boite("blanc", (0.14, 2.6, 0.14), (x, 2.7, s * (3.72 if -10.6 < x < 5 else 3.2)))
+        for e in range(3):
+            for i in range(3 - (e == 2)):
+                m.boite("coton", (0.95, 0.62, 0.72), (5.0 + i * 1.02 + 0.2 * (e % 2), 1.78 + e * 0.64, s * 1.9), (0, 3 * (i - 1), 0))
+    m.boite("salle", (0.1, 2.1, 3.6), (3.95, 2.5, 0))
+    _galerie(m, p2, 4.05, 6.35)
+    m.boite("blanc", (15.6, 2.3, 4.6), (-3.2, 5.2, 0))
+    for s in (-1, 1):
+        for i in range(10):
+            x = -10.2 + i * 1.55
+            m.boite("cadre", (0.80, 1.5, 0.05), (x, 5.2, s * 2.32))
+            m.boite("porte" if i % 3 == 1 else "fenetre", (0.62, 1.34, 0.07), (x, 5.2, s * 2.33))
+    # Pont supérieur, plus court ; toit rouge-brun ; timonerie vitrée.
+    _tranches(m, "pont", p2, 6.35, 6.55)
+    p3 = [(-9.5, 2.0), (-9.0, 2.7), (3.6, 2.7), (4.9, 2.1), (5.6, 1.0), (5.7, 0.05)]
+    _galerie(m, p3, 6.62, 8.35, 1.3)
+    m.boite("blanc", (11.6, 1.7, 3.4), (-2.9, 7.5, 0))
+    for s in (-1, 1):
+        for i in range(9):
+            m.boite("fenetre", (0.6, 0.75, 0.05), (-8.0 + i * 1.25, 7.65, s * 1.71))
+    _tranches(m, "pont", [(x, d + 0.12) for x, d in p3], 8.35, 8.55)
+    m.boite("blanc", (2.6, 0.8, 2.6), (1.4, 8.95, 0))
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            m.boite("blanc", (0.14, 1.2, 0.14), (1.4 + sx * 1.2, 9.9, sz * 1.2))
+    m.boite("fenetre", (2.3, 1.1, 2.3), (1.4, 9.9, 0))
+    for k in (-0.4, 0.4):
+        m.boite("blanc", (0.06, 1.1, 2.36), (1.4 + k, 9.9, 0))
+        m.boite("blanc", (2.36, 1.1, 0.06), (1.4, 9.9, k))
+    m.boite("blanc", (3.1, 0.14, 3.1), (1.4, 10.55, 0))
+    m._ajouter("pont", [(-0.1, 10.62, -1.5), (2.9, 10.62, -1.5), (2.9, 10.62, 1.5), (-0.1, 10.62, 1.5), (1.4, 11.3, 0)], [(0, 1, 2, 3), (0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)])
+    m.cylindre("dore", 0.12, 0.02, 0.6, (1.4, 11.5, 0), n=8)
+    # Les tambours en éventail, la roue rouge qui dépasse dessous.
+    cx, cy, r = -3.2, 2.9, 3.1
+    for s in (-1, 1):
+        z0, z1 = sorted((s * 3.9, s * 4.95))
+        arc = [(cx + r * math.cos(math.pi * i / 20), cy + r * math.sin(math.pi * i / 20)) for i in range(21)]
+        extrusion(m, "blanc", arc, z0, z1)
+        m.boite("blanc", (2 * r + 0.9, cy - 0.75, 1.05), (cx, (cy + 0.75) / 2, s * 4.425))
+        sous(m, ORIGINE, (0, 0, s * 4.97), 0)
+        anneau(m, "trait", cx, cy, r - 0.06, 0.09, 26, 0, 180)
+        anneau(m, "trait", cx, cy, 0.62, 0.05, 12, 0, 180)
+        for i in range(1, 10):
+            a = math.radians(18 * i)
+            m.boite("trait", (r - 0.75, 0.045, 0.04), (cx + math.cos(a) * (r + 0.6) / 2, cy + math.sin(a) * (r + 0.6) / 2, 0), (0, 0, 18 * i))
+        m.boite("trait", (2 * r + 0.9, 0.06, 0.05), (cx, cy, 0))
+        for y in (1.05, 1.35, 2.75):
+            m.boite("trait", (2 * r + 0.86, 0.03, 0.04), (cx, y, 0))
+        sous(m, ORIGINE)
+        for i in range(12):   # les pales
+            a = math.tau * i / 12
+            m.boite("roue", (0.10, 0.75, 0.8), (cx + 2.35 * math.cos(a), 1.75 + 2.35 * math.sin(a), s * 4.4), (0, 0, math.degrees(a) - 90))
+    # Deux hautes cheminées à couronne, reliées par une poutre en treillis ; haubans.
+    for s in (-1, 1):
+        x, z = 5.0, s * 1.75
+        m.cylindre("noir", 0.44, 0.42, 9.4, (x, 6.55 + 4.7, z), n=16)
+        for y in (7.0, 9.6, 12.2, 14.4):
+            m.cylindre("noir", 0.50, 0.50, 0.14, (x, y, z), n=16)
+        m.cylindre("noir", 0.46, 0.74, 0.55, (x, 16.2, z), n=16)
+        for xx, yy, zz in ((-7.5, 8.6, s * 2.4), (0.5, 8.6, s * 2.5), (9.6, 9.0, s * 2.3)):
+            barre(m, "cable", (x, 14.4, z), (xx, yy, zz), 0.03, 5)
+    for y in (13.2, 13.9):
+        m.boite("noir", (0.09, 0.09, 3.0), (5.0, y, 0))
+    for i in range(4):
+        s = 1 if i % 2 else -1
+        barre(m, "noir", (5.0, 13.55 - s * 0.35, -1.3 + i * 0.68), (5.0, 13.55 + s * 0.35, -1.3 + (i + 1) * 0.68), 0.035, 5)
+    # Mâts de charge à la proue, hampes et pavillons.
+    for s in (-1, 1):
+        m.cylindre("blanc", 0.13, 0.09, 8.0, (9.6, 5.3, s * 2.3), n=10)
+        barre(m, "blanc", (9.6, 2.6, s * 2.3), (13.2, 6.6, s * 1.4), 0.08)
+        barre(m, "cable", (9.6, 9.2, s * 2.3), (13.2, 6.6, s * 1.4), 0.025, 5)
+    m.cylindre("blanc", 0.05, 0.04, 4.6, (14.0, 3.7, 0), n=8)
+    m.cylindre("blanc", 0.05, 0.04, 3.4, (-9.4, 10.1, 0), n=8)
+    for mat, x, y, h in (("drapeau_bleu", 14.0, 5.6, 0.7), ("drapeau_rouge", -9.4, 11.4, 0.75)):
+        for i in range(5):
+            m.boite(mat, (0.27, h * (1 - 0.12 * i), 0.03), (x - 0.15 - i * 0.25, y, 0.08 * math.sin(i * 1.6)), (0, 14 * math.cos(i * 1.6), 0))
+    return m
+
+
+def passerelle():
+    """La passerelle blanche du vapeur : de z = 0 (bateau) à z = 8,6 (quai), tablier à y = 0, limons percés."""
+    m = Maillage()
+    for i in range(30):
+        m.boite("lame", (1.7, 0.05, 0.25), (0, 0, 0.15 + i * 0.286))
+        m.boite("blanc", (1.7, 0.045, 0.05), (0, 0.045, 0.15 + i * 0.286))
+    for s in (-1, 1):
+        m.boite("blanc", (0.10, 0.34, 8.6), (s * 0.9, 0.06, 4.3))
+        for i in range(14):
+            m.cylindre("trait", 0.05, 0.05, 0.02, (s * 0.955, 0.1, 0.35 + i * 0.61), n=8, rot=(0, 0, 90))
+    return m
+
+
 def lire_grange():
     """Dimensions de la grange : la constante GRANGE de village.gd."""
     src = open(os.path.join(RACINE, "game", "scripts", "village.gd"), encoding="utf-8").read()
@@ -2307,6 +2548,8 @@ travaux.append(("portail_thatcher", 4.0, portail_thatcher))
 travaux += [("ecole", 14.0, ecole), ("eglise", 10.0, eglise), ("maison_village", 7.0, maison_village), ("maison_etage", 9.0, maison_etage),
             ("entrepot", 11.0, entrepot), ("manoir_douglas", 16.0, manoir), ("grille_douglas", 3.0, grille_douglas), ("portail_douglas", 2.0, portail_douglas)]
 travaux += [("cabane_huck_" + p, 6.0, lambda p=p: cabane(p)) for p in ("base", "o", "n", "e", "s", "toit")]  # un fichier par mur
+travaux += [("entrepot_rouge_a", 8.0, lambda: entrepot_rouge(True)), ("entrepot_rouge_b", 8.0, lambda: entrepot_rouge(False)),
+            ("estacade", 9.0, estacade), ("vapeur", 16.0, vapeur), ("passerelle", 5.0, passerelle)]
 travaux = [t for t in travaux if not ids_voulus or t[0] in ids_voulus]
 for id_, _, fabrique in travaux:
     RIDEAUX, JOINTS = False, True
@@ -2320,6 +2563,7 @@ if apercu:
                 "boiserie": (0.3, 0.22, 0.16), "porte": (0.45, 0.28, 0.18), "brique": (0.6, 0.25, 0.2), "fondation": (0.55, 0.52, 0.48),
                 "plancher": (0.55, 0.42, 0.28), "planches": (0.5, 0.38, 0.25), "pave": (0.5, 0.5, 0.52), "bois": (0.5, 0.36, 0.22),
                 "embleme": (0.2, 0.3, 0.55), "cadre": (0.8, 0.8, 0.76), "encadrement": (0.45, 0.24, 0.17), "porte_jaune": (0.6, 0.25, 0.14), "fin": (0.8, 0.8, 0.78), "barreau": (0.85, 0.85, 0.8), "toit_clair": (0.62, 0.5, 0.4),
+                "blanc": (0.95, 0.94, 0.9), "noir": (0.12, 0.12, 0.13), "pieu": (0.4, 0.28, 0.2), "roue": (0.5, 0.13, 0.12), "coque": (0.95, 0.94, 0.9), "salle": (0.1, 0.07, 0.06), "trait": (0.5, 0.5, 0.55), "pont": (0.45, 0.2, 0.15),
                 "socle": (0.4, 0.3, 0.25), "volet_fin": (0.3, 0.3, 0.2), "ferrure": (0.2, 0.2, 0.2), "mur_vertical": (0.7, 0.55, 0.36), "pot": (0.7, 0.35, 0.2)}
     os.makedirs(apercu, exist_ok=True)
     for id_, largeur, _ in travaux:

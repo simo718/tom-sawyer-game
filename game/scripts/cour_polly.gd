@@ -1735,12 +1735,14 @@ func _fleuve() -> void:
 	_plan(g, Vector2(700, 300), Vector3(0, 0.05, Z_RIVE - 150.0), eau)
 	_rive_en_face(g)
 	# Mur invisible : Tom ne peut pas entrer dans le fleuve (pour l'instant !).
-	# (Le ponton du débarcadère laisse une ouverture dans le mur.)
-	var ouv := QuartierFleuve.ouverture_mur()
+	# (Le ponton et l'estacade du débarcadère laissent des ouvertures dans le mur.)
+	var ouv := QuartierFleuve.ouvertures()
 	_collision(g, Vector3(160.0 + ANSE_X0, 3, 1), Vector3((ANSE_X0 - 160.0) * 0.5, 1.5, Z_RIVE - 0.2))
-	_collision(g, Vector3(ouv.x - ANSE_X1, 3, 1), Vector3((ouv.x + ANSE_X1) * 0.5, 1.5, Z_RIVE - 0.2))
 	_anse(g, eau)
-	_collision(g, Vector3(160.0 - ouv.y, 3, 1), Vector3((ouv.y + 160.0) * 0.5, 1.5, Z_RIVE - 0.2))
+	var debut := ANSE_X1
+	for o: Vector2 in ouv + ([Vector2(160.0, 160.0)] as Array[Vector2]):
+		_collision(g, Vector3(o.x - debut, 3, 1), Vector3((o.x + debut) * 0.5, 1.5, Z_RIVE - 0.2))
+		debut = o.y
 	if not Engine.is_editor_hint():
 		var bateau := BateauVapeur.new()
 		bateau.name = "Bateau"

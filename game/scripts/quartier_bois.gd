@@ -17,8 +17,8 @@ const R_CLAIRIERE := 8.0
 ## L'arbre de la cabane (au bord du fleuve).
 ## (22/12/2026 : déplacé de x = 60 à x = 73, il poussait À TRAVERS l'entrepôt du débarcadère.)
 const ARBRE_CABANE := Vector2(85.0, -18.0)
-## Rien ne pousse sur l'entrepôt du quai (11 x 7 m autour de (56, -17,5)) ni contre ses murs.
-const ENTREPOT_LIBRE := Rect2(48.6, -23.0, 14.8, 11.0)
+## Rien ne pousse sur les trois entrepôts du quai ni dans leur cour de terre.
+const ENTREPOT_LIBRE := Rect2(41.0, -23.0, 28.0, 14.0)
 ## Le sentier qui part du chemin du fleuve.
 ## (Départ avancé le 22/12/2026 : l'anse du fleuve arrive maintenant à z = -14,5 au bout du chemin.)
 const SENTIER := [Vector2(16.2, -7.3), Vector2(25.0, -7.8), Vector2(31.0, -12.0), Vector2(38.0, -11.5), Vector2(45.0, -5.5), Vector2(49.5, -1.0)]
