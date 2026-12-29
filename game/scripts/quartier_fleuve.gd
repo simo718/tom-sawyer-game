@@ -538,7 +538,7 @@ static func _sol_ile(x: float, z: float) -> float:
 	var e := _dedans(x, z)
 	if e <= 0.0:
 		return maxf(-0.6, e * 6.0)
-	var dune := 6.5 * exp(-(pow((x - SOMMET.x) / 10.0, 2.0) + pow((z - SOMMET.y) / 8.0, 2.0))) * smoothstep(0.0, 0.4, e)
+	var dune := 5.0 * exp(-pow(pow((x - SOMMET.x) / 11.5, 2.0) + pow((z - SOMMET.y) / 9.0, 2.0), 2.0)) * smoothstep(0.0, 0.4, e)
 	return minf(e * 2.4, 0.45) + dune
 
 
@@ -557,9 +557,13 @@ static func crique() -> Vector3:
 	return Vector3(ILE.x + CRIQUE_X, _sol_ile(CRIQUE_X, z), ILE.y + z)
 
 
+static func _rive_ouverte(p: Vector2) -> bool:  # la pente d'herbe qui descend à l'eau, devant le camp (ép. 16)
+	return p.x > CRIQUE_X - 7.0 and p.x < CRIQUE_X + 5.0 and p.y > 8.0
+
+
 static func _libre_ile(p: Vector2) -> bool:  # ni arbre ni buisson : la clairière, le sommet, l'arrivée
-	return p.distance_to(CLAIRIERE) > 7.0 and p.distance_to(SOMMET) > 10.5 and not (absf(p.x - CRIQUE_X) < 3.6 and p.y > 3.0) \
-			and p.distance_to(CLAIRIERE + Vector2(-1.0, -8.0)) > 4.0 and Geometry2D.get_closest_point_to_segment(p, Vector2(CRIQUE_X, 13.0), CLAIRIERE).distance_to(p) > 2.0
+	return not _rive_ouverte(p) and p.distance_to(CLAIRIERE) > 7.0 and p.distance_to(SOMMET) > 10.5 and not (absf(p.x - CRIQUE_X) < 3.6 and p.y > 3.0) \
+			and p.distance_to(CLAIRIERE + Vector2(-1.0, -10.0)) > 3.4 and Geometry2D.get_closest_point_to_segment(p, Vector2(CRIQUE_X, 13.0), CLAIRIERE).distance_to(p) > 2.0
 
 
 static func _ile(c) -> void:
@@ -627,8 +631,30 @@ static func _ile(c) -> void:
 		var p := Vector2(cos(a), sin(a)) * ILE_RAYON * rng.randf_range(0.74, 0.88)
 		if not (absf(p.x - CRIQUE_X) < 3.6 and p.y > 3.0):
 			c._buisson(g, au.call(p.x, p.y, -0.2), rng.randf_range(1.7, 2.6))
+	for k in 70:
+		var a := TAU * k / 70.0
+		var p := Vector2(cos(a), sin(a)) * ILE_RAYON * rng.randf_range(0.68, 0.82)
+		if not _rive_ouverte(p) and _libre_ile(p):
+			c._arbre(ga, Vector3(ILE.x, 0, ILE.y) + au.call(p.x, p.y, -1.2), rng.randf_range(0.55, 0.75), n)
+			n += 1
+	for q: Array in [[-3.6, -12.4], [1.8, -12.0], [-4.2, -8.8], [3.0, -9.4], [-6.0, -11.0]]:  # la grotte est à demi cachée
+		c._buisson(g, au.call(CLAIRIERE.x + q[0], CLAIRIERE.y + q[1], -0.2), rng.randf_range(1.1, 1.7))
+	var fleurs: Array = []
+	for k in 260:  # fleurs de la clairière et de la pente
+		var p := CLAIRIERE + Vector2(rng.randfn(3.0, 4.0), rng.randfn(5.0, 3.5))
+		if _dedans(p.x, p.y) > 0.15:
+			fleurs.append([au.call(p.x, p.y, rng.randf_range(0.1, 0.28)), Vector3.UP, rng.randf_range(0.05, 0.08), rng.randf(), rng.randf()])
+	c._cartes(g, fleurs, c.m.fleur_blanche)
+	# Les cordes pendues aux grosses branches, au bord de la clairière (ép. 15).
+	var corde := Village._unie(Color(0.72, 0.60, 0.38))
+	for q: Vector2 in [Vector2(6.8, -3.5), Vector2(8.2, -0.8)]:
+		var p: Vector2 = CLAIRIERE + q
+		var pied: Vector3 = au.call(p.x, p.y)
+		c._tige(g, pied + Vector3(0, 0.9, 0), pied + Vector3(0.05, 5.0, 0), 0.035, 0.035, corde)
+		c._mesh(g, c._sphere(0.11, 8, 6), corde, pied + Vector3(0, 0.9, 0))
+		c._tige(g, pied + Vector3(1.8, -0.1, -0.6), pied + Vector3(0.05, 5.0, 0), 0.22, 0.1, Village.mats_accessoires().poteau)
 	# Le sommet : un seul arbre fourchu, d'où l'on voit le village.
-	c._arbre(ga, Vector3(ILE.x, 0, ILE.y) + au.call(SOMMET.x, SOMMET.y, -0.1), 1.45, 1301)
+	c._arbre(ga, Vector3(ILE.x, 0, ILE.y) + au.call(SOMMET.x, SOMMET.y, -0.1), 0.78, 1301)
 	var herbes: Array = []
 	for k in 260:
 		var p := SOMMET + Vector2(rng.randfn(0.0, 4.5), rng.randfn(0.0, 3.5))
@@ -636,14 +662,14 @@ static func _ile(c) -> void:
 	_camp(c, g, au)
 	# La grotte de gros blocs ronds, sous les arbres, au fond de la clairière.
 	var grotte := Node3D.new()
-	grotte.position = au.call(CLAIRIERE.x - 1.0, CLAIRIERE.y - 8.0, -0.15)
+	grotte.position = au.call(CLAIRIERE.x - 1.0, CLAIRIERE.y - 10.0, -0.15)
 	grotte.scale = Vector3.ONE * 1.35
 	grotte.rotation_degrees.y = 8.0
 	g.add_child(grotte)
 	_caverne(c, grotte, Vector3.ZERO)
 	# Deux grands troncs tombés dans l'eau, les racines à l'air.
 	var bois: ShaderMaterial = Village.mats_accessoires().poteau
-	for q: Array in [[Vector2(-9.0, 13.0), Vector2(-14.0, 20.5)], [Vector2(22.0, 8.0), Vector2(30.0, 13.5)]]:
+	for q: Array in [[Vector2(-9.0, 13.0), Vector2(-14.0, 20.5)], [Vector2(22.0, 8.0), Vector2(30.0, 13.5)], [Vector2(-15.0, 13.0), Vector2(-9.5, 20.0)], [Vector2(21.0, 12.0), Vector2(29.0, 8.0)], [Vector2(-7.0, 14.0), Vector2(-10.0, 21.0)]]:
 		var a: Vector3 = au.call(q[0].x, q[0].y, 0.45)
 		var b := Vector3(q[1].x, 0.0, q[1].y)
 		c._tige(g, a, b, 0.55, 0.3, bois)
@@ -685,11 +711,32 @@ static func _camp(c, g: Node3D, au: Callable) -> void:
 	t.position = au.call(CLAIRIERE.x - 4.5, CLAIRIERE.y - 1.0)
 	t.rotation_degrees.y = 28.0
 	g.add_child(t)
-	for s: float in [-1.0, 1.0]:
-		c._boite(t, Vector3(0.05, 2.6, 2.4), Vector3(s * 0.78, 1.05, 0), toile, Vector3(0, 0, s * 37.0))
-		for k in 3:  # les plis de la toile
-			c._boite(t, Vector3(0.09, 2.6, 0.05), Vector3(s * 0.79, 1.04, -0.9 + k * 0.9), toile, Vector3(0, 0, s * 37.0), 0.0)
-	c._tige(t, Vector3(0, 2.08, -1.5), Vector3(0, 2.12, 1.5), 0.05, 0.05, bois)
+	var profil := func(i: int, k: int) -> Vector3:  # i : d'un bord au sol à l'autre ; k : de l'avant au fond
+		var u := i / 12.0 * 2.0 - 1.0
+		var v := k / 8.0
+		var haut := 2.05 - 0.18 * sin(PI * v) - 0.35 * v
+		return Vector3(u * 1.45 + sin(k * 2.1) * 0.05, haut * (1.0 - pow(absf(u), 1.25)) + sin(i * 2.3 + k * 1.7) * 0.05, 1.3 - v * 2.7)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	for i in 12:
+		for k in 8:
+			var q := [profil.call(i, k), profil.call(i + 1, k), profil.call(i + 1, k + 1), profil.call(i, k + 1)]
+			for j: int in [0, 1, 2, 0, 2, 3, 2, 1, 0, 3, 2, 0]:  # les deux faces
+				st.add_vertex(q[j])
+	st.generate_normals()
+	c._mesh(t, st.commit(), toile, Vector3.ZERO)
+	var ombre := Village._unie(Color(0.16, 0.15, 0.20))
+	var fond := SurfaceTool.new()
+	fond.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 12:
+		for p: Vector3 in [profil.call(i, 7), profil.call(i + 1, 7), Vector3(0, 0, -1.05), profil.call(i + 1, 7), profil.call(i, 7), Vector3(0, 0, -1.05)]:
+			fond.add_vertex(p)
+	fond.generate_normals()
+	c._mesh(t, fond.commit(), ombre, Vector3.ZERO)
+	c._mesh(t, c._sphere(0.34, 10, 6), Village._unie(Color(0.55, 0.40, 0.26)), Vector3(-0.3, 0.24, -0.4), Vector3.ZERO, Vector3(1.2, 0.75, 1.0))
+	c._tige(t, Vector3(0, 0, 1.5), Vector3(0, 2.15, 1.35), 0.07, 0.05, bois)
+	c._tige(t, Vector3(0, 2.1, 1.6), Vector3(0.1, 1.65, -1.7), 0.06, 0.05, bois)
 	var feu := Node3D.new()
 	feu.position = au.call(CLAIRIERE.x + 0.6, CLAIRIERE.y + 0.8)
 	g.add_child(feu)
@@ -714,7 +761,7 @@ static func _camp(c, g: Node3D, au: Callable) -> void:
 	c._tige(g, l + Vector3(0, 0, -0.9), l + Vector3(0, 1.7, -0.9), 0.06, 0.04, bois)
 	c._tige(g, l + Vector3(0, 0, 0.9), l + Vector3(0, 1.7, 0.9), 0.06, 0.04, bois)
 	c._tige(g, l + Vector3(0, 1.65, -1.0), l + Vector3(0, 1.65, 1.0), 0.03, 0.025, bois)
-	for q: Array in [[-0.45, Color(0.66, 0.20, 0.17), 0.7], [0.35, Color(0.90, 0.86, 0.70), 0.55]]:
+	for q: Array in [[-0.45, Color(0.60, 0.74, 0.55), 0.7], [0.35, Color(0.24, 0.32, 0.30), 0.6]]:
 		c._boite(g, Vector3(0.04, q[2], 0.5), l + Vector3(0, 1.62 - q[2] * 0.5, q[0]), Village._unie(q[1]))
 	for q: Array in [[Vector2(-0.8, 3.0), 20.0], [Vector2(3.4, 2.2), -40.0]]:  # troncs pour s'asseoir
 		var p: Vector2 = CLAIRIERE + q[0]
