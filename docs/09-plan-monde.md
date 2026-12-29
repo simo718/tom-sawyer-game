@@ -37,9 +37,13 @@ Polly, les personnages aimés. Images d'appui Gemini faites à partir de capture
 | Ordre | Lieu | État |
 |---|---|---|
 | 1 | Port : entrepôts rouges, estacade, vapeur à quai, cour de terre, foule | fait (auditeur 7/10 avant les dernières corrections) |
-| 2 | Place du puits, épicerie au coin, saloon | fait, à auditer |
-| 3 | Église et cimetière (colline derrière le village, cimetière bien plus grand) | à faire |
-| 4 | École, pont couvert rouge | à faire |
-| 5 | Maisons (plan en L, clôtures de planches, cours de terre) | à faire |
-| 6 | Nature (pré, ferme, étang, ruisseau) | à faire |
-| 7 | Île Jackson (accès en radeau en dernier) | à faire |
+| 2 | Place du puits, épicerie au coin, saloon | fait (auditeur 6,5, saloon corrigé ensuite) |
+| 3 | Église et grand cimetière | fait (auditeur 7,5) |
+| 4 | École, ruisseau et pont couvert rouge | fait (auditeur 6,5 et 6, école corrigée ensuite) |
+| 5 | Maisons (pignon en L, palissades, cours de terre) | fait (auditeur 6) |
+| 6 | Nature : colline fleurie, grand pré à la ferme rouge, mare, bois plus dense (`quartier_nature.gd`) | fait, à auditer |
+| 7 | Île Jackson, accès en radeau (`radeau.gd`) | fait (auditeur 6 avant les dernières corrections) |
+
+Restent d'après l'auditeur : pelouse à remplacer par de la terre près de la grange, façade de l'épicerie, gens au puits, véranda
+haute du saloon, chemin clôturé de l'église, enfants à l'école, ruisseau encaissé et pont plus long, maisons plus variées,
+collines et maisons blanches derrière le port ; sur l'île, source en cascade, plage claire et crête rocheuse.
