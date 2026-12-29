@@ -18,11 +18,11 @@ const Z_FACADE_S := 18.4
 
 ## id, nom, x du centre, côté, largeur le long de la rue, profondeur, étages, icône de la carte.
 const LIEUX := [
-	{id = "epicerie", nom = "St. Petersburg Grocery", x = -32.0, cote = "N", L = 9.0, P = 7.0, etages = 2, icone = "enseigne"},
+	{id = "epicerie", nom = "St. Petersburg Grocery", x = -71.6, cote = "N", L = 9.0, P = 7.0, etages = 2, icone = "enseigne"},
 	{id = "boulangerie", nom = "Lawrence Bakery", x = -42.5, cote = "N", L = 7.0, P = 6.5, etages = 2, icone = "pain"},
 	{id = "boucherie", nom = "Harper Meat", x = -52.0, cote = "N", L = 6.5, P = 6.5, etages = 1, icone = "viande"},
 	{id = "sherif", nom = "Sheriff Office", x = -62.5, cote = "N", L = 8.0, P = 7.0, etages = 1, icone = "etoile"},
-	{id = "docteur", nom = "Dr. Mitchell", x = -70.6, cote = "N", L = 5.6, P = 6.0, etages = 1, icone = "enseigne"},
+	{id = "docteur", nom = "Dr. Mitchell", x = -31.0, cote = "N", L = 5.6, P = 6.0, etages = 1, icone = "enseigne"},
 	{id = "banque", nom = "Bank", x = -23.5, cote = "S", L = 7.5, P = 9.0, etages = 2, icone = "enseigne"},
 	{id = "saloon", nom = "Saloon & Hotel", x = -35.0, cote = "S", L = 12.0, P = 8.0, etages = 2, icone = "chope"},
 	{id = "rogers", nom = "Rogers General Store", x = -49.0, cote = "S", L = 8.0, P = 7.0, etages = 2, icone = "enseigne"},
@@ -239,7 +239,7 @@ static func _palette(c) -> Dictionary:
 		banque = pal_banque,
 		docteur = {mur = _bardage(Color(0.84, 0.81, 0.68), 1), volet = _unie(Color(0.35, 0.47, 0.42)), poteau = bois_poteau, store = _unie(Color(0.45, 0.55, 0.50)),
 			panneau = panneau, texte = Color(0.20, 0.32, 0.30), corniche = _unie(Color(0.90, 0.88, 0.80)), toit = toit_gris},
-		epicerie = {mur = _bardage(Color(0.66, 0.36, 0.31), 2), volet = _bois_peint(Color(0.55, 0.42, 0.28)), poteau = bois_poteau,
+		epicerie = {mur = _bardage(Color(0.64, 0.27, 0.21), 2), volet = _bois_peint(Color(0.85, 0.66, 0.26)), porte = _bois_peint(Color(0.88, 0.68, 0.24)), poteau = bois_poteau,
 			store = Materiaux.decor(Color(0.52, 0.52, 0.47), {motif = 1, pas_motif = 0.05, force_motif = 0.4, motif_partout = true, force_pinceau = 0.16, teinte_ombre = Color(0.76, 0.72, 0.74)}), panneau = panneau, texte = Color(0.18, 0.40, 0.24), corniche = _unie(Color(0.88, 0.82, 0.58)),
 			toit = toit_gris},
 		boulangerie = {mur = _bardage(Color(0.83, 0.77, 0.61), 2), volet = _bois_peint(Color(0.42, 0.61, 0.42)),
@@ -251,9 +251,9 @@ static func _palette(c) -> Dictionary:
 		sherif = {mur = _bardage(Color(0.72, 0.58, 0.42), 1), volet = _unie(Color(0.34, 0.24, 0.18)), poteau = bois_poteau,
 			store = Materiaux.decor(Color(0.56, 0.48, 0.40), {motif = 1, pas_motif = 0.16, force_motif = 0.4}), panneau = panneau,
 			texte = Color(0.30, 0.20, 0.14), corniche = _unie(Color(0.80, 0.70, 0.52)), toit = toit_gris},
-		saloon = {mur = _bardage(Color(0.72, 0.40, 0.33), 2), volet = _bois_peint(Color(0.33, 0.50, 0.35)), poteau = _poteau(Color(0.40, 0.60, 0.42)),
-			store = _bois_peint(Color(0.40, 0.60, 0.42)), panneau = panneau, texte = Color(0.55, 0.14, 0.12),
-			corniche = _bois_peint(Color(0.40, 0.60, 0.42)), toit = toit_gris},
+		saloon = {mur = _bardage(Color(0.50, 0.19, 0.17), 2), volet = _bois_peint(Color(0.47, 0.68, 0.35)), porte = _bois_peint(Color(0.45, 0.66, 0.34)), poteau = _poteau(Color(0.50, 0.70, 0.36)),
+			store = _bois_peint(Color(0.45, 0.64, 0.36)), panneau = _unie(Color(0.94, 0.82, 0.45)), texte = Color(0.66, 0.10, 0.14),
+			corniche = _bois_peint(Color(0.50, 0.70, 0.36)), toit = toit_gris},
 		rogers = {mur = _bardage(Color(0.60, 0.68, 0.68), 2), volet = _unie(Color(0.86, 0.84, 0.76)), poteau = bois_poteau,
 			store = store_bleu, panneau = panneau, texte = Color(0.22, 0.28, 0.46), corniche = _unie(Color(0.88, 0.84, 0.72)),
 			toit = toit_gris},
@@ -281,6 +281,27 @@ static func _devanture(c, lieu: Dictionary, p: Dictionary) -> void:
 
 ## Repère local du bâtiment : l'origine est au milieu de la façade, +Z va vers la rue, le corps est en z < 0.
 ## Le modèle Blender donne toute la forme ; collisions, texte de l'enseigne et tonneau restent faits ici.
+## La galerie verte du saloon (ép. 10 21:28) : garde-corps à balustres tournés, soubassement, passage au milieu.
+static func _galerie_saloon(c, g: StaticBody3D, L: float, p: Dictionary) -> void:
+	var vert: Material = p.poteau
+	for s: float in [-1.0, 1.0]:
+		var x0 := s * 1.15
+		var x1 := s * (L * 0.5 - 0.1)
+		var milieu := (x0 + x1) * 0.5
+		var long := absf(x1 - x0)
+		c._boite(g, Vector3(long, 0.09, 0.12), Vector3(milieu, 1.02, 2.2), vert)
+		c._boite(g, Vector3(long, 0.07, 0.09), Vector3(milieu, 0.30, 2.2), vert)
+		c._boite(g, Vector3(long, 0.16, 0.05), Vector3(milieu, 0.14, 2.22), p.volet, Vector3.ZERO, 0.0)
+		for k in int(long / 0.3):
+			var x := minf(x0, x1) + 0.2 + k * 0.3
+			c._cylindre(g, 0.035, 0.065, 0.3, Vector3(x, 0.48, 2.2), vert)
+			c._cylindre(g, 0.065, 0.028, 0.36, Vector3(x, 0.80, 2.2), vert)
+		for x: float in [x0, x1]:
+			c._boite(g, Vector3(0.16, 1.15, 0.16), Vector3(x, 0.66, 2.2), vert)
+			c._cylindre(g, 0.02, 0.12, 0.1, Vector3(x, 1.29, 2.2), vert)
+		c._collision(g, Vector3(long, 1.1, 0.14), Vector3(milieu, 0.55, 2.2))
+
+
 static func _devanture_modele(c, lieu: Dictionary, p: Dictionary, chemin: String) -> void:
 	var L: float = lieu.L
 	var P: float = lieu.P
@@ -294,6 +315,8 @@ static func _devanture_modele(c, lieu: Dictionary, p: Dictionary, chemin: String
 	p.merge({bois = acc.traverse, toile = acc.toile, tomate = acc.tomate, chou = acc.chou, courge = acc.courge, pain = acc.pain, viande = acc.viande,
 		salle = acc.salle, boiserie = acc.boiserie, planches = acc.bordure, porte = acc.porte, fondation = acc.pierre})
 	_poser_modele(c, g, chemin, p)
+	if lieu.id == "saloon":
+		_galerie_saloon(c, g, L, p)
 	# Enseigne : le texte est posé sur le panneau du modèle (devanture.py : panneau à z = 0,2, épaisseur 0,08).
 	# (Une maison sans icône, comme la maison jaune, n'a pas d'enseigne.)
 	if banque:
@@ -474,7 +497,7 @@ static func _puits(c) -> void:
 				c._collision(g, Vector3(0.16, 2.9, 0.16), Vector3(sx, 1.45, sz))
 		# Le grand arbre de la place, contre la treille (ép. 33 09:31, 40 02:21).
 		var ga: StaticBody3D = c._groupe("ArbreDuPuits", Vector3.ZERO, 0.0)
-		c._arbre(ga, Vector3(PUITS.x + 4.2, 0, PUITS.y - 2.9), 1.7, 633)
+		c._arbre(ga, Vector3(PUITS.x - 4.4, 0, PUITS.y - 2.9), 1.7, 633)
 		return
 	c._cylindre(g, 0.95, 1.05, 0.85, Vector3(0, 0.42, 0), c.m.fondation)
 	c._cylindre(g, 0.7, 0.7, 0.05, Vector3(0, 0.84, 0), c.m.terre_potager)

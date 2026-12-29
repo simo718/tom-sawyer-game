@@ -27,3 +27,19 @@ Un lieu n'est fini qu'avec ses abords : clôture, jardin, chemin, arbres qui enc
 | plus tard | Colline de Cardiff, grotte des Soupirs (au pied d'une colline derrière la forêt), maison hantée (après le cimetière) | | | place gardée |
 
 Règles : les lieux existants restent où ils sont (quêtes, carte, essais) ; vitesse mesurée en 1600×900 ; aucune génération payante.
+
+
+## Reprise d'après l'animé (29/12/2026, demande de l'auteur : « la map fidèle à l'animé »)
+
+Les lieux peuvent désormais être déplacés si l'animé les montre ailleurs. Restent fixes : la vue de départ, la maison et la cour de
+Polly, les personnages aimés. Images d'appui Gemini faites à partir de captures de l'animé seulement : `references/gemini-anime/` (jamais publiées).
+
+| Ordre | Lieu | État |
+|---|---|---|
+| 1 | Port : entrepôts rouges, estacade, vapeur à quai, cour de terre, foule | fait (auditeur 7/10 avant les dernières corrections) |
+| 2 | Place du puits, épicerie au coin, saloon | fait, à auditer |
+| 3 | Église et cimetière (colline derrière le village, cimetière bien plus grand) | à faire |
+| 4 | École, pont couvert rouge | à faire |
+| 5 | Maisons (plan en L, clôtures de planches, cours de terre) | à faire |
+| 6 | Nature (pré, ferme, étang, ruisseau) | à faire |
+| 7 | Île Jackson (accès en radeau en dernier) | à faire |

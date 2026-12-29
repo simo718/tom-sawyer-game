@@ -86,7 +86,7 @@ static func liste() -> Array:
 				chaussures = Color(0.25, 0.17, 0.14), echelle = 0.95},
 			lignes = ["Oh... c'est toi, Tom Sawyer.",
 				"Maman vient de sortir les brioches. Tu en veux une ? Je ne dirai rien à Becky..."]},
-		{nom = "L'épicier", pos = Vector3(-29.5, 0, Z_N), regard = 180.0,
+		{nom = "L'épicier", pos = Vector3(-69.0, 0, Z_N), regard = 180.0,
 			tenue = {ia = "res://modeles/epicier_ia.glb", hauteur = 2.1, hauteur_ia = 1.1, marche = 0.471,  # Hyper3D ; repli : glb
 				glb = DOSSIER + "epicier.glb", tete_glb = 1.12,
 				peau = Color(0.95, 0.76, 0.62), cheveux = Color(0.35, 0.28, 0.20), style_cheveux = "court",
