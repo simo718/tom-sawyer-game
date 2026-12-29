@@ -31,6 +31,8 @@ var _cabane: CabaneHuck
 ## Les portes de la maison de Tom, et son intérieur (portes_polly.gd).
 const PortesPolly := preload("res://scripts/portes_polly.gd")
 var _portes: PortesPolly
+## La case de Jim, dans la cour (case_jim.gd).
+var _case_jim: CaseJim
 ## --leger : les habitants lointains perdent contour et ombre, puis disparaissent (ancien réglage, pour la vitesse).
 var _leger := false
 var _pnjs: Array[Pnj] = []
@@ -380,6 +382,15 @@ func _ajouter_interface() -> void:
 	_portes.hud = _hud
 	_portes.cabane = _cabane
 	add_child(_portes)
+	_case_jim = CaseJim.new()
+	_case_jim.name = "CaseJim"
+	_case_jim.tom = _tom
+	_case_jim.huck = _huck
+	_case_jim.chien = $Chien
+	_case_jim.camera = _camera
+	_case_jim.cour = _cour
+	_case_jim.cabane = _cabane
+	add_child(_case_jim)
 	_quete.cabane = _cabane
 	_quete.ouvrir_dialogue = _ouvrir_dialogue
 	_quete.add_to_group("touchables")
@@ -680,6 +691,7 @@ func _sauver_partie() -> void:
 		palissade = peintes, quete_huck = _quete.etape, boites = _quete.tombees,
 		quete_palissade = _palissade.etape, tresors = _palissade.tresors, poissons = _peche.carnet}
 	_portes.completer_sauvegarde(d)
+	_case_jim.completer_sauvegarde(d)
 	Sauvegarde.ecrire(d)
 
 
@@ -1031,7 +1043,7 @@ func _options_de_test() -> void:
 		add_child(ba)
 	if args.has("essai"):
 		# Essais automatiques (quête, sauvegarde, menu) : voir outils/essais_jeu.gd.
-		var essai: Node = load("res://outils/essais_jeu.gd").new()
+		var essai: Node = load(_script_essai(args["essai"])).new()
 		essai.jeu = self
 		essai.photos = args.get("photos", "")
 		add_child(essai)
@@ -1200,3 +1212,9 @@ func _activer_projection(args: Dictionary) -> void:
 		await get_tree().create_timer(0.5).timeout
 		print("Projection : origine calculée ", origine, " / caméra réelle ", cam.global_position,
 			" ; avant ", -base.z, " / ", -cam.global_basis.z)
+
+
+## Un essai peut avoir son propre fichier (outils/essai_<nom>.gd, qui reprend essais_jeu.gd).
+func _script_essai(nom: String) -> String:
+	var a_part := "res://outils/essai_%s.gd" % nom
+	return a_part if ResourceLoader.exists(a_part) else "res://outils/essais_jeu.gd"

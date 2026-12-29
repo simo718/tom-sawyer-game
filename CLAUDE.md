@@ -593,6 +593,10 @@ le chef de projet, explique simplement chaque étape et écrit le code.
     (1) réparer les bugs à l'intérieur de la maison (il ne les a pas encore décrits : les lui demander) ;
     (2) la **case de Jim** dans la cour de Polly, qui manque (`docs/11-index-episodes.md` : ép. 10 22:04, 23 02:03, 33 04:43, 05:06 dedans, 10:23, 34 02:10).
 
+- **Case de Jim** (29/12/2026 ; `docs/captures/case-de-jim-2912.jpg`, rapport `docs/audits/2026-12-29-case-de-jim.md`) : `scripts/case_jim.gd` (décor, porte qui s'ouvre seule,
+  intérieur dans le monde avec murs effacés, Huck et le chien attendent dehors), au bout sud de la grange. Le potager est réduit, la barrière entre jardin et remise retirée.
+  Essai `--essai=case_jim` (fichier à part `outils/essai_case_jim.gd`). Auditeur 6 puis 7,5, dernières retouches pas renotées. Cela remplace le point (2) « à faire » ci-dessus.
+
 ## PC Windows (depuis le 01/12/2026)
 - Xeon E3-1245 v5, 8 Go, GPU intégré **Intel HD P530** (pas une vraie carte graphique).
 - Godot 4.7.2 (winget) : `%LOCALAPPDATA%\Microsoft\WinGet\Packages\GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe\Godot_v4.7.2-stable_win64_console.exe`

@@ -145,6 +145,7 @@ func _construire() -> void:
 	_maison_polly()
 	_cour_de_polly()
 	_grange_de_la_cour()
+	CaseJim.construire(self)
 	_palissades()
 	_potager()
 	_vegetation()
@@ -715,11 +716,11 @@ const Z_OUVERTURE_FOND := -4.6
 const Z_OUVERTURE_PRES := 0.6  # -0,6 jusqu'au 22/12/2026 : la palissade touchait Huck et cachait l'entrée
 
 ## Le potager de la cour arrière (x, z du monde).
-const POTAGER := Rect2(-9.0, -24.8, 5.2, 7.4)
+const POTAGER := Rect2(-7.4, -24.8, 3.6, 4.2)   # au fond : la cour reste nue devant la case de Jim (ép. 10 22:04)
 ## Ligne (z) des petites barrières qui séparent le jardin de devant et la cour de derrière.
 const Z_BARRIERE := -14.4
 ## La grange rouge qui ferme la cour à l'ouest (x, z du monde ; ép. 10 22:04, ép. 23 01:59). Sa façade est à x = -9,5.
-const GRANGE_COUR := Rect2(-13.5, -23.8, 4.0, 8.3)
+const GRANGE_COUR := Rect2(-13.5, -23.8, 4.0, 9.35)   # la case de Jim (case_jim.gd) en occupe le bout sud
 
 
 ## La terre battue de la cour et de la ruelle, le séchoir à linge, la souche et les bûches (animé, ép. 25 à 27).
@@ -751,6 +752,9 @@ func _cour_de_polly() -> void:
 	# La ruelle : de la cour, derrière l'annexe, puis le long du flanc droit.
 	Relief.route(self, g, [Vector2(-0.2, -24.1), Vector2(3.5, -24.4), Vector2(7.6, -24.2), Vector2(9.4, -22.0), Vector2(9.6, -17.0), Vector2(9.3, -12.0), Vector2(8.9, -7.0), Vector2(8.0, -4.6)],
 		3.0, true, 0.065)
+	# La grande cour nue devant la grange et la case de Jim, et la courette côté fenêtre.
+	Relief.route(self, g, [Vector2(-6.9, -20.6), Vector2(-6.8, -16.0), Vector2(-7.6, -13.0), Vector2(-9.4, -12.4), Vector2(-13.0, -12.4)], 5.0, false, 0.044,
+		[5.0, 5.0, 4.0, 3.0, 3.0])
 	m.terre_ruban = ruban
 	# Séchoir : deux poteaux blancs en T à contrefiches (ép. 27, 09:15), trois cordes et du linge.
 	var acc := Village.mats_accessoires()
@@ -791,11 +795,10 @@ func _grange_de_la_cour() -> void:
 	var x0 := GRANGE_COUR.position.x        # fond
 	var x1 := GRANGE_COUR.end.x             # façade, vers la cour
 	var z0 := -20.8                         # corps : de z0 à z1
-	var z1 := GRANGE_COUR.end.y
+	var z1 := CaseJim.Z_NORD                # ensuite vient la case de Jim
 	var xm := (x0 + x1) * 0.5
 	var zm := (z0 + z1) * 0.5
-	var h := 2.8
-	var faite := 4.1
+	var h := 2.35
 	# Fond, flancs, puis la façade en trois morceaux autour de la baie ouverte.
 	_boite(g, Vector3(0.14, h, z1 - z0), Vector3(x0 + 0.07, h * 0.5, zm), rouge)
 	for z: float in [z0 + 0.07, z1 - 0.07]:
@@ -805,29 +808,24 @@ func _grange_de_la_cour() -> void:
 		_boite(g, Vector3(0.14, q[3] - q[2], q[1] - q[0]), Vector3(x1 - 0.07, (q[2] + q[3]) * 0.5, (q[0] + q[1]) * 0.5), rouge)
 	_boite(g, Vector3(0.05, 2.15, baie.y - baie.x), Vector3(x1 - 0.9, 1.07, (baie.x + baie.y) * 0.5), noir, Vector3.ZERO, 0.0)
 	_boite(g, Vector3(0.08, 0.1, baie.y - baie.x), Vector3(x1 - 0.05, 1.0, (baie.x + baie.y) * 0.5), bois)
-	# Porte de planches, ses deux traverses, son seuil.
-	_boite(g, Vector3(0.06, 2.1, 1.25), Vector3(x1 + 0.01, 1.05, -17.2), sombre)
-	for y: float in [0.45, 1.65]:
-		_boite(g, Vector3(0.04, 0.12, 1.2), Vector3(x1 + 0.05, y, -17.2), bois)
-	_boite(g, Vector3(0.35, 0.1, 1.4), Vector3(x1 + 0.2, 0.05, -17.2), bois)
-	for z: float in [z0 + 0.06, baie.x, baie.y, -17.9, -16.5, z1 - 0.06]:
+	for z: float in [z0 + 0.06, baie.x, baie.y, z1 - 0.06]:
 		_boite(g, Vector3(0.1, 2.2 if z > z0 + 0.1 and z < z1 - 0.1 else h, 0.1), Vector3(x1 + 0.02, 1.1 if z > z0 + 0.1 and z < z1 - 0.1 else h * 0.5, z), bois)
-	# Pignons en triangle (bandes de planches de plus en plus courtes) et toit à deux pans, faîte d'est en ouest.
-	var demi := (z1 - z0) * 0.5
-	for i in 9:
-		var y := h + (faite - h) * (i + 0.5) / 9.0
-		var large := demi * 2.0 * (1.0 - (i + 0.5) / 9.0)
-		for x: float in [x0 + 0.07, x1 - 0.07]:
-			_boite(g, Vector3(0.12, (faite - h) / 9.0 + 0.01, large), Vector3(x, y, zm), rouge, Vector3.ZERO, 0.0)
-	var pente := atan2(faite - h, demi)
-	var long := demi / cos(pente) + 0.3
-	for s: float in [-1.0, 1.0]:
-		var c := Vector3(xm, (h + faite) * 0.5 + 0.02 - 0.15 * sin(pente) + 0.08, zm + s * (demi * 0.5 + 0.15 * cos(pente)))
-		_boite(g, Vector3(x1 - x0 + 0.5, 0.1, long), c, toit, Vector3(rad_to_deg(pente) * s, 0, 0))
-		# Rive claire du pignon, côté cour.
-		_boite(g, Vector3(0.08, 0.14, long), c + Vector3((x1 - x0) * 0.5 + 0.27, -0.06, 0), bois, Vector3(rad_to_deg(pente) * s, 0, 0), 0.0)
-	_boite(g, Vector3(x1 - x0 + 0.56, 0.12, 0.18), Vector3(xm, faite + 0.14, zm), sombre)
-	_collision(g, Vector3(x1 - x0, 3.6, z1 - z0), Vector3(xm, 1.8, zm))
+	# De la paille au fond de la baie (ép. 34 02:20).
+	var paille := Materiaux.decor(Color8(196, 164, 96), {force_pinceau = 0.3, ligne = 0.01})
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 12
+	for i in 220:
+		var a := rng.randf() * TAU
+		var r := sqrt(rng.randf()) * 0.6
+		var p := Vector3(x1 - 0.6 + cos(a) * r * 0.6, 0.04 + (0.6 - r) * rng.randf(), (baie.x + baie.y) * 0.5 + sin(a) * r)
+		_boite(g, Vector3(rng.randf_range(0.2, 0.42), 0.014, 0.025), p, paille, Vector3(rng.randf_range(-30, 30), rng.randf_range(0, 180), rng.randf_range(-30, 30)), 0.0)
+	# Le toit de la case continue en pente douce au-dessus de la baie (ép. 33 10:23) : un seul pignon.
+	var larg := z1 - z0 + 0.25
+	_boite(g, Vector3(x1 - x0 + 0.45, 0.1, larg), Vector3(xm + 0.05, 2.47, (z0 + z1) * 0.5 - 0.1), toit, Vector3(-3.4, 0, 0))
+	_boite(g, Vector3(0.08, 0.13, larg), Vector3(x1 + 0.28, 2.41, (z0 + z1) * 0.5 - 0.1), bois, Vector3(-3.4, 0, 0), 0.0)
+	# Deux barres en travers de la baie.
+	_boite(g, Vector3(0.08, 0.1, baie.y - baie.x), Vector3(x1 - 0.05, 0.55, (baie.x + baie.y) * 0.5), bois)
+	_collision(g, Vector3(x1 - x0, 2.6, z1 - z0), Vector3(xm, 1.3, zm))
 	# L'appentis : fond, flanc, poteaux, toit en pente douce, auge.
 	var za := GRANGE_COUR.position.y
 	_boite(g, Vector3(0.14, 2.2, z0 - za), Vector3(x0 + 0.07, 1.1, (za + z0) * 0.5), rouge)
@@ -836,17 +834,8 @@ func _grange_de_la_cour() -> void:
 		_boite(g, Vector3(0.14, 2.15, 0.14), Vector3(x1 - 0.07, 1.07, z), bois)
 	_boite(g, Vector3(0.14, 0.14, z0 - za), Vector3(x1 - 0.07, 2.2, (za + z0) * 0.5), bois)
 	_boite(g, Vector3(x1 - x0 + 0.45, 0.09, z0 - za + 0.3), Vector3(xm, 2.42, (za + z0) * 0.5 - 0.1), toit, Vector3(0, 0, -4.5))
-	_boite(g, Vector3(0.7, 0.35, 1.5), Vector3(x1 - 1.3, 0.55, (za + z0) * 0.5), bois)
-	for sz: float in [-0.6, 0.6]:
-		_boite(g, Vector3(0.6, 0.4, 0.1), Vector3(x1 - 1.3, 0.2, (za + z0) * 0.5 + sz), sombre)
+	Village.accessoire(self, g, "charrette", Vector3(x1 - 1.5, 0, (za + z0) * 0.5), 90.0, Vector3.ZERO, 0.8)   # ép. 10 22:04
 	_collision(g, Vector3(x1 - x0, 2.3, z0 - za), Vector3(xm, 1.15, (za + z0) * 0.5))
-	# Bûches empilées contre le flanc du corps, côté barrière.
-	for rang in 4:
-		for i in 7 - rang:
-			var p := Vector3(x1 - 1.45 + i * 0.2 + rang * 0.1, 0.1 + rang * 0.17, z1 + 0.32)
-			_cylindre(g, 0.095, 0.095, 0.6, p, m.tronc, Vector3(90, 0, 0))
-			_cylindre(g, 0.075, 0.075, 0.012, p + Vector3(0, 0, 0.305), m.tuteur_clair, Vector3(90, 0, 0))
-	_collision(g, Vector3(1.5, 0.8, 0.65), Vector3(x1 - 0.85, 0.4, z1 + 0.32))
 
 
 func _palissades() -> void:
@@ -855,7 +844,7 @@ func _palissades() -> void:
 	_palissade(g, Vector3(-9.5, 0, 8.2), Vector3(-2.15, 0, 8.2))
 	_palissade(g, Vector3(-0.45, 0, 8.2), Vector3(X_COIN_PALISSADE - 10.0, 0, 8.2))
 	# Côtés. À l'est, la palissade blanche longe le chemin (avec un portillon).
-	_palissade(g, Vector3(-9.5, 0, Z_BARRIERE), Vector3(-9.5, 0, 8.2))
+	_palissade(g, Vector3(-9.5, 0, CaseJim.COURETTE.end.y), Vector3(-9.5, 0, 8.2))
 	_palissade(g, Vector3(X_PALISSADE_EST, 0, Z_BARRIERE), Vector3(X_PALISSADE_EST, 0, Z_OUVERTURE_FOND), 1.3)
 	# Image de gameplay : après le portillon, la palissade s'écarte du chemin en venant vers la caméra
 	# (bande d'herbe qui s'élargit au premier plan, palissade qui barre le coin gauche de l'écran).
@@ -878,7 +867,6 @@ func _palissades() -> void:
 		brutes.append(Materiaux.decor(c, {teinte_ombre = OMBRE_CHAUDE, force_pinceau = 0.12}))
 	Abords.cloture_planches(self, g, [Vector2(X_PALISSADE_EST, Z_BARRIERE), Vector2(X_PALISSADE_EST, -25.5)], 2.5, blanches, 47)
 	Abords.cloture_planches(self, g, [Vector2(-9.5, -25.5), Vector2(-9.5, GRANGE_COUR.position.y)], 2.3, brutes, 25)
-	Abords.cloture_planches(self, g, [Vector2(-9.5, GRANGE_COUR.end.y), Vector2(-9.5, Z_BARRIERE)], 2.3, brutes, 26)
 	# Traverses et contreforts penchés, côté cour (ép. 25, 08:53).
 	for q: Array in [[X_PALISSADE_EST, -1.0, blanches[1]]]:
 		for y: float in [0.6, 1.8]:
@@ -886,13 +874,12 @@ func _palissades() -> void:
 		for i in 4:
 			_tige(g, Vector3(q[0] + q[1] * 0.55, 0, -16.0 - i * 2.7), Vector3(q[0] + q[1] * 0.08, 1.6, -16.0 - i * 2.7), 0.05, 0.05, q[2])
 	# Barrières blanches entre le jardin et la cour, chacune avec un passage : la ruelle à droite, la remise à gauche.
-	for q: Array in [[8.02, 8.4], [10.2, X_PALISSADE_EST], [-0.08, 0.38], [-3.4, -1.85], [-9.5, -5.2]]:
+	for q: Array in [[8.02, 8.4], [10.2, X_PALISSADE_EST], [-0.08, 0.38], [-3.4, -1.85]]:
 		_palissade(g, Vector3(q[0], 0, Z_BARRIERE), Vector3(q[1], 0, Z_BARRIERE), 1.15)
-	for x: float in [8.4, 10.2, -3.4, -5.2]:
+	for x: float in [8.4, 10.2, -3.4]:
 		_boite(g, Vector3(0.14, 1.35, 0.14), Vector3(x, 0.67, Z_BARRIERE), m.boiserie)
-	# Les deux portillons, ouverts vers la cour.
+	# Le portillon, ouvert vers la cour.
 	_palissade(g, Vector3(10.25, 0, Z_BARRIERE - 0.1), Vector3(10.4, 0, Z_BARRIERE - 1.6), 1.05)
-	_palissade(g, Vector3(-5.2, 0, Z_BARRIERE - 0.1), Vector3(-5.4, 0, Z_BARRIERE - 1.6), 1.05)
 
 	# Les 10 mètres à repeindre, le long de la rue : le grand mur de planches jointives de l'animé (ép. 2, 11:34 à 20:18).
 	var a_peindre := _groupe("ClotureAPeindre", Vector3.ZERO)
@@ -1486,7 +1473,7 @@ func _potager() -> void:
 	rng.seed = 77
 	var feuilles: Array = []
 	var tomates: Array = []
-	var nb_rangs := 7
+	var nb_rangs := 4
 	for r in nb_rangs:
 		var z := POTAGER.position.y + 0.55 + r * (POTAGER.size.y - 1.1) / (nb_rangs - 1)
 		_boite(g, Vector3(POTAGER.size.x - 0.4, 0.14, 0.5), Vector3(milieu.x, 0.05, z), m.terre_potager, Vector3.ZERO, 0.0)
@@ -1580,7 +1567,7 @@ func _touffes_herbe() -> void:
 			continue  # pas sur le chemin ni sur la rue
 		if p.x > -9.8 and p.x < 12.3 and p.z > -25.8 and p.z < 9.5:
 			continue  # ni dans le jardin, ni dans la cour, ni dans la maison
-		if GRANGE_COUR.grow(0.4).has_point(Vector2(p.x, p.z)):
+		if GRANGE_COUR.grow(0.4).has_point(Vector2(p.x, p.z)) or CaseJim.COURETTE.grow(0.3).has_point(Vector2(p.x, p.z)):
 			continue
 		touffes.append([p, Vector3.UP, rng.randf_range(0.25, 0.55), rng.randf(), rng.randf()])
 	# 3) Des fleurs parmi les herbes du bord du chemin.
