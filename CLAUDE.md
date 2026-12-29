@@ -590,7 +590,8 @@ le chef de projet, explique simplement chaque étape et écrit le code.
   - Rendu : MSAA 4x, image calculée 1,5 fois plus grande, ombres à 90 m, plus aucune coupure au loin, résolution automatique coupée. **Environ 7 i/s sur ce PC** (34 avec `-- --leger`, qui rend l'ancien rendu).
   - Restent : arbre et barrière de rondins face au mur, vide sombre dans deux vues intérieures, montants de porte chez Tom ; portes et caméra jamais essayées à la main.
   - **À faire, demandé par l'auteur le 29/12 (après avoir joué), à ne pas commencer sans qu'il le demande** :
-    (1) réparer les bugs à l'intérieur de la maison (il ne les a pas encore décrits : les lui demander) ;
+    (1) bugs à l'intérieur de la maison : ceux trouvés par Claude sont corrigés (29/12, `docs/captures/interieur-bugs-2912.jpg` : portes ouvertes,
+    chaises et chat solides, recoin lit-armoire bouché, pas de saut dedans, meubles effacés s'ils cachent Tom) ; l'auteur n'a pas encore décrit les siens ;
     (2) la **case de Jim** dans la cour de Polly, qui manque (`docs/11-index-episodes.md` : ép. 10 22:04, 23 02:03, 33 04:43, 05:06 dedans, 10:23, 34 02:10).
 
 ## PC Windows (depuis le 01/12/2026)
