@@ -680,7 +680,7 @@ const VUES := {
 	"rue-enfilade": [-28, 13, 90, -5, 6, 2.4], "rue-nord": [-40, 16.5, 20, -3, 4, 2.4], "place": [-70, 13, 90, -4, 7, 2.5],
 	"rue-est": [-12, 13, 90, -3, 7, 2.6], "maisons": [-2.6, 31, 215, -2, 6, 2.6], "douglas": [41.5, 34, 180, 3, 6, 2.6], "douglas-jardin": [42, 43, 178, 6, 5, 2.4],
 	"cabane": [76.6, -15.0, -68, 13, 5, 2.4], "cabane-sentier": [71.0, -6.6, -48, 4, 5, 2.4], "cabane-dessous": [82.8, -12.6, -22, 22, 4.5, 2.0], "clairiere": [51.5, 4.5, -48, -3, 6, 2.4],
-	"cabane-dedans": [84.6, -17.6, -80, -6, 3, 1.5, 4.3], "cabane-fenetre": [85.6, -16.7, 12, -4, 3, 1.5, 4.3], "cabane-plancher": [83.0, -17.4, 28, -6, 3.2, 1.6, 4.3], "cabane-entree": [82.7, -17.9, -78, -5, 3.2, 1.6, 4.3], "ile": [40, -40, 72, -1, 5, 2.4], "ile-pres": [-52, -48, 12, -3, 6, 3.0], "cimetiere": [-90, -5, 20, -5, 6, 2.6],
+	"cabane-dedans": [84.6, -17.6, -80, -6, 3, 1.5, 4.3], "cabane-fenetre": [85.6, -16.7, 12, -4, 3, 1.5, 4.3], "cabane-plancher": [83.0, -17.4, 28, -6, 3.2, 1.6, 4.3], "cabane-entree": [82.7, -17.9, -78, -5, 3.2, 1.6, 4.3], "ile": [40, -40, 72, -1, 5, 2.4], "ile-pres": [-52, -68, 8, -6, 7, 3.0], "ile-camp": [-50, -84, 20, -8, 6, 2.8], "ile-sommet": [-66.5, -90.5, 62, -4, 6, 2.8], "ile-crique": [-45, -80.5, 0, -4, 6, 2.8], "ile-loin": [-5, -40, 62, -2, 5, 2.4], "cimetiere": [-90, -5, 20, -5, 6, 2.6],
 	"maison-b": [-13.6, 14.5, 180, -4, 6, 2.6], "maison-d": [29, 13.5, 180, -4, 6, 2.6], "maison-d-cote": [38, 18, 135, -12, 7, 2.6], "maison-e": [-33, 40, -90, -6, 6, 2.6], "maison-c": [-8, -3, 90, -3, 6, 2.6], "ecole-loin": [-3, 46, 180, 4, 6, 2.6], "maison-f": [3, 33, 70, -14, 6, 2.6], "pont": [-2.9, 25.5, 184, -4, 5, 2.6], "pont-cote": [-5.8, 30.8, -118, -8, 5, 2.8], "pont-dedans": [-2.6, 34.5, 184, -2, 3.5, 2.0], "ruisseau": [-12, 33.0, -90, -12, 6, 3.0], "cim-pre": [-91.5, -5.5, 0, -6, 6, 2.8], "cim-loin": [-73.5, -12, 82, -6, 7, 3.2], "eglise-loin": [-85, 5.0, 62, 6, 7, 2.6], "eglise": [-92, 0.5, 66, -2, 5, 2.6], "ecole": [-3, 52, 180, 2, 7, 2.8], "bois": [57, 7, -60, -3, 6, 2.2], "quai": [40, -18.5, 0, -4, 7, 2.6],  "puits": [-74.5, 17.5, 55, -4, 6, 2.6], "puits-face": [-78, 20, 0, -2, 4, 2.6], "place-loin": [-64, 13.5, 90, -5, 7, 2.8], "place-epicerie": [-73, 17.5, -28, -2, 6, 2.6], "saloon": [-35, 9.5, 180, -2, 5.5, 2.6], "port-rang": [39.5, -23.5, -105, 0, 7, 3.0], "port-vapeur": [44, -26.8, -35, -6, 6, 2.8], "port-estacade": [50, -28.6, 0, -3, 4, 2.6], "port-bout": [50, -39.5, 0, 0, 5, 2.8], "port-ponton": [40, -43, -115, -2, 6, 2.6], "quai-haut": [45.5, -26.6, -62, -8, 6, 2.2], "quai-ponton": [40, -43, 163, -3, 6, 2.2],
 	"est-rue": [-60, 13, -90, -4, 6, 2.4], "est-croisement": [0, 13, -90, -4, 6, 2.4], "est-carrefour": [14.8, 10.5, 0, -14, 5, 2.4], "est-ecole": [-3.5, 58, 0, -6, 6, 2.6], "est-manoir": [42, 42, 0, -4, 6, 2.6],
 }
@@ -906,6 +906,34 @@ func _essai_quai() -> void:
 
 
 ## Huck et le chien suivent Tom sur le quai et le ponton sans tomber à l'eau.
+## Le radeau : du ponton à l'île Jackson, le camp, le sommet, la grotte, et retour.
+func _essai_ile() -> void:
+	var tom: Node3D = jeu._tom
+	tom.global_position = Vector3(40, 0.6, -42.6)
+	await _attendre(0.6)
+	_verifier(jeu._cible.get("type") == "radeau", "E propose le radeau au bout du ponton")
+	jeu._interagir()
+	await _attendre(2.5)
+	var ici := Vector2(tom.global_position.x, tom.global_position.z)
+	_verifier(ici.distance_to(Vector2(QuartierFleuve.crique().x, QuartierFleuve.crique().z)) < 2.5, "il arrive à la crique (%s)" % tom.global_position)
+	await _photo("ile-1-arrivee")
+	var w := func(x: float, z: float) -> Vector2: return QuartierFleuve.ILE + Vector2(x, z)
+	_verifier(await _aller(w.call(9.0, 6.0), 0.8) and await _aller(w.call(5.0, 3.0), 0.8), "il marche jusqu'au camp")
+	await _photo("ile-2-camp")
+	var s: Vector2 = QuartierFleuve.SOMMET
+	var monte: bool = await _aller(w.call(-3.0, 0.0), 1.0) and await _aller(w.call(s.x + 2.0, s.y + 1.0), 1.0)
+	_verifier(monte and tom.global_position.y > 4.5, "il monte au sommet (%.1f m)" % tom.global_position.y)
+	await _photo("ile-3-sommet")
+	await _aller(w.call(-13.0, 30.0), 1.0)
+	_verifier(tom.global_position.z < QuartierFleuve.ILE.y + QuartierFleuve.ILE_RAYON.y + 0.5 and tom.global_position.y > -0.2, "le bord de l'eau l'arrête (%s)" % tom.global_position)
+	tom.global_position = QuartierFleuve.crique() + Vector3(0, 0.2, 0)
+	await _attendre(0.6)
+	_verifier(jeu._cible.get("type") == "radeau", "E propose de rentrer")
+	jeu._interagir()
+	await _attendre(2.5)
+	_verifier(tom.global_position.distance_to(Radeau.EMBARCADERE) < 1.5, "il est de retour au ponton (%s)" % tom.global_position)
+
+
 func _essai_quai_amis() -> void:
 	var tom: Node3D = jeu._tom
 	var amis := [jeu._huck, jeu.get_node("Chien")]

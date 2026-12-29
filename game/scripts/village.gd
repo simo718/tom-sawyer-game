@@ -31,7 +31,7 @@ const LIEUX := [
 	{id = "ecole", nom = "École", x = -4.0, z = 70.0, cote = "C", L = 12.0, P = 7.0, etages = 2, icone = "livre"},
 	{id = "cabane", nom = "Cabane de Huck", x = 85.0, z = -18.0, cote = "C", L = 4.0, P = 4.0, etages = 1, icone = "arbre"},
 	{id = "debarcadere", nom = "Débarcadère", x = 40.0, z = -33.0, cote = "C", L = 2.6, P = 15.0, etages = 0, icone = "ancre"},
-	{id = "ile", nom = "Île Jackson", x = -58.0, z = -74.0, cote = "C", L = 0.0, P = 0.0, etages = 0, icone = "arbre", sans_plan = true},
+	{id = "ile", nom = "Île Jackson", x = -58.0, z = -92.0, cote = "C", L = 0.0, P = 0.0, etages = 0, icone = "arbre", sans_plan = true},
 	# Maisons du village (quartier_maisons.gd) : `modele` = .glb, `rot` = degrés (0 = façade vers +z), `teinte` = palette.
 	{id = "maison_a", nom = "Maison des Harper", x = 13.0, z = 26.5, cote = "C", L = 9.0, P = 6.0, etages = 2, icone = "", modele = "maison_etage", rot = 180.0, teinte = 0},
 	{id = "maison_b", nom = "Maison de Mme Watson", x = -13.6, z = 25.5, cote = "C", L = 6.0, P = 7.5, etages = 1, icone = "", modele = "maison_l", rot = 180.0, teinte = 1},

@@ -260,7 +260,7 @@ const ECHELLE_CARTE := 1.15  # pixels par mètre (vue large, comme la carte de l
 ## Le fond de la carte (herbe, fleuve, rues, maisons, arbres) ne bouge pas : on le dessine
 ## UNE SEULE FOIS dans une image, puis on montre seulement le morceau autour de Tom.
 ## (Le redessiner à chaque pas coûtait ~23 ms par image sur le PC : 30 images/s au lieu de 100.)
-const CARTE_MONDE := Rect2(-135, -100, 275, 200)  # zone du monde couverte (x, z), en mètres
+const CARTE_MONDE := Rect2(-135, -116, 275, 216)  # zone du monde couverte (x, z), en mètres
 const CARTE_FINESSE := 2.5  # pixels de l'image par pixel affiché
 var _fond_carte: SubViewport
 
@@ -325,6 +325,14 @@ func _dessiner_fond_carte(ci: CanvasItem) -> void:
 	for i in 40:  # vaguelettes
 		var p: Vector2 = vers.call(rng.randf_range(CARTE_MONDE.position.x, CARTE_MONDE.end.x), rng.randf_range(CARTE_MONDE.position.y, zr - 8.0))
 		ci.draw_line(p, p + Vector2(10, 0) * f, Color(0.78, 0.90, 0.96), 1.2 * f)
+	# L'île Jackson, au milieu du fleuve.
+	var ile := PackedVector2Array()
+	for k in 40:
+		var ang := TAU * k / 40.0
+		ile.append(vers.call(QuartierFleuve.ILE.x + cos(ang) * QuartierFleuve.ILE_RAYON.x, QuartierFleuve.ILE.y + sin(ang) * QuartierFleuve.ILE_RAYON.y))
+	ci.draw_colored_polygon(ile, Color(0.48, 0.64, 0.36))
+	ile.append(ile[0])
+	ci.draw_polyline(ile, Color(0.45, 0.34, 0.22), 2.0 * f, true)
 	# Grandes zones de forêt : taches vert soutenu au bord irrégulier, cernées d'encre.
 	for foret in [Vector3(-55, -35, 14), Vector3(64, 6, 24), Vector3(-60, 35, 16), Vector3(30, 50, 13), Vector3(-25, -25, 9)]:
 		var bord := PackedVector2Array()

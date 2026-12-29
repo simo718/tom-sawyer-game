@@ -33,7 +33,7 @@ static func hauteur(x: float, z: float) -> float:
 	var h := 0.0
 	for col in COLLINES:
 		h = maxf(h, _hauteur_colline(col, x, z))
-	return maxf(maxf(h, QuartierFleuve.hauteur_quai(x, z)), QuartierFleuve.hauteur_estacade(x, z))
+	return maxf(maxf(maxf(h, QuartierFleuve.hauteur_quai(x, z)), QuartierFleuve.hauteur_estacade(x, z)), QuartierFleuve.hauteur_ile(x, z))
 
 
 ## Vrai si le point est à moins de `marge` mètres du bord d'une colline (pour écarter le décor lointain).

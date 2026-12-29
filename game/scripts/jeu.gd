@@ -31,6 +31,8 @@ var _cabane: CabaneHuck
 ## Les portes de la maison de Tom, et son intérieur (portes_polly.gd).
 const PortesPolly := preload("res://scripts/portes_polly.gd")
 var _portes: PortesPolly
+## Le radeau vers l'île Jackson.
+var _radeau: Radeau
 ## --leger : les habitants lointains perdent contour et ombre, puis disparaissent (ancien réglage, pour la vitesse).
 var _leger := false
 var _pnjs: Array[Pnj] = []
@@ -381,6 +383,15 @@ func _ajouter_interface() -> void:
 	_portes.cabane = _cabane
 	add_child(_portes)
 	_quete.cabane = _cabane
+	_radeau = Radeau.new()
+	_radeau.name = "Radeau"
+	_radeau.jeu = self
+	_radeau.tom = _tom
+	_radeau.huck = _huck
+	_radeau.chien = $Chien
+	_radeau.camera = _camera
+	_radeau.cour = _cour
+	add_child(_radeau)
 	_quete.ouvrir_dialogue = _ouvrir_dialogue
 	_quete.add_to_group("touchables")
 	_quete.avancee.connect(_quete_avance)
@@ -496,8 +507,13 @@ func _chercher_cible() -> void:
 	var entree := _portes.invite()
 	if not entree.is_empty() and (_cible.is_empty() or _cible.get("cible") == _huck):
 		_cible = {type = "porte", porte = entree.porte}
+	var radeau := _radeau.invite()
+	if not radeau.is_empty() and (_cible.is_empty() or _cible.get("cible") == _huck):
+		_cible = {type = "radeau", aller = radeau.aller}
 	if _cible.is_empty():
 		_hud.invite = {}
+	elif _cible.type == "radeau":
+		_hud.invite = radeau
 	elif _cible.type == "porte":
 		_hud.invite = entree
 	elif _cible.type == "cabane":
@@ -551,6 +567,8 @@ func _interagir() -> void:
 		_cabane.agir()
 	elif _cible.type == "porte":
 		_portes.agir(_cible.porte)
+	elif _cible.type == "radeau":
+		_radeau.agir(_cible.aller)
 	elif _cour.peindre_section(_cible.cible, 1.9):
 		# Il se place juste devant, du côté où il se trouve, puis donne deux coups de brosse.
 		var c: Vector3 = _cour.sections_a_peindre[_cible.cible].centre

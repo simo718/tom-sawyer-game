@@ -33,8 +33,8 @@ const PASSERELLE_X := 58.6
 ## Le grand vapeur à quai, devant l'estacade (ép. 5 11:37).
 const VAPEUR := Vector3(52.0, 0.05, -49.0)
 ## L'île Jackson : centre et demi-axes (x, z).
-const ILE := Vector2(-58.0, -74.0)
-const ILE_RAYON := Vector2(36.0, 11.5)
+const ILE := Vector2(-58.0, -92.0)
+const ILE_RAYON := Vector2(30.0, 17.0)
 
 
 static func construire(c) -> void:
@@ -522,124 +522,229 @@ static func _vapeur(c) -> void:
 			c._tige(c, mat_haut, Vector3(PASSERELLE_X + dx, 1.75, z), 0.025, 0.025, pal.cable)
 
 
-## Île Jackson : île boisée au milieu du fleuve, plage, feu de camp avec marmite.
-## Hauteur de l'île au point (x, z), repère de l'île : le banc de sable, et dessus la butte d'herbe.
+## Île Jackson (ép. 14 à 16) : une masse d'arbres compacte, l'herbe qui descend à une étroite bande de terre brune, un sommet herbeux
+## à l'arbre fourchu isolé, le camp à toile grise dans une clairière, une grotte de gros blocs ronds. On y va en radeau (radeau.gd).
+const SOMMET := Vector2(-13.0, -3.0)   # repère de l'île
+const CLAIRIERE := Vector2(5.0, 1.0)
+const CRIQUE_X := 13.0
+
+
+## 1 au coeur de l'île, 0 au bord de l'eau, négatif au large.
+static func _dedans(x: float, z: float) -> float:
+	return 1.0 - pow(x / ILE_RAYON.x, 2.0) - pow(z / ILE_RAYON.y, 2.0) + sin(x * 0.55) * 0.025 + sin(z * 0.8 + x * 0.23) * 0.025
+
+
 static func _sol_ile(x: float, z: float) -> float:
-	var ds := 1.0 - pow(x / ILE_RAYON.x, 2.0) - pow(z / ILE_RAYON.y, 2.0)
-	var dh := 1.0 - pow((x + 1.0) / (ILE_RAYON.x * 0.8), 2.0) - pow((z + 1.8) / (ILE_RAYON.y * 0.62), 2.0)
-	return maxf(-0.60 + 1.5 * sqrt(maxf(ds, 0.0)), 0.25 + 0.80 * sqrt(maxf(dh, 0.0)))
+	var e := _dedans(x, z)
+	if e <= 0.0:
+		return maxf(-0.6, e * 6.0)
+	var dune := 6.5 * exp(-(pow((x - SOMMET.x) / 10.0, 2.0) + pow((z - SOMMET.y) / 8.0, 2.0))) * smoothstep(0.0, 0.4, e)
+	return minf(e * 2.4, 0.45) + dune
 
 
-## L'île Jackson, repaire des garçons quand ils jouent aux pirates : plage, caverne moussue,
-## saules, balançoire, pavillon noir, feu de camp, tente de vieille voile, radeau tiré au sec. Vue du fleuve : pas encore accessible.
+## Altitude du sol de l'île au point du monde (0 ailleurs).
+static func hauteur_ile(x: float, z: float) -> float:
+	var lx := x - ILE.x
+	var lz := z - ILE.y
+	if absf(lx) > ILE_RAYON.x + 1.0 or absf(lz) > ILE_RAYON.y + 1.0:
+		return 0.0
+	return maxf(_sol_ile(lx, lz), 0.0)
+
+
+## Point du monde où l'on met pied à terre.
+static func crique() -> Vector3:
+	var z := ILE_RAYON.y * 0.74
+	return Vector3(ILE.x + CRIQUE_X, _sol_ile(CRIQUE_X, z), ILE.y + z)
+
+
+static func _libre_ile(p: Vector2) -> bool:  # ni arbre ni buisson : la clairière, le sommet, l'arrivée
+	return p.distance_to(CLAIRIERE) > 7.0 and p.distance_to(SOMMET) > 10.5 and not (absf(p.x - CRIQUE_X) < 3.6 and p.y > 3.0) \
+			and p.distance_to(CLAIRIERE + Vector2(-1.0, -8.0)) > 4.0 and Geometry2D.get_closest_point_to_segment(p, Vector2(CRIQUE_X, 13.0), CLAIRIERE).distance_to(p) > 2.0
+
+
 static func _ile(c) -> void:
 	var g: StaticBody3D = c._groupe("IleJackson", Vector3(ILE.x, 0, ILE.y), 0.0)
-	var herbe: ShaderMaterial = c.m.herbe
-	var clair := Materiaux.decor(Color(0.95, 0.86, 0.66), {ligne = 0.0, force_pinceau = 0.12, taille_pinceau = 0.8, force_taches = 0.1, teinte_ombre = Color(0.82, 0.77, 0.74)})
-	c._mesh(g, c._sphere(1.0, 40, 10), clair, Vector3(0, -0.60, 0), Vector3.ZERO, Vector3(ILE_RAYON.x, 1.5, ILE_RAYON.y))
-	c._mesh(g, c._sphere(1.0, 40, 10), herbe, Vector3(-1.0, 0.25, -1.8), Vector3.ZERO, Vector3(ILE_RAYON.x * 0.8, 0.80, ILE_RAYON.y * 0.62))
+	var terre := Materiaux.decor(Color(0.55, 0.41, 0.28), {ligne = 0.0, force_pinceau = 0.25, taille_pinceau = 0.6, force_taches = 0.2, teinte_ombre = c.OMBRE_CHAUDE})
+	var pas := 1.0
+	for bande: bool in [false, true]:  # l'herbe, puis la bande de terre brune du rivage
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var x := -ILE_RAYON.x - 2.0
+		while x < ILE_RAYON.x + 2.0:
+			var z := -ILE_RAYON.y - 2.0
+			while z < ILE_RAYON.y + 2.0:
+				var e := _dedans(x + pas * 0.5, z + pas * 0.5)
+				if e > -0.1 and (e < 0.13) == bande:
+					var a := Vector3(x, _sol_ile(x, z), z)
+					var b := Vector3(x + pas, _sol_ile(x + pas, z), z)
+					var d := Vector3(x, _sol_ile(x, z + pas), z + pas)
+					var f := Vector3(x + pas, _sol_ile(x + pas, z + pas), z + pas)
+					for p: Vector3 in [a, b, d, b, f, d]:
+						st.set_normal(Vector3(_sol_ile(p.x - 0.5, p.z) - _sol_ile(p.x + 0.5, p.z), 1.0, _sol_ile(p.x, p.z - 0.5) - _sol_ile(p.x, p.z + 0.5)).normalized())
+						st.add_vertex(p)
+				z += pas
+			x += pas
+		var mesh := st.commit()
+		c._mesh(g, mesh, terre if bande else c.m.herbe, Vector3.ZERO)
+		var cs := CollisionShape3D.new()
+		cs.shape = mesh.create_trimesh_shape()
+		g.add_child(cs)
 	var au := func(x: float, z: float, y := 0.0) -> Vector3: return Vector3(x, _sol_ile(x, z) + y, z)
+	# Le bord de l'eau arrête Tom (mur invisible que la caméra traverse).
+	var murs := StaticBody3D.new()
+	murs.name = "MursDeLIle"
+	murs.collision_layer = 8
+	murs.collision_mask = 0
+	g.add_child(murs)
+	for k in 64:
+		var a := Vector2(cos(TAU * k / 64.0), sin(TAU * k / 64.0)) * ILE_RAYON * 0.965
+		var b := Vector2(cos(TAU * (k + 1) / 64.0), sin(TAU * (k + 1) / 64.0)) * ILE_RAYON * 0.965
+		var m := (a + b) * 0.5
+		c._collision(murs, Vector3(a.distance_to(b) + 0.2, 6.0, 0.4), Vector3(m.x, 3.0, m.y), Vector3(0, rad_to_deg(-(b - a).angle()), 0))
 	Abords.au_soleil(c, true)
-	# Les arbres, un par un : deux grands sycomores à droite du camp, des saules près de la caverne.
+	# La masse des arbres : serrés, de toutes tailles, et des buissons jusqu'au ras de l'eau.
 	var ga: StaticBody3D = c._groupe("IleArbres", Vector3.ZERO, 0.0)
-	var n := 1300
-	for q in [[13.5, 1.6, 1.22], [18.8, 2.6, 1.12], [-27.0, -1.0, 1.1], [-2.5, -2.4, 1.15], [7.5, -3.0, 1.25], [25.5, -1.2, 1.05]]:
-		c._arbre(ga, Vector3(ILE.x, 0, ILE.y) + au.call(q[0], q[1]), q[2], n)
-		n += 1
-	c.m.feuilles_saule_ici = c.m.feuilles_saule
-	for q in [[-9.0, 1.6, 1.25], [-21.5, 1.8, 1.05]]:
-		c._arbre(ga, Vector3(ILE.x, 0, ILE.y) + au.call(q[0], q[1]), q[2], n)
-		n += 1
-	c.m.erase("feuilles_saule_ici")
-	Abords.lisiere(c, [Vector2(ILE.x - 26, ILE.y - 6.0), Vector2(ILE.x + 25, ILE.y - 6.0)], 4.0, 1301, 5.4)
-	_caverne(c, g, au.call(-15.0, 2.6, -0.1))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4242
-	for q in [Vector2(-25, 3), Vector2(-19.6, 3.6), Vector2(-10.8, 3.0), Vector2(-6.8, 0.8), Vector2(10.5, 1.8), Vector2(16, 3.6), Vector2(21.5, 2.6), Vector2(24, 1.6), Vector2(-28, 0.4), Vector2(1.0, -1.0), Vector2(4.5, -0.6)]:
-		c._buisson(g, au.call(q.x, q.y), rng.randf_range(0.7, 1.15))
-	# Le camp.
-	var camp: Vector3 = au.call(1.2, 6.0)
-	var gc := Node3D.new()   # le feu, un peu plus grand que nature : il se lit depuis le fleuve
-	gc.position = camp
-	gc.scale = Vector3.ONE * 1.35
-	g.add_child(gc)
-	var braise := Materiaux.decor(Color(0.98, 0.52, 0.16), {ligne = 0.0, seuil = -0.9})
-	var coeur_feu := Materiaux.decor(Color(1.0, 0.82, 0.36), {ligne = 0.0, seuil = -0.9})
-	var noir := Village._unie(Color(0.17, 0.16, 0.16))
-	var tronc: ShaderMaterial = Village.mats_accessoires().poteau
-	c._cylindre(gc, 0.55, 0.6, 0.05, Vector3(0, 0.03, 0), Materiaux.decor(Color(0.22, 0.19, 0.19), {ligne = 0.0}))
-	for k in 9:
-		var a := TAU * k / 9.0
-		Abords.rocher(c, gc, Vector3(cos(a) * 0.62, 0, sin(a) * 0.62), 0.15, 40 + k, Village.mats_accessoires().pierre)
-	for k in 5:
-		var a := TAU * k / 5.0
-		c._cylindre(gc, 0.05, 0.05, 0.75, Vector3(cos(a) * 0.2, 0.12, sin(a) * 0.2), noir, Vector3(0, rad_to_deg(-a), 70))
-		c._cylindre(gc, 0.0, 0.13, 0.55, Vector3(cos(a) * 0.15, 0.33, sin(a) * 0.15), braise, Vector3(8.0 * sin(a), 0, -8.0 * cos(a)))
-	c._cylindre(gc, 0.0, 0.12, 0.45, Vector3(0, 0.3, 0.12), coeur_feu)
-	for k in 3:
-		var a := TAU * (k + 0.2) / 3.0
-		c._tige(gc, Vector3(cos(a) * 0.85, 0.0, sin(a) * 0.85), Vector3(-cos(a) * 0.08, 1.75, -sin(a) * 0.08), 0.04, 0.03, tronc)
-	c._tige(gc, Vector3(0, 1.62, 0), Vector3(0, 1.12, 0), 0.012, 0.012, noir)
-	c._mesh(gc, c._sphere(0.27, 12, 6), noir, Vector3(0, 0.92, 0), Vector3.ZERO, Vector3(1.0, 0.85, 1.0))
-	c._cylindre(gc, 0.29, 0.27, 0.05, Vector3(0, 1.08, 0), noir)
-	for q in [[-1.6, 5.4, 12.0, 1.9], [3.7, 7.4, -35.0, 1.8], [3.4, 4.6, 6.0, 1.8]]:   # troncs pour s'asseoir
-		c._cylindre(g, 0.27, 0.27, q[3], au.call(q[0], q[1], 0.22), tronc, Vector3(0, q[2], 90))
-		for s in [-1.0, 1.0]:   # bouts sciés, clairs
-			c._cylindre(g, 0.23, 0.23, 0.03, au.call(q[0], q[1], 0.22) + Basis(Vector3.UP, deg_to_rad(q[2])) * Vector3(s * q[3] * 0.5, 0, 0), Village.mats_accessoires().bois_gris, Vector3(0, q[2], 90))
-	Village.accessoire(c, g, "tente", au.call(5.4, 3.0), -38.0, Vector3.ZERO, 1.3)
-	Village.accessoire(c, g, "drapeau", au.call(-3.4, 4.2), 0.0, Vector3.ZERO, 1.4)
-	Village.accessoire(c, g, "caisse", au.call(-4.4, 4.6), 20.0)
-	# Balançoire pendue à la grosse branche du saule, cannes à pêche plantées dans le sable.
-	var coude: Vector3 = au.call(-8.0, 2.1, 4.35)
-	c._tige(g, au.call(-10.0, 1.3, 2.9), coude, 0.19, 0.14, c.m.tronc)
-	c._tige(g, coude, au.call(-6.0, 2.65, 4.15), 0.14, 0.10, c.m.tronc)
-	c._tige(g, au.call(-6.1, 2.62, 4.15), au.call(-4.4, 3.0, 4.7), 0.10, 0.04, c.m.tronc)
-	Abords.grimpant(c, g, [coude, au.call(-6.0, 2.65, 4.3), au.call(-4.0, 3.1, 4.8)], Vector3(0, 0.3, 1).normalized(), 0.45, 931, null, 13.0)
-	Village.accessoire(c, g, "balancoire", au.call(-6.2, 2.6), 10.0)
-	for q in [[9.6, 8.2, -1.4]]:
-		c._tige(g, au.call(q[0], q[1]), au.call(q[0], q[1], 2.1) + Vector3(q[2], 0, 1.3), 0.022, 0.008, tronc)
-	# Le rivage : radeau, bois flotté, cailloux, roseaux.
-	Village.accessoire(c, g, "radeau", Vector3(-3.6, 0.10, 10.7), 74.0, Vector3.ZERO, 1.15)
-	for q in [[-11.0, 7.6, 10.0, 1.1], [15.5, 7.4, -14.0, 1.25], [21.0, 6.0, 150.0, 0.8]]:
-		Village.accessoire(c, g, "bois_flotte", au.call(q[0], q[1], -0.03), q[2], Vector3.ZERO, q[3])
-	for k in 26:
-		var x := rng.randf_range(-25.0, 25.0)
-		var z := ILE_RAYON.y * 0.85 * sqrt(1.0 - pow(x / (ILE_RAYON.x * 0.85), 2.0)) + rng.randf_range(-1.6, 0.5)
-		Abords.rocher(c, g, Vector3(x, maxf(_sol_ile(x, z), -0.05) - 0.03, z), rng.randf_range(0.09, 0.30), 60 + k, Village.mats_accessoires().pierre)
+	var n := 1300
+	var z := -ILE_RAYON.y + 2.0
+	while z < ILE_RAYON.y - 1.0:
+		var x := -ILE_RAYON.x + 2.0 + rng.randf_range(0.0, 2.0)
+		while x < ILE_RAYON.x - 1.0:
+			var p := Vector2(x + rng.randf_range(-1.2, 1.2), z + rng.randf_range(-1.0, 1.0))
+			if _dedans(p.x, p.y) > 0.16 and _libre_ile(p):
+				c._arbre(ga, Vector3(ILE.x, 0, ILE.y) + au.call(p.x, p.y, -0.15), rng.randf_range(0.8, 1.25), n)
+				n += 1
+			x += 4.6
+		z += 3.9
+	for k in 120:
+		var a := TAU * k / 120.0
+		var p := Vector2(cos(a), sin(a)) * ILE_RAYON * rng.randf_range(0.84, 0.93)
+		if _libre_ile(p):
+			c._buisson(g, au.call(p.x, p.y, -0.1), rng.randf_range(0.8, 1.5))
+	for k in 150:  # de grands buissons au bord : de la rive d'en face on ne voit ni les troncs ni le camp (ép. 15)
+		var a := TAU * k / 150.0
+		var p := Vector2(cos(a), sin(a)) * ILE_RAYON * rng.randf_range(0.74, 0.88)
+		if not (absf(p.x - CRIQUE_X) < 3.6 and p.y > 3.0):
+			c._buisson(g, au.call(p.x, p.y, -0.2), rng.randf_range(1.7, 2.6))
+	# Le sommet : un seul arbre fourchu, d'où l'on voit le village.
+	c._arbre(ga, Vector3(ILE.x, 0, ILE.y) + au.call(SOMMET.x, SOMMET.y, -0.1), 1.45, 1301)
 	var herbes: Array = []
+	for k in 260:
+		var p := SOMMET + Vector2(rng.randfn(0.0, 4.5), rng.randfn(0.0, 3.5))
+		herbes.append([au.call(p.x, p.y, -0.03), Vector3.UP, rng.randf_range(0.2, 0.5), rng.randf(), rng.randf()])
+	_camp(c, g, au)
+	# La grotte de gros blocs ronds, sous les arbres, au fond de la clairière.
+	var grotte := Node3D.new()
+	grotte.position = au.call(CLAIRIERE.x - 1.0, CLAIRIERE.y - 8.0, -0.15)
+	grotte.scale = Vector3.ONE * 1.35
+	grotte.rotation_degrees.y = 8.0
+	g.add_child(grotte)
+	_caverne(c, grotte, Vector3.ZERO)
+	# Deux grands troncs tombés dans l'eau, les racines à l'air.
+	var bois: ShaderMaterial = Village.mats_accessoires().poteau
+	for q: Array in [[Vector2(-9.0, 13.0), Vector2(-14.0, 20.5)], [Vector2(22.0, 8.0), Vector2(30.0, 13.5)]]:
+		var a: Vector3 = au.call(q[0].x, q[0].y, 0.45)
+		var b := Vector3(q[1].x, 0.0, q[1].y)
+		c._tige(g, a, b, 0.55, 0.3, bois)
+		for k in 6:
+			var t := TAU * k / 6.0
+			c._tige(g, a, a + (a - b).normalized() * 0.7 + Vector3(cos(t) * 0.5, sin(t) * 0.8, cos(t) * 0.5), 0.18, 0.04, bois)
+		c._tige(g, a.lerp(b, 0.6), a.lerp(b, 0.7) + Vector3(0.6, 1.1, 0.4), 0.16, 0.04, bois)
+	Village.accessoire(c, g, "radeau", Vector3(CRIQUE_X + 2.4, 0.10, ILE_RAYON.y * 0.95), 20.0, Vector3.ZERO, 1.15)
+	for k in 30:
+		var a := TAU * rng.randf()
+		var p := Vector2(cos(a), sin(a)) * ILE_RAYON * rng.randf_range(0.95, 0.99)
+		if absf(p.x - CRIQUE_X) > 3.0:
+			Abords.rocher(c, g, Vector3(p.x, -0.05, p.y), rng.randf_range(0.12, 0.45), 60 + k, Village.mats_accessoires().pierre)
 	var massette := Materiaux.decor(Color(0.42, 0.27, 0.16), {ligne = 0.0})
-	for q in [Vector2(-16.5, 8.7), Vector2(-24.0, 6.7), Vector2(18.4, 8.2), Vector2(26.0, 5.7), Vector2(7.0, 9.6)]:
+	for q: Vector2 in [Vector2(-22.0, 11.0), Vector2(-3.0, 16.5), Vector2(19.0, 12.5), Vector2(27.0, 6.0)]:
 		for k in 44:
-			var p: Vector2 = q + Vector2(rng.randfn(0.0, 0.7), rng.randfn(0.0, 0.28))
-			herbes.append([Vector3(p.x, -0.05, p.y), Vector3.UP, rng.randf_range(0.7, 1.5), rng.randf(), rng.randf()])
+			var p: Vector2 = q + Vector2(rng.randfn(0.0, 0.8), rng.randfn(0.0, 0.35))
+			herbes.append([Vector3(p.x, -0.05, p.y), Vector3.UP, rng.randf_range(0.7, 1.4), rng.randf(), rng.randf()])
 		for k in 5:
-			var p: Vector2 = q + Vector2(rng.randfn(0.0, 0.55), rng.randfn(0.0, 0.2))
-			var h := rng.randf_range(1.1, 1.7)
+			var p: Vector2 = q + Vector2(rng.randfn(0.0, 0.6), rng.randfn(0.0, 0.25))
+			var h := rng.randf_range(1.1, 1.6)
 			c._cylindre(g, 0.035, 0.035, 0.2, Vector3(p.x, h, p.y), massette)
 			c._cylindre(g, 0.012, 0.016, h, Vector3(p.x, h * 0.5, p.y), c.m.tige_verte)
-	for k in 150:   # touffes à la lisière du sable
-		var x := rng.randf_range(-23.0, 22.0)
-		var z := -1.8 + ILE_RAYON.y * 0.62 * 0.95 * sqrt(maxf(1.0 - pow((x + 1.0) / (ILE_RAYON.x * 0.76), 2.0), 0.0)) + rng.randf_range(-0.5, 0.5)
-		herbes.append([au.call(x, z, -0.02), Vector3.UP, rng.randf_range(0.25, 0.6), rng.randf(), rng.randf()])
+	for k in 500:  # l'herbe de la clairière et des sous-bois
+		var p := Vector2(rng.randf_range(-ILE_RAYON.x, ILE_RAYON.x), rng.randf_range(-ILE_RAYON.y, ILE_RAYON.y))
+		if _dedans(p.x, p.y) > 0.15:
+			herbes.append([au.call(p.x, p.y, -0.03), Vector3.UP, rng.randf_range(0.2, 0.55), rng.randf(), rng.randf()])
 	c._cartes(g, herbes, c.m.herbe_pre)
 	Abords.au_soleil(c, false)
 
 
+## Le camp dans la clairière (ép. 14 04:37, vignette ép. 13) : toile grise tendue, linge sur une branche, marmite pendue
+## à une barre posée sur deux fourches.
+static func _camp(c, g: Node3D, au: Callable) -> void:
+	var toile := Materiaux.decor(Color(0.58, 0.57, 0.58), {ligne = 0.016, force_pinceau = 0.25, taille_pinceau = 0.5, force_taches = 0.18, teinte_ombre = Color(0.70, 0.68, 0.76)})
+	var bois: ShaderMaterial = Village.mats_accessoires().poteau
+	var noir := Village._unie(Color(0.17, 0.16, 0.16))
+	var t := Node3D.new()
+	t.position = au.call(CLAIRIERE.x - 4.5, CLAIRIERE.y - 1.0)
+	t.rotation_degrees.y = 28.0
+	g.add_child(t)
+	for s: float in [-1.0, 1.0]:
+		c._boite(t, Vector3(0.05, 2.6, 2.4), Vector3(s * 0.78, 1.05, 0), toile, Vector3(0, 0, s * 37.0))
+		for k in 3:  # les plis de la toile
+			c._boite(t, Vector3(0.09, 2.6, 0.05), Vector3(s * 0.79, 1.04, -0.9 + k * 0.9), toile, Vector3(0, 0, s * 37.0), 0.0)
+	c._tige(t, Vector3(0, 2.08, -1.5), Vector3(0, 2.12, 1.5), 0.05, 0.05, bois)
+	var feu := Node3D.new()
+	feu.position = au.call(CLAIRIERE.x + 0.6, CLAIRIERE.y + 0.8)
+	g.add_child(feu)
+	for k in 8:
+		var a := TAU * k / 8.0
+		Abords.rocher(c, feu, Vector3(cos(a) * 0.55, 0, sin(a) * 0.55), 0.13, 40 + k, Village.mats_accessoires().pierre)
+	var braise := Materiaux.decor(Color(0.98, 0.52, 0.16), {ligne = 0.0, seuil = -0.9})
+	for k in 6:
+		var a := TAU * k / 6.0
+		c._cylindre(feu, 0.045, 0.045, 0.6, Vector3(cos(a) * 0.17, 0.08, sin(a) * 0.17), noir, Vector3(0, rad_to_deg(-a), 72))
+		c._cylindre(feu, 0.0, 0.1, 0.38, Vector3(cos(a) * 0.12, 0.24, sin(a) * 0.12), braise, Vector3(8.0 * sin(a), 0, -8.0 * cos(a)))
+	for s: float in [-1.0, 1.0]:  # les deux fourches
+		c._tige(feu, Vector3(s * 0.75, 0, 0), Vector3(s * 0.75, 0.8, 0), 0.05, 0.04, bois)
+		for dz: float in [-0.12, 0.12]:
+			c._tige(feu, Vector3(s * 0.75, 0.78, 0), Vector3(s * 0.75, 0.98, dz), 0.03, 0.02, bois)
+	c._tige(feu, Vector3(-0.95, 0.84, 0), Vector3(0.95, 0.84, 0), 0.03, 0.03, bois)
+	c._tige(feu, Vector3(0, 0.84, 0), Vector3(0, 0.62, 0), 0.01, 0.01, noir)
+	c._mesh(feu, c._sphere(0.22, 12, 6), noir, Vector3(0, 0.48, 0), Vector3.ZERO, Vector3(1.0, 0.85, 1.0))
+	c._cylindre(feu, 0.23, 0.22, 0.04, Vector3(0, 0.62, 0), noir)
+	# Le linge sur une branche.
+	var l: Vector3 = au.call(CLAIRIERE.x + 4.8, CLAIRIERE.y - 1.5)
+	c._tige(g, l + Vector3(0, 0, -0.9), l + Vector3(0, 1.7, -0.9), 0.06, 0.04, bois)
+	c._tige(g, l + Vector3(0, 0, 0.9), l + Vector3(0, 1.7, 0.9), 0.06, 0.04, bois)
+	c._tige(g, l + Vector3(0, 1.65, -1.0), l + Vector3(0, 1.65, 1.0), 0.03, 0.025, bois)
+	for q: Array in [[-0.45, Color(0.66, 0.20, 0.17), 0.7], [0.35, Color(0.90, 0.86, 0.70), 0.55]]:
+		c._boite(g, Vector3(0.04, q[2], 0.5), l + Vector3(0, 1.62 - q[2] * 0.5, q[0]), Village._unie(q[1]))
+	for q: Array in [[Vector2(-0.8, 3.0), 20.0], [Vector2(3.4, 2.2), -40.0]]:  # troncs pour s'asseoir
+		var p: Vector2 = CLAIRIERE + q[0]
+		c._cylindre(g, 0.26, 0.26, 1.7, au.call(p.x, p.y, 0.2), bois, Vector3(0, q[1], 90))
+	Village.accessoire(c, g, "caisse", au.call(CLAIRIERE.x - 0.8, CLAIRIERE.y - 4.0), 20.0)
+
+
 ## Amas de rochers taillés, moussus sur le dessus, autour d'une ouverture sombre tournée vers Saint-Petersburg (+z).
-static func _caverne(c, g: Node3D, o: Vector3) -> void:
-	var opt := {force_pinceau = 0.22, taille_pinceau = 0.7, force_taches = 0.16, teinte_ombre = Color(0.72, 0.70, 0.72), ligne = 0.02}
-	var roc := [Materiaux.decor(Color(0.64, 0.62, 0.53), opt), Materiaux.decor(Color(0.57, 0.55, 0.48), opt)]
-	var mousse := Materiaux.decor(Color(0.46, 0.56, 0.25), {ligne = 0.0, force_pinceau = 0.3, taille_pinceau = 0.3, force_taches = 0.3})
-	c._mesh(g, c._sphere(1.0, 14, 8), Materiaux.decor(Color(0.09, 0.08, 0.10), {ligne = 0.0}), o + Vector3(0, 0.5, 1.35), Vector3.ZERO, Vector3(0.95, 1.05, 0.3))
-	for k in 9:   # arche de pierres rondes autour de l'entrée
-		var a := PI * k / 8.0
-		Abords.rocher(c, g, o + Vector3(cos(a) * 1.12, 0.32 + sin(a) * 1.12, 1.45), 0.36 + 0.05 * (k % 3), 940 + k, roc[k % 2])
+static func _caverne(c, g: Node3D, o: Vector3) -> void:  # de gros blocs ronds empilés autour d'une ouverture sombre (ép. 14)
+	var opt := {force_pinceau = 0.3, taille_pinceau = 0.8, force_taches = 0.22, teinte_ombre = Color(0.68, 0.66, 0.72), ligne = 0.02}
+	var roc := [Materiaux.decor(Color(0.66, 0.62, 0.53), opt), Materiaux.decor(Color(0.56, 0.53, 0.47), opt), Materiaux.decor(Color(0.61, 0.55, 0.46), opt)]
+	var mousse := Materiaux.decor(Color(0.42, 0.54, 0.24), {ligne = 0.0, force_pinceau = 0.3, taille_pinceau = 0.3, force_taches = 0.3})
+	var noir := Village._unie(Color(0.07, 0.06, 0.08))
+	c._mesh(g, c._sphere(1.0, 24, 12), noir, o + Vector3(0, 0.05, 0.7), Vector3.ZERO, Vector3(1.1, 1.5, 0.55))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 931
 	var i := 0
-	for r in [[-1.75, 0.0, 0.75, 1.0], [1.75, 0.0, 0.7, 1.05], [-1.7, 0.75, 0.35, 0.95], [1.65, 0.8, 0.3, 1.0], [-0.85, 1.55, 0.45, 0.85], [0.75, 1.6, 0.4, 0.9], [0.0, 1.75, 0.1, 1.05],
-			[-3.0, 0.0, 0.3, 1.25], [3.0, 0.0, 0.2, 1.35], [-2.5, 0.6, -0.9, 1.7], [2.5, 0.6, -1.0, 1.75], [0.0, 1.2, -1.5, 2.3], [-3.9, -0.05, 0.9, 0.7], [4.1, -0.05, 0.8, 0.8], [-1.3, 0.0, 1.7, 0.42], [1.6, 0.0, 1.8, 0.36], [-2.6, 0.0, 1.6, 0.55], [2.9, 0.0, 1.5, 0.5]]:
+	# [x, y, z, rayon] : les montants, le linteau, puis la masse derrière.
+	for r: Array in [[-1.6, 0.35, 0.95, 0.8], [1.65, 0.3, 0.95, 0.75], [-1.3, 1.3, 0.85, 0.62], [1.35, 1.2, 0.85, 0.66], [-0.55, 1.9, 0.8, 0.68], [0.7, 1.85, 0.75, 0.74],
+			[-2.8, 0.4, 0.3, 1.05], [2.9, 0.4, 0.2, 1.15], [-2.0, 1.4, -0.4, 1.2], [2.1, 1.35, -0.5, 1.25], [0.0, 1.7, -0.8, 1.6], [0.1, 0.5, -1.6, 2.0],
+			[-3.7, 0.2, 0.9, 0.55], [3.9, 0.15, 0.85, 0.65], [-2.2, 0.15, 1.7, 0.4], [2.5, 0.12, 1.8, 0.34]]:
 		var p: Vector3 = o + Vector3(r[0], r[1], r[2])
-		Abords.rocher(c, g, p, r[3], 900 + i, roc[i % 2])
-		if r[1] > 0.5:
-			c._mesh(g, c._sphere(1.0, 10, 5), mousse, p + Vector3(0.1 * r[3], r[3] * 0.80, -0.1), Vector3(6, i * 40.0, 5), Vector3(r[3] * 0.72, r[3] * 0.17, r[3] * 0.62))
+		var t: Vector3 = Vector3(rng.randf_range(0.95, 1.2), rng.randf_range(0.72, 0.9), rng.randf_range(0.85, 1.05)) * float(r[3])
+		var tour := Vector3(rng.randf_range(-14, 14), rng.randf() * 360.0, rng.randf_range(-14, 14))
+		c._mesh(g, c._sphere(1.0, 11, 7), roc[i % 3], p, tour, t)
+		if r[3] > 0.5:
+			c._collision(g, Vector3(t.x * 1.6, t.y * 1.7, t.z * 1.6), p)
+		if r[1] > 1.2:
+			c._mesh(g, c._sphere(1.0, 10, 5), mousse, p + Vector3(0, t.y * 0.82, -0.05), Vector3(4, i * 40.0, 3), Vector3(t.x * 0.6, t.y * 0.24, t.z * 0.6))
 		i += 1
 	Abords.grimpant(c, g, [o + Vector3(-2.2, 1.9, 0.9), o + Vector3(-0.9, 2.45, 1.05), o + Vector3(0.9, 2.5, 1.0), o + Vector3(2.2, 2.0, 0.9)], Vector3(0, 0.5, 1).normalized(), 0.2, 905, null, 16.0)
+
+
