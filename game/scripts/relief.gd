@@ -14,6 +14,7 @@ const COLLINES := [
 	{id = "eglise", centre = Vector2(-96.0, -11.0), rayon = Vector2(34.0, 19.5), haut = 4.0, pente = 0.5},
 	{id = "ecole", centre = Vector2(-4.0, 70.0), rayon = Vector2(32.0, 24.0), haut = 5.0, pente = 0.55},
 	{id = "thatcher", centre = Vector2(-67.0, 63.0), rayon = Vector2(28.0, 31.0), haut = 4.5, pente = 0.52},
+	{id = "belvedere", centre = Vector2(-47.0, -13.0), rayon = Vector2(16.0, 14.0), haut = 3.5, pente = 0.55},
 ]
 
 

@@ -29,6 +29,7 @@ Planches de preuves : `python game/outils/planche_audit.py <lieu>` (animé à ga
 | 28/12/2026 | Maisons du village | 4 | toits trop clairs (**corrigés**) ; pas de modèle en L ; ni hautes palissades, ni cours de terre, ni ruelle |
 | 28/12/2026 | Nature | 4 | bois trop clairsemé ; pas de colline fleurie, de grand pré, de mare ni de ruisseau ; mousse pendante (**retirée**) |
 | 28/12/2026 | Île Jackson | 4 | silhouette à fermer ; plage blonde à remplacer ; sommet absent ; camp en sous-bois ; grotte trop petite ; trop proche ; inaccessible |
+| 29/12/2026 | Île Jackson (refaite, radeau) | 6 | silhouette ajourée ; tente en planches ; rive sans pente d'herbe ouverte ; sommet (replat, arbre mince) ; grotte trop exposée ; troncs et linge ; cordes, source, fleurs et plage absents |
 
 Rapports complets, avec preuves et mesures : `docs/audits/`.
 

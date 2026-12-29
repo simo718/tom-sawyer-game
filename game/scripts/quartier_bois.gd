@@ -85,7 +85,7 @@ static func _arbres(c, g: StaticBody3D) -> void:
 	rng.seed = 1873
 	var pris: Array[Vector2] = []
 	var essais := 0
-	while pris.size() < 34 and essais < 800:
+	while pris.size() < 52 and essais < 2000:
 		essais += 1
 		var ang := rng.randf() * TAU
 		var r := sqrt(rng.randf())
@@ -94,12 +94,14 @@ static func _arbres(c, g: StaticBody3D) -> void:
 			continue
 		if p.x < 31.0 or p.y < -22.0:
 			continue
+		if ((p - QuartierNature.MARE) / (QuartierNature.RAYON_MARE + Vector2(1.5, 1.5))).length() < 1.0:
+			continue
 		# Pas sur le sentier.
 		if _sur_sentier(p, 2.2):
 			continue
 		var trop_pres := false
 		for q in pris:
-			if q.distance_to(p) < 3.9:
+			if q.distance_to(p) < 3.1:
 				trop_pres = true
 		if trop_pres:
 			continue
@@ -107,7 +109,7 @@ static func _arbres(c, g: StaticBody3D) -> void:
 	for i in pris.size():
 		var p: Vector2 = pris[i]
 		var pos := Vector3(p.x, 0, p.y)
-		var t := rng.randf_range(1.0, 1.6)
+		var t := rng.randf_range(0.85, 1.4)
 		if absf(p.y - 13.0) < 5.0 or (absf(p.x - 40.0) < 4.0 and p.y > 10.0):
 			continue  # la rue et le chemin du manoir
 		if ENTREPOT_LIBRE.has_point(p):
@@ -123,7 +125,7 @@ static func _arbres(c, g: StaticBody3D) -> void:
 		var ang := rng.randf() * TAU
 		var r := sqrt(rng.randf())
 		var p := CENTRE + Vector2(cos(ang) * RAYON.x, sin(ang) * RAYON.y) * r
-		if p.distance_to(CLAIRIERE) < R_CLAIRIERE - 1.0 or p.x < 31.0 or p.y < -20.5 or ENTREPOT_LIBRE.has_point(p) or _sur_sentier(p, 1.6) or absf(p.y - 13.0) < 4.5 or (absf(p.x - 40.0) < 3.5 and p.y > 10.0):
+		if ((p - QuartierNature.MARE) / (QuartierNature.RAYON_MARE + Vector2(0.8, 0.8))).length() < 1.0 or p.distance_to(CLAIRIERE) < R_CLAIRIERE - 1.0 or p.x < 31.0 or p.y < -20.5 or ENTREPOT_LIBRE.has_point(p) or _sur_sentier(p, 1.6) or absf(p.y - 13.0) < 4.5 or (absf(p.x - 40.0) < 3.5 and p.y > 10.0):
 			continue
 		c._buisson(_carre(c, Vector3(p.x, 0, p.y)), Vector3(p.x, 0, p.y), rng.randf_range(0.7, 1.3))
 

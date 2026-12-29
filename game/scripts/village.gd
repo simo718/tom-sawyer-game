@@ -69,6 +69,7 @@ static func construire(c) -> void:
 	QuartierEglise.construire(c)
 	QuartierEcole.construire(c)
 	QuartierBois.construire(c)
+	QuartierNature.construire(c)
 	QuartierFleuve.construire(c)
 	Abords.au_soleil(c, true)
 	QuartierThatcher.construire(c)
