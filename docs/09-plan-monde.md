@@ -41,7 +41,7 @@ Polly, les personnages aimés. Images d'appui Gemini faites à partir de capture
 | 3 | Église et grand cimetière | fait (auditeur 7,5) |
 | 4 | École, ruisseau et pont couvert rouge | fait (auditeur 6,5 et 6, école corrigée ensuite) |
 | 5 | Maisons (pignon en L, palissades, cours de terre) | fait (auditeur 6) |
-| 6 | Nature : colline fleurie, grand pré à la ferme rouge, mare, bois plus dense (`quartier_nature.gd`) | fait, à auditer |
+| 6 | Nature : colline fleurie, grand pré à la ferme rouge, mare, bois plus dense (`quartier_nature.gd`) | fait (auditeur 6) |
 | 7 | Île Jackson, accès en radeau (`radeau.gd`) | fait (auditeur 6 avant les dernières corrections) |
 
 Restent d'après l'auditeur : pelouse à remplacer par de la terre près de la grange, façade de l'épicerie, gens au puits, véranda

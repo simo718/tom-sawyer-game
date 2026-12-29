@@ -30,6 +30,7 @@ Planches de preuves : `python game/outils/planche_audit.py <lieu>` (animé à ga
 | 28/12/2026 | Nature | 4 | bois trop clairsemé ; pas de colline fleurie, de grand pré, de mare ni de ruisseau ; mousse pendante (**retirée**) |
 | 28/12/2026 | Île Jackson | 4 | silhouette à fermer ; plage blonde à remplacer ; sommet absent ; camp en sous-bois ; grotte trop petite ; trop proche ; inaccessible |
 | 29/12/2026 | Île Jackson (refaite, radeau) | 6 | silhouette ajourée ; tente en planches ; rive sans pente d'herbe ouverte ; sommet (replat, arbre mince) ; grotte trop exposée ; troncs et linge ; cordes, source, fleurs et plage absents |
+| 29/12/2026 | Nature (colline, pré, ferme, mare, bois) | 6 | dôme sombre et pré fermé ; ferme trop proche de la grange du village (basse, toit presque noir, muret et perches, ép. 10 18:24) ; fleurs en nappes roses (ép. 41 14:39) ; mare sans hautes herbes ; route trop large et sous-bois trop ras |
 
 Rapports complets, avec preuves et mesures : `docs/audits/`.
 
