@@ -47,3 +47,14 @@ Polly, les personnages aimés. Images d'appui Gemini faites à partir de capture
 Restent d'après l'auditeur : pelouse à remplacer par de la terre près de la grange, façade de l'épicerie, gens au puits, véranda
 haute du saloon, chemin clôturé de l'église, enfants à l'école, ruisseau encaissé et pont plus long, maisons plus variées,
 collines et maisons blanches derrière le port ; sur l'île, source en cascade, plage claire et crête rocheuse.
+
+## Choses à faire sur la carte (29/12/2026, `game/scripts/aventures.gd`)
+
+| Aventure | Où commencer | Source |
+|---|---|---|
+| Trésor des pirates (4 indices) | Muff Potter, devant le saloon | ép. 10-11 |
+| Pirates de l'île Jackson | Joe Harper, devant la boucherie | ép. 13-16 |
+| Course jusqu'au pont couvert | John Rogers, dans la rue | ép. 35 |
+| 12 trouvailles cachées | partout, île comprise | |
+
+Idées pas encore faites : cimetière de nuit et Joe l'Indien (demande un cycle de nuit), maison hantée, grotte McDougal, Alfred Temple.

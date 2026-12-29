@@ -601,6 +601,12 @@ le chef de projet, explique simplement chaque étape et écrit le code.
   l'île (z = -92) est accessible par le radeau au bout du ponton (`scripts/radeau.gd`, E ; `--essai=ile`). État, notes et restes : `docs/09-plan-monde.md`,
   `docs/10-audit-anime.md`. Références Gemini faites depuis l'animé seulement : `references/gemini-anime/` (jamais publiées).
 
+- **Une carte où l'on ne s'ennuie pas** (29/12/2026, `scripts/aventures.gd`, demande de l'auteur) : trésor des pirates (Muff Potter, devinettes, E pour creuser),
+  pirates de l'île (Joe Harper), course au pont (John Rogers), 12 trouvailles cachées ; suivi à l'écran et page « Aventures » du carnet ; clé `aventures` de la sauvegarde.
+  Essai `--essai=aventures` (long : le lancer seul, plus de 170 s) ; il vérifie aussi que chaque trouvaille s'atteint à pied. Nature reprise : ferme (`ferme.glb`), grand pré
+  ouvert, arbre seul, mare cachée, berges et piles du pont. Ne pas lancer deux errances de la même graine en même temps (elles écrivent le même journal).
+  Restent (auditeur, nature 7 puis retouches pas renotées) : maisons trop près du ruisseau (l'animé n'y montre que le bois), route large près de la mare.
+
 ## PC Windows (depuis le 01/12/2026)
 - Xeon E3-1245 v5, 8 Go, GPU intégré **Intel HD P530** (pas une vraie carte graphique).
 - Godot 4.7.2 (winget) : `%LOCALAPPDATA%\Microsoft\WinGet\Packages\GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe\Godot_v4.7.2-stable_win64_console.exe`

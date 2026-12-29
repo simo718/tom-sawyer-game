@@ -145,7 +145,7 @@ static func _ruisseau(c) -> void:
 static func _berges(c, g: StaticBody3D, rives: Array) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 356
-	var ecume := Materiaux.decor(Color(0.88, 0.95, 0.97), {ligne = 0.0, seuil = -0.9})
+	var ecume := Materiaux.decor(Color(0.66, 0.82, 0.90), {ligne = 0.0, seuil = -0.9})
 	# Profil d'une berge, du bord de l'eau vers le pré : (écart au milieu du ruisseau, hauteur).
 	var profil := [Vector2(1.35, 0.0), Vector2(1.75, 0.62), Vector2(2.15, 0.78), Vector2(2.85, 0.0)]
 	var st := SurfaceTool.new()
@@ -190,9 +190,8 @@ static func _berges(c, g: StaticBody3D, rives: Array) -> void:
 		for j in 4:
 			var ou := Vector3(m + rng.randf_range(-0.25, 0.25), -0.1, z - 1.0 + j * 0.66 + rng.randf_range(-0.12, 0.12))
 			Abords.rocher(c, g, ou, rng.randf_range(0.24, 0.38), 4600 + int(-m) * 5 + j, rives[j % 2])
-			for e in 4:  # l'eau coule vers l'ouest : les éclats sont de ce côté des pierres
-				var long := rng.randf_range(0.1, 0.34)
-				c._tige(g, ou + Vector3(-0.22, 0.15, rng.randf_range(-0.2, 0.2)), ou + Vector3(-0.3 - long, 0.14, rng.randf_range(-0.35, 0.35)), 0.035, 0.008, ecume)
+			for e in 4:  # l'eau coule vers l'ouest : les remous sont de ce côté des pierres
+				c._mesh(g, c._sphere(rng.randf_range(0.07, 0.15), 8, 4), ecume, ou + Vector3(-rng.randf_range(0.28, 0.55), 0.14, rng.randf_range(-0.28, 0.28)), Vector3.ZERO, Vector3(1.8, 0.35, 0.9))
 	# Les piles de pierres empilées sous les deux bouts du pont.
 	for s: float in [-1.0, 1.0]:
 		for dx: float in [-1.9, 1.9]:
