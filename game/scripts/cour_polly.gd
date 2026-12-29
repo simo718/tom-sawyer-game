@@ -1396,6 +1396,7 @@ func _lointain() -> void:
 		if Relief.proche(Vector2(centre_colline.x, centre_colline.z), 61.0) or Vector2(centre_colline.x, centre_colline.z).distance_to(Vector2(42, 58)) < 66.0 or Vector2(centre_colline.x, centre_colline.z).distance_to(QuartierBois.CENTRE) < 60.0:
 			continue  # la vraie colline de l'église est plus près (QuartierEglise)
 		if Vector2(centre_colline.x, centre_colline.z).distance_to(Vector2(73, 45)) < 85.0:
+			rng.randf_range(0.2, 0.32)  # le même tirage : la suite du décor ne bouge pas
 			continue  # le grand pré reste ouvert (quartier_nature.gd)
 		_mesh(g, _sphere(rayon, 24, 8), colline_a if i % 2 == 0 else colline_b,
 			Vector3(cos(ang) * r, -3.0, sin(ang) * r), Vector3.ZERO, Vector3(1, rng.randf_range(0.2, 0.32), 1))

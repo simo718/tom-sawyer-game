@@ -194,10 +194,10 @@ static func _berges(c, g: StaticBody3D, rives: Array) -> void:
 				c._mesh(g, c._sphere(rng.randf_range(0.07, 0.15), 8, 4), ecume, ou + Vector3(-rng.randf_range(0.28, 0.55), 0.14, rng.randf_range(-0.28, 0.28)), Vector3.ZERO, Vector3(1.8, 0.35, 0.9))
 	# Les piles de pierres empilées sous les deux bouts du pont.
 	for s: float in [-1.0, 1.0]:
-		for dx: float in [-1.9, 1.9]:
-			for etage in 5:
+		for dx: float in [-2.55, 2.55]:
+			for etage in 3:
 				for k2 in 2:
-					Abords.rocher(c, g, Vector3(X_PONT + dx + rng.randf_range(-0.1, 0.1) + (k2 - 0.5) * 0.35, etage * 0.24 - 0.08, Z_RUISSEAU + s * 1.55), 0.24, 4700 + etage * 4 + k2 + int(dx + s * 8), rives[(etage + k2) % 2])
+					Abords.rocher(c, g, Vector3(X_PONT + dx + rng.randf_range(-0.1, 0.1) + (k2 - 0.5) * 0.25, etage * 0.24 - 0.08, Z_RUISSEAU + s * 1.55), 0.24, 4700 + etage * 4 + k2 + int(dx + s * 8), rives[(etage + k2) % 2])
 
 
 static func _libre_de_maisons(q: Vector2) -> bool:

@@ -326,6 +326,32 @@ func _essai_relire() -> void:
 	Sauvegarde.effacer()
 
 
+## Partie enregistrée sur l'île en pleine aventure, relue par un autre lancement (--partie=essaiile).
+func _essai_sauver_ile() -> void:
+	var av: Aventures = jeu._aventures
+	av.pirates = 3
+	av.tresor = Aventures.TRESOR_FINI
+	av.suivie = "pirates"
+	av.trouvees.assign([10, 0])
+	jeu._tom.global_position = Aventures.sol(Aventures.lieu_feu() + Vector2(0, 1.5)) + Vector3(0, 0.1, 0)
+	await _attendre(0.8)
+	jeu._sauver_partie()
+	_verifier(not Sauvegarde.lire().is_empty(), "la partie est écrite")
+
+
+func _essai_relire_ile() -> void:
+	await _attendre(1.5)
+	var av: Aventures = jeu._aventures
+	var tom: CharacterBody3D = jeu._tom
+	_verifier(Vector2(tom.global_position.x, tom.global_position.z).distance_to(Aventures.lieu_feu()) < 2.5 and tom.is_on_floor(), "Tom est toujours sur l'île : %s" % tom.global_position)
+	_verifier(av.pirates == 3 and av.tresor == Aventures.TRESOR_FINI and av.trouvees.size() == 2, "mêmes étapes et trouvailles")
+	_verifier(av._flammes.visible and av._coffre.visible, "le feu brûle et le coffre est là")
+	_verifier(jeu._huck.global_position.distance_to(tom.global_position) < 5.0 and jeu.get_node("Chien").global_position.distance_to(tom.global_position) < 5.0, "Huck et le chien sont avec lui : %s %s" % [jeu._huck.global_position, jeu.get_node("Chien").global_position])
+	await _photo("ile-coffre")
+	jeu._partie_prete = false
+	Sauvegarde.effacer()
+
+
 ## Partie enregistrée dans la cabane, puis relue par un autre lancement (--partie=essaicab).
 func _essai_sauver_cabane() -> void:
 	jeu._tom.global_position = jeu._cabane.monde(Vector3(-0.3, QuartierBois.CABANE_H + 0.05, 0.6))

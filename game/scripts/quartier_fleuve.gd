@@ -743,11 +743,9 @@ static func _camp(c, g: Node3D, au: Callable) -> void:
 	for k in 8:
 		var a := TAU * k / 8.0
 		Abords.rocher(c, feu, Vector3(cos(a) * 0.55, 0, sin(a) * 0.55), 0.13, 40 + k, Village.mats_accessoires().pierre)
-	var braise := Materiaux.decor(Color(0.98, 0.52, 0.16), {ligne = 0.0, seuil = -0.9})
 	for k in 6:
 		var a := TAU * k / 6.0
 		c._cylindre(feu, 0.045, 0.045, 0.6, Vector3(cos(a) * 0.17, 0.08, sin(a) * 0.17), noir, Vector3(0, rad_to_deg(-a), 72))
-		c._cylindre(feu, 0.0, 0.1, 0.38, Vector3(cos(a) * 0.12, 0.24, sin(a) * 0.12), braise, Vector3(8.0 * sin(a), 0, -8.0 * cos(a)))
 	for s: float in [-1.0, 1.0]:  # les deux fourches
 		c._tige(feu, Vector3(s * 0.75, 0, 0), Vector3(s * 0.75, 0.8, 0), 0.05, 0.04, bois)
 		for dz: float in [-0.12, 0.12]:

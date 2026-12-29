@@ -63,12 +63,68 @@ var suivie := ""           # "tresor" ou "pirates"
 var course_reste := 0.0    # > 0 : la course est lancée
 var _course_temps := 0.0
 var _objets: Dictionary = {}
+var _flammes: Node3D   # le feu du camp, une fois allumé
+var _coffre: Node3D    # l'or des pirates, une fois trouvé
 var _seconde := -1
 var _t := 0.0
 
 
 func _ready() -> void:
 	_poser_trouvailles()
+	_flammes = Node3D.new()
+	_flammes.position = sol(lieu_feu())
+	add_child(_flammes)
+	var braise := Materiaux.decor(Color(0.98, 0.52, 0.16), {ligne = 0.0, seuil = -0.9})
+	for k in 6:
+		var a := TAU * k / 6.0
+		_piece(_flammes, _cone(0.1, 0.38), braise, Vector3(cos(a) * 0.12, 0.24, sin(a) * 0.12), Vector3(8.0 * sin(a), 0, -8.0 * cos(a)))
+	_coffre = Node3D.new()
+	_coffre.position = sol(_lieu_tresor(4) + Vector2(0.0, -0.9))
+	add_child(_coffre)
+	var bois := Materiaux.decor(Color(0.45, 0.27, 0.15), {ligne = 0.014})
+	var or_ := Materiaux.decor(Color(1.0, 0.80, 0.22), {ligne = 0.008, seuil = -0.9})
+	_piece(_coffre, _boite(Vector3(0.9, 0.4, 0.55)), bois, Vector3(0, 0.2, 0))
+	_piece(_coffre, _boite(Vector3(0.9, 0.12, 0.55)), bois, Vector3(0, 0.66, -0.36), Vector3(-70, 0, 0))
+	for x: float in [-0.38, 0.38]:
+		_piece(_coffre, _boite(Vector3(0.07, 0.43, 0.58)), or_, Vector3(x, 0.2, 0))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 49
+	for k in 40:
+		var p := Vector3(rng.randfn(0.0, 0.17), 0.42 + rng.randf() * 0.07, rng.randfn(0.0, 0.1))
+		if k >= 30:  # quelques pièces tombées par terre
+			p = Vector3(rng.randf_range(-0.75, 0.75), 0.02, rng.randf_range(0.3, 0.6))
+		_piece(_coffre, _cone(0.075, 0.025, 0.075), or_, p, Vector3(rng.randf_range(-25, 25), 0, rng.randf_range(-25, 25)))
+	_montrer()
+
+
+func _montrer() -> void:
+	_flammes.visible = pirates >= 3
+	_coffre.visible = tresor >= TRESOR_FINI
+
+
+static func _boite(taille: Vector3) -> BoxMesh:
+	var m := BoxMesh.new()
+	m.size = taille
+	return m
+
+
+static func _cone(bas: float, haut: float, sommet := 0.0) -> CylinderMesh:
+	var m := CylinderMesh.new()
+	m.bottom_radius = bas
+	m.top_radius = sommet
+	m.height = haut
+	m.radial_segments = 10
+	m.rings = 1
+	return m
+
+
+static func _piece(parent: Node3D, mesh: Mesh, mat: Material, pos: Vector3, rot := Vector3.ZERO) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = mat
+	mi.position = pos
+	mi.rotation_degrees = rot
+	parent.add_child(mi)
 
 
 static func sol(p: Vector2) -> Vector3:
@@ -185,6 +241,7 @@ func agir(quoi: String) -> void:
 	son.call("impact", null, -4.0)
 	message.emit(TRESOR[tresor][2], 6.0)
 	tresor += 1
+	_montrer()
 	if tresor == TRESOR_FINI and suivie == "tresor":
 		suivie = "pirates" if pirates > 0 and pirates < PIRATES_FINI else ""
 	change.emit()
@@ -255,6 +312,7 @@ func dialogue_fini(nom: String) -> void:
 
 func _pirates_suite(etape: int, texte_message: String) -> void:
 	pirates = etape
+	_montrer()
 	if etape == PIRATES_FINI and suivie == "pirates":
 		suivie = "tresor" if tresor > 0 and tresor < TRESOR_FINI else ""
 	message.emit(texte_message, 4.0)
@@ -343,4 +401,5 @@ func reprendre(d) -> void:
 	course_record = float(d.get("record", 0.0))
 	suivie = str(d.get("suivie", ""))
 	_poser_trouvailles()
+	_montrer()
 	change.emit()

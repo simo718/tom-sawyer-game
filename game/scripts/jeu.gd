@@ -773,6 +773,10 @@ func _charger_partie() -> void:
 			_degager_tom()
 		_camera.lacet = float(d.get("lacet", 0.0))
 		_camera.tangage = float(d.get("tangage", _camera.tangage))
+		# Partie enregistrée sur l'île : Huck et le chien y sont aussi.
+		if Vector2(_tom.global_position.x, _tom.global_position.z).distance_to(QuartierFleuve.ILE) < 33.0:
+			_huck.global_position = _tom.global_position + Vector3(0.9, 0.3, 0.5)
+			$Chien.global_position = _tom.global_position + Vector3(-0.9, 0.3, 0.5)
 		_camera.placer_immediatement()
 		if d.has("dedans"):
 			_portes.reprendre(d.dedans, str(d.get("porte", "entree")), float(d.get("tangage_dedans", NAN)))

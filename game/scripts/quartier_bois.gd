@@ -354,6 +354,11 @@ static func _sous_bois(c) -> void:
 	# Rideau d'arbres à l'est : le bois ne laisse plus voir l'horizon.
 	Abords.lisiere(c, [Vector2(97, -20), Vector2(96, 9), Vector2(98, 46)], 8.0, 913, 4.0, Rect2(85, 18, 60, 60))
 	Abords.lisiere(c, [Vector2(92, -20), Vector2(126, -21)], 5.0, 914, 5.0)  # sinon le bord du monde se voyait depuis le quai
+	# Entre le dernier noisetier et la lisière, Tom pouvait se coincer (vu par le parcours automatique) : on ferme ce recoin.
+	c._collision(c.get_node("BordDuMonde914"), Vector3(4.6, 30.0, 2.0), Vector3(90.3, 5.0, -21.8))
+	# Deux autres culs-de-sac entre troncs et rochers (on n'en sortait que par où l'on était entré).
+	for q: Vector2 in [Vector2(68.4, -9.6), Vector2(69.8, -14.0)]:
+		c._collision(c.get_node("BordDuMonde914"), Vector3(1.7, 3.0, 1.7), Vector3(q.x, 1.5, q.y))
 	# Le bord de la plage, tout droit, se voyait en enfilade depuis le quai : touffes et buissons.
 	Abords.herbe_au_pied(c, "PrairieBois4", [Vector2(63, -23.5), Vector2(98, -23.5)], 0.7, 915, func(p: Vector2) -> bool: return p.distance_to(ARBRE_CABANE) > 1.5, 7.0)
 	var g: StaticBody3D = c._groupe("BuissonsPlage", Vector3.ZERO, 0.0)
