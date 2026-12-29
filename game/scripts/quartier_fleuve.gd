@@ -28,6 +28,8 @@ const ENTREPOTS := [46.2, 54.8, 63.4]
 const ESTACADE_X := 50.0
 const ESTACADE_LARGEUR := 8.0
 const ESTACADE_LONGUEUR := 14.0
+## La passerelle blanche, à côté de l'estacade : du bateau au quai (ép. 1, 21 16:44).
+const PASSERELLE_X := 58.6
 ## Le grand vapeur à quai, devant l'estacade (ép. 5 11:37).
 const VAPEUR := Vector3(52.0, 0.05, -49.0)
 ## L'île Jackson : centre et demi-axes (x, z).
@@ -75,6 +77,7 @@ static func _quai(c) -> void:
 	_ponton(c, g)
 	_estacade(c, g)
 	_marchandises(c, g)
+	_bagages(c, g)
 	_roseaux(c)
 	_lanterne(c, g, Vector2(PONTON_X + PONTON_LARGEUR * 0.5 + 1.0, Z_CRETE + 0.9))
 	_lanterne(c, g, Vector2(QUAI_X0 + 7.0, Z_CRETE + 0.9))
@@ -112,12 +115,19 @@ static func _nappe(c, g: Node3D, zs: Array, mat: Material, y := 0.0) -> void:
 static func _terre_plein(c, g: StaticBody3D) -> void:
 	# Le talus et le pavage, d'un seul tenant (mêmes pierres), puis la pente herbue vers le village.
 	_nappe(c, g, [Z_PIED, -30.0, -29.4, -28.7, Z_CRETE], c.m.pierres)
-	_nappe(c, g, [Z_CRETE, -27.0, -26.0, Z_TERRE.x, Z_PAVE], c.m.pierres)
+	_nappe(c, g, [Z_CRETE, -27.0, -26.0, Z_TERRE.x, Z_PAVE], c.m.terre, 0.012)
 	# Derrière le pavage, la cour de terre battue : ni herbe ni arbres (ép. 24 01:49).
 	_nappe(c, g, [Z_PAVE, -24.25, -24.0, -23.4, -22.8, -22.2, Z_TERRE.y - 0.05], c.m.terre, 0.012)
 	c._plan(g, Vector2(27.0, 11.5), Vector3(54.5, 0.022, -15.7), c.m.terre)
 	Relief.route(c, g, [Vector2(38.6, -13.0), Vector2(39.6, -17.0), Vector2(PONTON_X, -21.5), Vector2(PONTON_X, -25.0)], 3.0, true)
 	Relief.route(c, g, [Vector2(43.0, -17.0), Vector2(40.0, -19.0)], 3.2, false, 0.06)
+	# La bordure de planches au-dessus des pierres (les roseaux et le talus restent).
+	var bord: ShaderMaterial = Materiaux.decor(Color(0.52, 0.39, 0.27), {force_pinceau = 0.18, taille_pinceau = 0.4, teinte_ombre = c.OMBRE_CHAUDE, ligne = 0.014})
+	var bx := QUAI_X0 + 4.0
+	while bx < QUAI_X1 - 4.0:
+		if absf(bx + 1.0 - PONTON_X) > 2.6 and absf(bx + 1.0 - ESTACADE_X) > ESTACADE_LARGEUR * 0.5 + 1.0:
+			c._boite(g, Vector3(1.96, 0.16, 0.42), Vector3(bx + 1.0, hauteur_quai(bx + 1.0, Z_CRETE + 0.3) + 0.04, Z_CRETE + 0.3), bord)
+		bx += 2.0
 	# Le sol sous les pieds : grille de triangles sur la même hauteur.
 	var faces := PackedVector3Array()
 	var zs := [Z_CRETE - 0.4, Z_CRETE, Z_TERRE.x, -24.7, -24.0, -23.3, -22.6, Z_TERRE.y]
@@ -410,7 +420,7 @@ static func _radeau(c, g: Node3D, p: Vector3) -> void:
 
 
 static func _palette_port(c) -> Dictionary:
-	var pal: Dictionary = Village.palette_maison(c, Color(0.62, 0.27, 0.20), Color(0.25, 0.29, 0.27), Color(0.45, 0.30, 0.22))
+	var pal: Dictionary = Village.palette_maison(c, Color(0.62, 0.27, 0.20), Color(0.25, 0.29, 0.27), Color(0.83, 0.64, 0.33))
 	var opt := {force_pinceau = 0.16, taille_pinceau = 0.5, force_taches = 0.12, teinte_ombre = c.OMBRE_CHAUDE}
 	pal.battant = Materiaux.decor(Color(0.52, 0.22, 0.17), opt)
 	pal.salle = Materiaux.decor(Color(0.16, 0.10, 0.09), {ligne = 0.0})
@@ -429,6 +439,36 @@ static func _entrepots(c) -> void:
 		Village._poser_modele(c, g, "res://modeles/rue/entrepot_rouge_%s.glb" % ("b" if k == 1 else "a"), pal)
 		c._collision(g, Vector3(7.4, 6.0, 9.5), Vector3(0, 3.0, 0))
 		k += 1
+
+
+## Malles et valises aux pieds des voyageurs, tas de sacs, charrette dans la cour (ép. 3 04:52, 26 15:10).
+static func _bagages(c, g: StaticBody3D) -> void:
+	var cuirs := []
+	for t in [Color(0.50, 0.28, 0.18), Color(0.30, 0.36, 0.28), Color(0.62, 0.46, 0.24), Color(0.36, 0.22, 0.20)]:
+		cuirs.append(Materiaux.decor(t, {force_pinceau = 0.2, taille_pinceau = 0.3, teinte_ombre = c.OMBRE_CHAUDE, ligne = 0.012}))
+	var sangle := Village._unie(Color(0.20, 0.15, 0.12))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 26
+	for q: Vector2 in [Vector2(47.6, -29.6), Vector2(48.2, -29.3), Vector2(52.4, -30.2), Vector2(53.0, -30.6), Vector2(48.0, -34.2), Vector2(56.2, -27.6), Vector2(55.0, -27.4), Vector2(45.6, -27.6), Vector2(57.4, -23.0), Vector2(46.8, -40.4)]:
+		var t := Vector3(rng.randf_range(0.5, 0.85), rng.randf_range(0.24, 0.45), rng.randf_range(0.28, 0.45))
+		var n := Node3D.new()
+		n.position = Vector3(q.x, Relief.hauteur(q.x, q.y) + t.y * 0.5 + 0.02, q.y)
+		n.rotation_degrees.y = rng.randf_range(-40, 40)
+		g.add_child(n)
+		c._boite(n, t, Vector3.ZERO, cuirs[rng.randi() % 4])
+		for sx: float in [-0.27, 0.27]:
+			c._boite(n, Vector3(0.05, t.y + 0.02, t.z + 0.02), Vector3(sx * t.x, 0, 0), sangle, Vector3.ZERO, 0.0)
+		c._boite(n, Vector3(0.18, 0.04, 0.05), Vector3(0, t.y * 0.5 + 0.03, 0), sangle, Vector3.ZERO, 0.0)
+	var sac := Materiaux.decor(Color(0.76, 0.66, 0.47), {force_pinceau = 0.16, taille_pinceau = 0.4, teinte_ombre = c.OMBRE_CHAUDE, ligne = 0.016})
+	var balle := _maille_balle()
+	for tas: Vector2 in [Vector2(43.6, -22.4), Vector2(59.0, -22.8)]:
+		for k in 6:
+			var q := tas + Vector2((k % 3 - 1) * 0.72 + (0.36 if k > 2 else 0.0), rng.randf_range(-0.1, 0.1))
+			var y := Relief.hauteur(q.x, q.y) + 0.2 + (0.36 if k > 2 else 0.0)
+			if k < 5:
+				c._mesh(g, balle, sac, Vector3(q.x, y, q.y), Vector3(0, rng.randf_range(-20, 20), 0), Vector3(0.52, 0.4, 0.62))
+		c._collision(g, Vector3(2.2, 0.8, 0.7), Vector3(tas.x, Relief.hauteur(tas.x, tas.y) + 0.4, tas.y))
+	Village.accessoire(c, g, "charrette", Vector3(35.0, Relief.hauteur(35.0, -22.6), -22.6), 70.0, Vector3(1.4, 1.2, 2.4))
 
 
 static func _estacade(c, g: StaticBody3D) -> void:
@@ -469,12 +509,17 @@ static func _vapeur(c) -> void:
 		g.add_child(n)
 		Village._texte(n, "THE MISSISSIPPI", Vector3.ZERO, 5.0, Color(0.16, 0.14, 0.18))
 	# La passerelle, du pont principal au bout de l'estacade.
-	var z_bord := Z_CRETE - ESTACADE_LONGUEUR
+	var z_bord := Z_CRETE - 0.6
 	var p := Node3D.new()
-	p.position = Vector3(ESTACADE_X + 1.0, 1.55, VAPEUR.z + 3.9)
+	p.position = Vector3(PASSERELLE_X, 1.6, VAPEUR.z + 3.9)
 	p.scale.z = (z_bord + 0.6 - (VAPEUR.z + 3.9)) / 8.6
 	c.add_child(p)
 	Village._poser_modele(c, p, "res://modeles/rue/passerelle.glb", pal)
+	var mat_haut := Vector3(PASSERELLE_X - 1.6, 8.6, VAPEUR.z + 3.6)
+	c._tige(c, Vector3(mat_haut.x, 1.4, mat_haut.z), mat_haut, 0.13, 0.09, pal.blanc)
+	for z: float in [Z_CRETE - 1.0, (Z_CRETE + VAPEUR.z + 3.9) * 0.5]:
+		for dx: float in [-0.95, 0.95]:
+			c._tige(c, mat_haut, Vector3(PASSERELLE_X + dx, 1.75, z), 0.025, 0.025, pal.cable)
 
 
 ## Île Jackson : île boisée au milieu du fleuve, plage, feu de camp avec marmite.

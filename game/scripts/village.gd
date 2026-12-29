@@ -465,10 +465,16 @@ static func _puits(c) -> void:
 	var chemin := DOSSIER_MODELES + "puits.glb"
 	if ResourceLoader.exists(chemin):
 		# Modèle Blender (outils/blender/devanture.py) : margelle de briques, pergola, treuil, pavage.
-		_poser_modele(c, g, chemin, {feuille = mats_accessoires().feuille, poteau = _poteau(Color(0.66, 0.50, 0.33)), pave = c.m.fondation, bois = c.m.bois_brut,
+		_poser_modele(c, g, chemin, {feuille = mats_accessoires().feuille, poteau = _poteau(Color(0.66, 0.50, 0.33)), pave = Materiaux.decor(Color(0.60, 0.60, 0.62), {force_pinceau = 0.25, taille_pinceau = 0.4, force_taches = 0.2, ligne = 0.012}), bois = c.m.bois_brut,
 			joint = _unie(Color(0.40, 0.38, 0.37)),
 			planches = _unie(Color(0.72, 0.62, 0.42))})
 		c._collision(g, Vector3(2.2, 1.0, 2.2), Vector3(0, 0.5, 0))
+		for sx: float in [-2.9, 0.0, 2.9]:
+			for sz: float in [-1.9, 1.9]:
+				c._collision(g, Vector3(0.16, 2.9, 0.16), Vector3(sx, 1.45, sz))
+		# Le grand arbre de la place, contre la treille (ép. 33 09:31, 40 02:21).
+		var ga: StaticBody3D = c._groupe("ArbreDuPuits", Vector3.ZERO, 0.0)
+		c._arbre(ga, Vector3(PUITS.x + 4.2, 0, PUITS.y - 2.9), 1.7, 633)
 		return
 	c._cylindre(g, 0.95, 1.05, 0.85, Vector3(0, 0.42, 0), c.m.fondation)
 	c._cylindre(g, 0.7, 0.7, 0.05, Vector3(0, 0.84, 0), c.m.terre_potager)

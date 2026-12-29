@@ -699,22 +699,25 @@ def grange(W, D, H):
 # --------------------------------------------------------------------------
 
 def puits():
+    """Le puits de la place (ép. 5 01:39, 33 09:31, 40 02:21) : margelle de briques et treuil sous une longue treille couverte de vigne,
+    dalles grises irrégulières, chemin de planches, seaux. Le grand arbre est planté par village.gd."""
     m = Maillage()
     rng = random.Random(1881)
     m.cadre((0, 0, 0))
-    m.cylindre("joint", 3.6, 3.6, 0.03, (0, 0.015, 0), n=28)  # fond sombre : les joints entre les galets
+    for x0, z0, x1, z1 in ((-4.3, -2.9, 4.3, 2.9),):
+        m.boite("joint", (x1 - x0 - 0.3, 0.03, z1 - z0 - 0.3), ((x0 + x1) / 2, 0.012, (z0 + z1) / 2))
     placed = []
-    for _ in range(6000):
-        if len(placed) >= 150:
+    for _ in range(9000):
+        if len(placed) >= 190:
             break
-        r = rng.uniform(0.26, 0.46)
-        a = rng.uniform(0, math.tau)
-        d = math.sqrt(rng.uniform(0, 1)) * 3.4
-        x, z = d * math.cos(a), d * math.sin(a)
-        if math.hypot(x, z) < 1.1 + r * 0.6 or any(math.hypot(x - px, z - pz) < r + pr + 0.02 for px, pz, pr in placed):
+        r = rng.uniform(0.22, 0.46)
+        x, z = rng.uniform(-4.4, 4.4), rng.uniform(-3.0, 3.0)
+        if math.hypot(x, z) < 1.1 + r * 0.6 or any(math.hypot(x - px, z - pz) < (r + pr) * 0.92 for px, pz, pr in placed):
             continue
         placed.append((x, z, r))
-        m.cylindre("pave", r, r * 0.94, 0.07 + rng.uniform(0, 0.04), (x, 0.04, z), n=7, rot=(0, rng.uniform(0, 360), 0))
+        m.cylindre("pave", r, r * 0.94, 0.05 + rng.uniform(0, 0.03), (x, 0.03, z), n=rng.choice((5, 6, 7)), rot=(0, rng.uniform(0, 360), 0))
+    for i in range(12):   # le chemin de planches qui longe la treille
+        m.boite("planches", (0.3, 0.05, 1.1), (-2.0 + i * 0.36, 0.085, 2.45), (0, rng.uniform(-1.5, 1.5), 0))
     # Margelle : 6 rangs de briques en appareil, chapeau de pierre, eau sombre au fond.
     n = 14
     for row in range(6):
@@ -732,30 +735,40 @@ def puits():
         a = math.radians(th)
         m.boite("fondation", (2 * math.pi * 0.86 / n * 0.99, 0.1, 0.4), (0.86 * math.cos(a), 0.95, 0.86 * math.sin(a)), (0, -(th + 90), 0))
     m.cylindre("vitre", 0.7, 0.7, 0.02, (0, 0.55, 0), n=14)
-    # Pergola : 4 poteaux, deux poutres, lattes, contrefiches en Y dans les deux sens.
-    hp = 2.9
-    for sx in (-1, 1):
-        for sz in (-1, 1):
-            px, pz = sx * 1.6, sz * 1.6
-            m.boite("poteau", (0.14, hp, 0.14), (px, hp / 2, pz))
+    # La treille : deux rangs de trois poteaux fins à contrefiches, deux longues poutres, des chevrons serrés qui débordent.
+    hp = 2.85
+    for sz in (-1, 1):
+        for px in (-2.9, 0.0, 2.9):
+            pz = sz * 1.9
+            m.boite("poteau", (0.13, hp, 0.13), (px, hp / 2, pz))
             for s2 in (-1, 1):
-                m.boite("poteau", (0.1, 0.95, 0.1), (px + s2 * 0.42, hp - 0.42, pz), (0, 0, -45 * s2))
-                m.boite("poteau", (0.1, 0.95, 0.1), (px, hp - 0.42, pz + s2 * 0.42), (45 * s2, 0, 0))
-        m.boite("poteau", (3.8, 0.18, 0.14), (0, hp + 0.09, sx * 1.6))
-    nl = 11
-    for i in range(nl):
-        m.boite("planches", (0.1, 0.07, 3.8), (-1.75 + i * 3.5 / (nl - 1), hp + 0.215, 0), (0, rng.uniform(-1.0, 1.0), 0))
-    # Vigne : feuilles pliées en deux, en tapis sur les lattes et en retombées au bord.
-    for i in range(520):
-        if i % 3:
-            x, z = rng.uniform(-2.0, 2.0), rng.uniform(-2.0, 2.0)
-            y = hp + 0.27 + rng.uniform(0, 0.22)
+                m.boite("poteau", (0.08, 0.95, 0.08), (px + s2 * 0.34, hp - 0.34, pz), (0, 0, 45 * -s2))
+            m.boite("poteau", (0.08, 0.95, 0.08), (px, hp - 0.34, pz - sz * 0.34), (45 * -sz, 0, 0))
+        m.boite("poteau", (6.8, 0.15, 0.11), (0, hp + 0.07, sz * 1.9))
+    for px in (-2.9, 0.0, 2.9):
+        m.boite("poteau", (0.11, 0.13, 4.0), (px, hp + 0.16, 0))
+    for i in range(17):
+        m.boite("planches", (0.07, 0.07, 4.7), (-3.4 + i * 6.8 / 16, hp + 0.26, 0), (0, rng.uniform(-0.8, 0.8), 0))
+    for z in (-1.3, -0.45, 0.45, 1.3):
+        m.boite("planches", (7.0, 0.05, 0.06), (0, hp + 0.32, z))
+    # Vigne : feuilles en paquets sur les chevrons (on voit le ciel entre eux) et en retombées au bord.
+    paquets = [(rng.uniform(-3.4, 3.4), rng.uniform(-2.2, 2.2)) for _ in range(30)]
+    for i in range(1100):
+        if i % 4:
+            cx, cz = paquets[rng.randrange(len(paquets))]
+            x, z = cx + rng.gauss(0, 0.28), cz + rng.gauss(0, 0.28)
+            y = hp + 0.34 + rng.uniform(0, 0.2)
         else:
-            u, cote = rng.uniform(-2.0, 2.0), rng.randrange(4)
-            x, z = ((u, 2.0), (u, -2.0), (2.0, u), (-2.0, u))[cote]
-            y = hp + 0.3 - rng.random() ** 2 * 0.65
-        t = rng.uniform(0.15, 0.27)
+            cote = rng.randrange(4)
+            x, z = ((rng.uniform(-3.4, 3.4), 2.3), (rng.uniform(-3.4, 3.4), -2.3), (3.45, rng.uniform(-2.3, 2.3)), (-3.45, rng.uniform(-2.3, 2.3)))[cote]
+            y = hp + 0.34 - rng.random() ** 2 * 0.6
+        t = rng.uniform(0.13, 0.25)
         m.boite("feuille", (t, 0.012, t * 0.8), (x, y, z), (rng.uniform(-50, 50), rng.uniform(0, 360), rng.uniform(-50, 50)))
+    for x, z, h in ((1.55, 0.9, 0.34), (1.95, 0.45, 0.3), (-1.7, -0.8, 0.34)):   # les seaux
+        m.cylindre("bois", 0.17, 0.21, h, (x, 0.08 + h / 2, z), n=10)
+        m.cylindre("joint", 0.18, 0.18, 0.02, (x, 0.08 + h + 0.005, z), n=10)
+        for y in (0.14, 0.08 + h - 0.05):
+            m.cylindre("boiserie", 0.215, 0.215, 0.025, (x, y, z), n=10)
     # Treuil : deux montants, axe, tambour, manivelle, corde et seau.
     for sx in (-1, 1):
         m.boite("poteau", (0.12, 2.2, 0.12), (sx * 1.25, 1.1, 0))

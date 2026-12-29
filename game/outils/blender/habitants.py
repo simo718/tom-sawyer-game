@@ -112,6 +112,21 @@ HABITANTS = {
         cheveux=(0.30, 0.18, 0.12), coiffure="releve", haut=(0.55, 0.24, 0.30), manches="ballon", bas=(0.50, 0.21, 0.27),
         jambes="robe", jupe=(0.14, 0.34), taille=(0.90, 0.84, 0.70), chaussures=(0.20, 0.13, 0.12),
         chapeau="capeline", couleur_chapeau=(0.86, 0.72, 0.50), ruban=(0.45, 0.20, 0.26), humeur="doux", fille=True),
+    "dame_bleue": dict(
+        nom="Une dame", adulte=True, corpulence=0.98, epaules=0.9, peau=(0.96, 0.78, 0.66), iris=(0.22, 0.26, 0.34),
+        cheveux=(0.62, 0.44, 0.22), coiffure="releve", haut=(0.34, 0.52, 0.72), manches="ballon", bas=(0.30, 0.47, 0.68),
+        jambes="robe", jupe=(0.14, 0.35), tablier_robe=(0.90, 0.88, 0.80), chaussures=(0.20, 0.13, 0.12),
+        chapeau="bonnet", couleur_chapeau=(0.90, 0.88, 0.80), humeur="sourire", fille=True),
+    "dame_rose": dict(
+        nom="Une dame", adulte=True, corpulence=1.02, epaules=0.9, peau=(0.80, 0.58, 0.44), iris=(0.18, 0.12, 0.08),
+        cheveux=(0.10, 0.08, 0.07), coiffure="releve", haut=(0.86, 0.52, 0.58), manches="ballon", bas=(0.80, 0.44, 0.52),
+        jambes="robe", jupe=(0.14, 0.36), taille=(0.95, 0.90, 0.82), chaussures=(0.18, 0.11, 0.10),
+        chapeau="capeline", couleur_chapeau=(0.95, 0.88, 0.70), ruban=(0.70, 0.22, 0.28), humeur="gai", fille=True),
+    "fermier": dict(
+        nom="Un fermier", adulte=True, corpulence=1.08, peau=(0.90, 0.69, 0.53), iris=(0.24, 0.18, 0.12),
+        cheveux=(0.62, 0.38, 0.18), coiffure="mi_long", haut=(0.50, 0.62, 0.44), manches="retroussees",
+        bretelles=2, bretelles_couleur=(0.34, 0.22, 0.14), bas=(0.52, 0.40, 0.26), jambes="long", chaussures=(0.24, 0.16, 0.11),
+        chapeau="feutre", couleur_chapeau=(0.82, 0.66, 0.34), ruban=(0.50, 0.32, 0.18), humeur="sourire"),
 }
 
 
