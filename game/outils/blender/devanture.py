@@ -676,7 +676,7 @@ def ferme():
     m = Maillage()
     W, D, H = 9.0, 10.0, 2.7
     pente = math.tan(math.radians(40))
-    for (cx, cz, w, d, h) in ((0.0, 0.0, W, D, H), (8.4, -6.5, 3.6, 4.2, 1.5)):
+    for (cx, cz, w, d, h) in ((0.0, 0.0, W, D, H), (8.6, 2.5, 3.6, 4.2, 1.5)):
         montee = w / 2 * pente
         m.cadre((cx, 0, cz))
         m.boite("fondation", (w + 0.15, 0.3, d + 0.15), (0, 0.15, 0))

@@ -30,6 +30,9 @@ static func _arbre_seul(c, g: StaticBody3D, p: Vector2) -> void:
 	var pied := Abords.sol(p.x, p.y, -0.1)
 	c._cylindre(g, 0.30, 0.48, 6.4, pied + Vector3(0, 3.2, 0), c.m.tronc_bois)
 	c._collision(g, Vector3(0.8, 4.0, 0.8), pied + Vector3(0, 2.0, 0))
+	for k in 6:  # les racines évasées
+		var d := Vector2.from_angle(TAU * k / 6.0 + 0.3)
+		c._tige(g, pied + Vector3(d.x * 0.28, 0.9, d.y * 0.28), Abords.sol(p.x + d.x * 1.05, p.y + d.y * 1.05, -0.04), 0.2, 0.06, c.m.tronc_bois)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1402
 	var cartes: Array = []
@@ -52,11 +55,13 @@ static func _nappes_roses(c) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1406
 	var fleurs: Array = []
-	for nappe: Vector3 in [Vector3(-46, -9, 2.2), Vector3(-52, -14, 1.8), Vector3(-42, -16, 2.0), Vector3(-49, -20, 2.4), Vector3(-44, -6, 1.3), Vector3(-55, -8, 1.5)]:
-		for k in int(nappe.z * nappe.z * 34.0):
-			var p := Vector2(nappe.x + rng.randfn(0.0, nappe.z * 0.55), nappe.y + rng.randfn(0.0, nappe.z * 0.3))
-			fleurs.append([Abords.sol(p.x, p.y, rng.randf_range(0.08, 0.2)), Vector3.UP, rng.randf_range(0.06, 0.1), rng.randf(), rng.randf()])
-	c._cartes(g, fleurs, c.m.fleur_rose)
+	for nappe: Vector3 in [Vector3(-46, -9, 1.7), Vector3(-52, -14, 1.3), Vector3(-42, -16, 1.5), Vector3(-49, -20, 1.8), Vector3(-44, -6, 1.0), Vector3(-55, -8, 1.1), Vector3(-50, -7, 0.9)]:
+		for k in int(nappe.z * nappe.z * 40.0):
+			var p := Vector2(nappe.x + rng.randfn(0.0, nappe.z * 0.9), nappe.y + rng.randfn(0.0, nappe.z * 0.22))
+			fleurs.append([Abords.sol(p.x, p.y, rng.randf_range(0.06, 0.14)), Vector3.UP, rng.randf_range(0.035, 0.06), rng.randf(), rng.randf()])
+	c._cartes(g, fleurs, c._mat_feuillage(2, {couleur_lumiere = Color(0.80, 0.45, 0.70), couleur_trait = Color(0.34, 0.18, 0.34)}))
+	for q: Array in [[-55.0, -18.0, 0.8], [-40.0, -11.0, 0.7], [-53.0, -5.0, 0.6], [-41.0, -21.0, 0.9]]:
+		c._buisson(c._groupe("BuissonBelvedere", Vector3.ZERO, 0.0), Abords.sol(q[0], q[1]), q[2])
 
 
 static func _grand_pre(c) -> void:
@@ -70,11 +75,11 @@ static func _grand_pre(c) -> void:
 	if ResourceLoader.exists(chemin):
 		var f: StaticBody3D = c._groupe("Ferme", Abords.sol(FERME.x, FERME.y), -62.0)
 		var sombre := Materiaux.decor(Color(0.22, 0.18, 0.19), {force_pinceau = 0.15})
-		Village._poser_modele(c, f, chemin, {mur = Village._planches(Color(0.55, 0.19, 0.15), 0.32), toit = sombre,
+		Village._poser_modele(c, f, chemin, {mur = Materiaux.decor(Color(0.55, 0.19, 0.15), {force_pinceau = 0.12, force_taches = 0.1}), toit = sombre,
 			toit_clair = Materiaux.decor(Color(0.30, 0.24, 0.24), {force_pinceau = 0.15}), cadre = Village._unie(Color(0.62, 0.55, 0.46)),
-			salle = Village._unie(Color(0.08, 0.06, 0.06)), poteau = c.m.tronc, porte = Village._planches(Color(0.34, 0.14, 0.11), 0.28)})
+			salle = Village._unie(Color(0.08, 0.06, 0.06)), poteau = c.m.tronc, porte = Materiaux.decor(Color(0.34, 0.14, 0.11))})
 		c._collision(f, Vector3(9.0, 6.0, 10.0), Vector3(0, 3.0, 0))
-		c._collision(f, Vector3(3.6, 3.0, 4.2), Vector3(8.4, 1.5, -6.5))
+		c._collision(f, Vector3(3.6, 3.0, 4.2), Vector3(8.6, 1.5, 2.5))
 	# Le muret de pierres sèches devant la ferme, et la clôture de perches qui file vers l'horizon.
 	var pierre: Material = Village.mats_accessoires().pierre
 	var rng := RandomNumberGenerator.new()
@@ -150,7 +155,11 @@ static func _mare(c) -> void:
 			for j in 12:
 				var recul := rng.randf_range(1.0, 1.35)
 				roseaux.append([Vector3(p.x * recul + rng.randfn(0.0, 0.25), 0.0, p.y * recul + rng.randfn(0.0, 0.2)), Vector3.UP, rng.randf_range(0.7, 1.5), rng.randf(), rng.randf()])
+	for k in 260:  # entre la route et l'eau
+		roseaux.append([Vector3(rng.randf_range(-6.0, 6.0), 0.0, rng.randf_range(4.3, 5.4)), Vector3.UP, rng.randf_range(0.6, 1.35), rng.randf(), rng.randf()])
 	c._cartes(g, roseaux, c.m.herbe_pre)
+	for x: float in [-5.8, -2.4, 2.6, 6.2]:
+		c._arbre(g, Vector3(x, 0, rng.randf_range(4.8, 5.4)), rng.randf_range(0.55, 0.72), 1430 + int(x * 2.0))
 	for k in 28:  # le bord arrête Tom (mur que la caméra traverse)
 		var a := Vector2(cos(TAU * k / 28.0), sin(TAU * k / 28.0)) * RAYON_MARE
 		var b := Vector2(cos(TAU * (k + 1) / 28.0), sin(TAU * (k + 1) / 28.0)) * RAYON_MARE

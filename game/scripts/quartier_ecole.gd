@@ -91,7 +91,6 @@ static func _ruisseau(c) -> void:
 		if absf(x - X_PONT) > 3.0 and rng.randf() < 0.2:  # un rocher au milieu du courant, avec son remous
 			var z := z_ruisseau(x) + rng.randf_range(-0.6, 0.6)
 			Abords.rocher(c, g, Vector3(x, -0.08, z), 0.3, 3000 + k, rives[0])
-			c._mesh(g, QuartierFleuve._anneau(0.34, 0.035), ecume, Vector3(x, 0.045, z), Vector3.ZERO, Vector3(1.3, 0.25, 1.0))
 			k += 1
 		x += 0.85
 	# La source : un amas de gros rochers d'où l'eau tombe en cascade (ép. 3 04:35).
@@ -112,14 +111,98 @@ static func _ruisseau(c) -> void:
 			xa = X_PONT + 2.3
 			continue
 		var zm := (z_ruisseau(xa) + z_ruisseau(xb)) * 0.5
-		c._collision(g, Vector3(xb - xa + 0.1, 1.4, 2.9), Vector3((xa + xb) * 0.5, 0.7, zm))
+		c._collision(g, Vector3(xb - xa + 0.1, 1.4, 4.6), Vector3((xa + xb) * 0.5, 0.7, zm))
 		xa = xb
 	c._collision(g, Vector3(2.8, 1.6, 3.2), Vector3(RUISSEAU_X.y + 1.6, 0.8, z0))
+	_berges(c, g, rives)
+	# Une rangée de troncs fins de chaque côté : le ruisseau coule dans un bois (ép. 3 04:35).
+	var fin := RUISSEAU_X.x + 1.0
+	while fin < RUISSEAU_X.y:
+		for s: float in [-1.0, 1.0]:
+			var q := Vector2(fin + rng.randf_range(-0.8, 0.8), z_ruisseau(fin) + s * rng.randf_range(2.7, 3.2))
+			if absf(q.x - X_PONT) > 4.0 and _libre_de_maisons(q):
+				var h := rng.randf_range(4.2, 6.0)
+				c._tige(g, Vector3(q.x, -0.1, q.y), Vector3(q.x + rng.randf_range(-0.5, 0.5), h, q.y + s * 0.4), 0.17, 0.09, c.m.tronc)
+				for o: Vector3 in [Vector3(0, h, 0), Vector3(0.7, h - 0.6, s * 0.5), Vector3(-0.6, h + 0.5, 0)]:
+					var feuilles: Array = []
+					for f in 16:
+						var d := Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.5, 1), rng.randf_range(-1, 1)).normalized()
+						feuilles.append([Vector3(q.x, 0, q.y) + o + d * 0.8, d, rng.randf_range(0.6, 0.95), rng.randf(), rng.randf()])
+					c._cartes(g, feuilles, c.m.feuilles)
+		fin += 3.4
 	# De grands arbres au bord de l'eau (ép. 2 04:13).
 	var n := 0
-	for q: Array in [[-6.3, 32.2, 0.95], [-14.0, 33.0, 0.95], [-30.0, 38.6, 1.2], [-37.0, 32.6, 1.1]]:
+	for q: Array in [[-6.3, 32.2, 0.95], [-14.0, 33.0, 0.95], [-30.0, 38.6, 1.2], [-37.0, 32.6, 1.1], [1.6, 38.4, 0.9], [-8.6, 38.6, 0.85],
+			[-18.5, 37.8, 1.0], [-23.0, 33.0, 0.9], [-41.5, 38.0, 1.0]]:
+		if QuartierMaisons.chez_quelqu_un(Vector2(q[0], q[1])):
+			continue
 		c._arbre(g, Vector3(q[0], 0, q[1]), q[2], 700 + n)
 		n += 1
+
+
+## Le ruisseau est « en contrebas » (ép. 2 04:13, 3 04:35) : le sol du jeu est plat, alors ce sont les berges qui montent,
+## un bourrelet d'herbe de chaque côté avec un second rang de gros rochers et des marches d'écume dans le courant.
+static func _berges(c, g: StaticBody3D, rives: Array) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 356
+	var ecume := Materiaux.decor(Color(0.88, 0.95, 0.97), {ligne = 0.0, seuil = -0.9})
+	# Profil d'une berge, du bord de l'eau vers le pré : (écart au milieu du ruisseau, hauteur).
+	var profil := [Vector2(1.35, 0.0), Vector2(1.75, 0.62), Vector2(2.15, 0.78), Vector2(2.85, 0.0)]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var herbes: Array = []
+	var haut := func(x: float, s: float) -> float:
+		if absf(x - X_PONT) < 3.2 or x > RUISSEAU_X.y - 0.4 or QuartierMaisons.chez_quelqu_un(Vector2(x, z_ruisseau(x) + s * 2.4)):
+			return 0.0
+		return clampf((absf(x - X_PONT) - 3.2) / 1.2, 0.0, 1.0) * (1.0 + 0.2 * sin(x * 1.7 + s))
+	var x := RUISSEAU_X.x
+	var k := 0
+	while x < RUISSEAU_X.y:
+		var x1 := minf(x + 0.6, RUISSEAU_X.y)
+		for s: float in [-1.0, 1.0]:
+			var h0: float = haut.call(x, s)
+			var h1: float = haut.call(x1, s)
+			if h0 <= 0.0 and h1 <= 0.0:
+				continue
+			for i in profil.size() - 1:
+				var p: Vector2 = profil[i]
+				var q: Vector2 = profil[i + 1]
+				var a := Vector3(x, p.y * h0 + 0.01, z_ruisseau(x) + s * p.x)
+				var b := Vector3(x1, p.y * h1 + 0.01, z_ruisseau(x1) + s * p.x)
+				var d := Vector3(x1, q.y * h1 + 0.01, z_ruisseau(x1) + s * q.x)
+				var e := Vector3(x, q.y * h0 + 0.01, z_ruisseau(x) + s * q.x)
+				var n := Vector3(0, q.x - p.x, -s * (q.y - p.y)).normalized()
+				for v: Vector3 in ([a, d, b, a, e, d] if s < 0.0 else [a, b, d, a, d, e]):
+					st.set_normal(n)
+					st.add_vertex(v)
+			for j in 5:
+				var z := z_ruisseau(x) + s * rng.randf_range(1.9, 2.7)
+				herbes.append([Vector3(x + rng.randf_range(0.0, 0.6), h0 * (0.75 if absf(z - z_ruisseau(x)) < 2.2 else 0.25), z), Vector3.UP, rng.randf_range(0.25, 0.6), rng.randf(), rng.randf()])
+			if h0 > 0.6 and rng.randf() < 0.85:
+				Abords.rocher(c, g, Vector3(x + rng.randf_range(0.0, 0.6), rng.randf_range(0.12, 0.42), z_ruisseau(x) + s * rng.randf_range(1.55, 1.8)), rng.randf_range(0.34, 0.6), 4200 + k, rives[k % 2])
+			k += 1
+		x = x1
+	st.index()
+	c._mesh(g, st.commit(), c.m.herbe, Vector3.ZERO)
+	c._cartes(g, herbes, c.m.herbe_pre)
+	for m: float in [-33.0, -21.0, -10.5, -7.2]:  # de petits seuils de rochers, l'eau éclabousse contre la pierre
+		var z := z_ruisseau(m)
+		for j in 4:
+			var ou := Vector3(m + rng.randf_range(-0.25, 0.25), -0.1, z - 1.0 + j * 0.66 + rng.randf_range(-0.12, 0.12))
+			Abords.rocher(c, g, ou, rng.randf_range(0.24, 0.38), 4600 + int(-m) * 5 + j, rives[j % 2])
+			for e in 4:  # l'eau coule vers l'ouest : les éclats sont de ce côté des pierres
+				var long := rng.randf_range(0.1, 0.34)
+				c._tige(g, ou + Vector3(-0.22, 0.15, rng.randf_range(-0.2, 0.2)), ou + Vector3(-0.3 - long, 0.14, rng.randf_range(-0.35, 0.35)), 0.035, 0.008, ecume)
+	# Les piles de pierres empilées sous les deux bouts du pont.
+	for s: float in [-1.0, 1.0]:
+		for dx: float in [-1.9, 1.9]:
+			for etage in 5:
+				for k2 in 2:
+					Abords.rocher(c, g, Vector3(X_PONT + dx + rng.randf_range(-0.1, 0.1) + (k2 - 0.5) * 0.35, etage * 0.24 - 0.08, Z_RUISSEAU + s * 1.55), 0.24, 4700 + etage * 4 + k2 + int(dx + s * 8), rives[(etage + k2) % 2])
+
+
+static func _libre_de_maisons(q: Vector2) -> bool:
+	return not QuartierMaisons.chez_quelqu_un(q) and Geometry2D.get_closest_point_to_segment(q, CHEMIN[1], CHEMIN[2]).distance_to(q) > 3.0
 
 
 ## Modèle Blender (devanture.py, `ecole`) : façade vers -z.

@@ -955,6 +955,21 @@ func _essai_aventures() -> void:
 		var p: Vector2 = Aventures.TROUVAILLES[i][1]
 		await aller_la.call(p)
 		_verifier(i in av.trouvees, "%s se ramasse (%s, Tom en %s)" % [Aventures.TROUVAILLES[i][0], p, tom.global_position])
+	# Et chacune s'atteint vraiment à pied : depuis 5 m, d'au moins un des quatre côtés.
+	for i in Aventures.TROUVAILLES.size():
+		var p: Vector2 = Aventures.TROUVAILLES[i][1]
+		var atteint := false
+		for d: Vector2 in [Vector2(0, 5), Vector2(5, 0), Vector2(-5, 0), Vector2(0, -5)]:
+			av.trouvees.erase(i)
+			av._poser_trouvailles()
+			await aller_la.call(p + d)
+			if Vector2(tom.global_position.x, tom.global_position.z).distance_to(p) < 1.5:
+				continue  # posé trop près : ce côté ne prouve rien
+			await _aller(p, 0.4, false)
+			if i in av.trouvees:
+				atteint = true
+				break
+		_verifier(atteint, "%s s'atteint à pied" % Aventures.TROUVAILLES[i][0])
 	# Le trésor.
 	await parler.call("Muff Potter")
 	_verifier(av.tresor == 1, "Muff lance le trésor")
